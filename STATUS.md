@@ -1,0 +1,45 @@
+# LSH Android — status
+
+The one place that says where the phone project stands. Updated as work lands.
+Player-facing page: [README.md](README.md). Build and checklists: [README-DEV.md](README-DEV.md).
+Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`. Plans: `ProjectConsole/docs/superpowers/plans/`.
+
+## Stages
+
+| # | Stage | State | Phone app | PC (ProjectConsole) |
+|---|---|---|---|---|
+| 1 | Foundation: join by QR, login, background connection, test notification | done, tested by the GM 2026-12-04 (join + test notification OK) | 0.1.1 | 11.0.20-dev |
+| 2 | Chat & notifications | in progress | 0.2.0 | 11.0.20-dev |
+| 3 | Ficha (sheet, rolls, perks) | planned | | |
+| 4 | Arsenal & resources, research | planned | | |
+| 5 | Operations map & squads | planned | | |
+| 6 | Tactical battle | planned | | |
+| 7 | Documents & GM area | planned | | |
+
+Nothing is released to the live game. Each stage goes live only when the GM says so.
+
+## Stage 1 test (GM, 2026-12-04)
+
+- Join by QR: worked after 0.1.1 (0.1.0 said every invite was "damaged": the zlib library was imported wrong for the phone build).
+- PHONES... > APPLY: the firewall step failed on `::1/128` and was reported as "the administrator prompt was refused". Fixed.
+- Test notification: arrived.
+- Not run yet: checklist steps 5–10 (closed-app notification, Tailscale off, revoke, phone reboot, PC reboot, sign out/in).
+
+## Bugs found and fixed
+
+| When | Where | Bug | Fix |
+|---|---|---|---|
+| 12-03 | phone | every invite "damaged or incomplete" (pako default import is undefined in the Metro build) | 0.1.1 `1695dbd` |
+| 12-03 | PC | PHONES firewall rule rejected `::1/128`, shown as "prompt refused" | `a57c2dc` |
+| 12-04 | PC | phone service let D&D games through (the spec says phones only play Motus Ultimatum for now) | `f8abc35` |
+| 12-04 | PC | firewall failure text always blamed the administrator prompt | `f8abc35` |
+| 12-04 | PC | a full traceback in service.log every 30 s while the Tailscale adapter is missing | `f8abc35` (one warning line) |
+| 12-04 | PC | START WITH WINDOWS had no explanation | `f8abc35` (tooltip) |
+
+## Known, not fixed yet
+
+- The PC GUI looks the same for the dev and the published build (only the title says DEV).
+- Uninstalling LSH leaves the phone firewall rule.
+- A firewall rule removed outside LSH is not re-added until the reach settings change.
+- The background service retries every 30 s forever when the network is refused (HTTP 403).
+- The Nox-style crash screen is not wired (a crash file is still written).

@@ -1,6 +1,6 @@
 # LSH Android — README-DEV
 
-Build, test and architecture notes. The player-facing page is [README.md](README.md).
+Build, test and architecture notes. The player-facing page is [README.md](README.md); where the project stands: [STATUS.md](STATUS.md).
 
 Phone companion app for the LSH tabletop campaign console (Expo / React Native). The phone never holds a PostgreSQL login: it joins a game hosted by the GM's PC through an invite QR code (no secret in it), logs in with a normal LSH user, and talks to the PC's phone API over Tailscale. Stage 1 gives the app skeleton: saved games, joining by QR, five tabs, in-app and background notifications sent from the PC, and session revoke.
 
