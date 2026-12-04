@@ -30,6 +30,8 @@ type SheetsState = {
   close(id?: number): void;
   /** The edit screen says whether its form holds unsaved edits (so a remote change is not discarded). */
   setEditing(dirty: boolean): void;
+  /** The screen forgets the last refusal when a new action starts. */
+  clearError(): void;
   /** Every tap is sent, in order; the server's new current VIDA/FV are applied. */
   adjust(id: number, dv: number, dfv: number): Promise<void>;
   roll(id: number, key: string): Promise<Roll>;
@@ -97,7 +99,11 @@ export const useSheets = create<SheetsState>((set, get) => {
     } catch (e) {
       // 400 here: the sheet no longer exists, so it is treated like a 403
       if (gen === generation && isRuleRefusal(e)) refused(id, e, true);
-      // other failures (network): keep what we have; the next event or resync retries
+      // other failures (network): keep what we have; the next event or resync retries. With nothing
+      // to show yet, say so (the screen offers RETRY).
+      else if (gen === generation && get().openId === id && get().opened === null) {
+        set({ error: (e as { message?: string } | null)?.message || 'Could not load the ficha.' });
+      }
     }
   }
 
@@ -184,6 +190,10 @@ export const useSheets = create<SheetsState>((set, get) => {
     setEditing(dirty) {
       editing = dirty;
       if (!dirty && get().changedElsewhere) set({ changedElsewhere: false });
+    },
+
+    clearError() {
+      if (get().error !== null) set({ error: null });
     },
 
     adjust(id, dv, dfv) {

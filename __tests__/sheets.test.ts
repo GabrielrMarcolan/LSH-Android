@@ -178,6 +178,22 @@ describe('useSheets', () => {
     expect(useSheets.getState().revoked).toBe(3);
   });
 
+  it('clearError forgets a refusal; a first open that fails on the network sets the error', async () => {
+    await useSheets.getState().open(3);
+    server['sheets/3/update'] = () => fail(400, 'invalid', 'Too high.');
+    await expect(useSheets.getState().save(3, {})).rejects.toBeTruthy();
+    expect(useSheets.getState().error).toBe('Too high.');
+    useSheets.getState().clearError();
+    expect(useSheets.getState().error).toBeNull();
+    useSheets.getState().close();
+    server['sheets/4'] = () => { throw new Error('offline'); };
+    await useSheets.getState().open(4);
+    const s = useSheets.getState();
+    expect(s.error).toBeTruthy();
+    expect(s.openId).toBe(4);
+    expect(s.revoked).toBeNull();
+  });
+
   it('400 on save keeps the sheet open and sets the error', async () => {
     await useSheets.getState().open(3);
     server['sheets/3/update'] = () => fail(400, 'invalid', 'Too high.');

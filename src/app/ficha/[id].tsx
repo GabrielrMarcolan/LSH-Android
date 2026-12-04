@@ -47,6 +47,7 @@ function SheetScreen() {
   const revoked = useSheets((s) => s.revoked);
   const error = useSheets((s) => s.error);
   const [notice, setNotice] = useState('');
+  const [good, setGood] = useState('');
   const [showWhy, setShowWhy] = useState(false);
   const [busy, setBusy] = useState(false);
   const leaving = useRef(false);
@@ -72,6 +73,8 @@ function SheetScreen() {
   /** Runs one action: its failure text is shown (a rule refusal is also in the store's `error`). */
   async function act(run: () => Promise<unknown>): Promise<boolean> {
     setNotice('');
+    setGood('');
+    useSheets.getState().clearError();
     try {
       await run();
       return true;
@@ -98,7 +101,7 @@ function SheetScreen() {
             const ok = await act(async () => { result = await useSheets.getState().remove(sid); });
             setBusy(false);
             if (!ok) return;
-            if (result && (result as { pending?: boolean }).pending) setNotice('Sent to the GM.');
+            if (result && (result as { pending?: boolean }).pending) setGood('Sent to the GM.');
             else leave();
           })();
         },
@@ -110,7 +113,7 @@ function SheetScreen() {
     setBusy(true);
     const ok = await act(() => useSheets.getState().setToken(sid, b64));
     setBusy(false);
-    if (ok) setNotice(b64 ? 'PIN PICTURE saved // it shows on the battle map' : 'PIN PICTURE removed // the pin shows the initials');
+    if (ok) setGood(b64 ? 'PIN PICTURE saved // it shows on the battle map' : 'PIN PICTURE removed // the pin shows the initials');
   }
 
   function pinMenu() {
@@ -140,6 +143,7 @@ function SheetScreen() {
   const research = String(sheet?.rules?.research ?? '');
   const why = explainLines(opened?.explain);
   const shownError = notice || error || '';
+  const retry = () => { setNotice(''); setGood(''); void useSheets.getState().open(sid); };
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
@@ -149,11 +153,14 @@ function SheetScreen() {
         <View style={{ width: 90 }} />
       </View>
       {!sheet || !data ? (
-        <Text style={st.empty}>{shownError || 'Loading…'}</Text>
+        <View>
+          <Text style={shownError ? st.errorBig : st.empty}>{shownError || 'Loading…'}</Text>
+          {shownError ? <View style={{ padding: spacing.lg }}><Button label="RETRY" onPress={retry} /></View> : null}
+        </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
           <Text style={st.muted}>{ownerLine(sheet)}</Text>
-          {shownError ? <Text style={st.error}>{shownError}</Text> : null}
+          {shownError ? <Text style={st.error}>{shownError}</Text> : good ? <Text style={st.good}>{good}</Text> : null}
 
           <Bar label="❤ VIDA" current={data.vida_atual} max={data.vida} color="#45db88" disabled={!editable} onDelta={(d) => adjust('vida', d)} />
           <Bar label="💡 FORÇA DE VONTADE" current={data.forca_vontade_atual} max={data.forca_vontade} color="#4aa3ff" disabled={!editable} onDelta={(d) => adjust('fv', d)} />
@@ -231,6 +238,8 @@ const st = StyleSheet.create({
   muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
   body: { color: colors.text, fontFamily: font.mono, fontSize: 13, marginBottom: spacing.sm },
   error: { color: colors.error, marginBottom: spacing.sm },
+  errorBig: { color: colors.error, textAlign: 'center', padding: spacing.xl },
+  good: { color: colors.green, marginBottom: spacing.sm },
   label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
   track: { height: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 4, overflow: 'hidden', marginBottom: spacing.sm },
   fill: { height: '100%' },
