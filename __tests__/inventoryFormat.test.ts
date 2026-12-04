@@ -1,6 +1,6 @@
 import {
   itemTitle, stateText, effectText, rowButtons, initialLoad, canChangeLoad, loadQuestion, donateWorth, inventoryNote, donateResultText,
-  resultText, needsQuantity, quantityQuestion, parseQuantity, storageTitle, storageDetails, storageHeading, takeFichas, pickedFicha,
+  resultText, needsQuantity, quantityQuestion, parseQuantity, storageTitle, storageDetails, storageHeading, storageFichas, pickedFicha,
   fichaLabel, useQuestion, donateQuestion,
 } from '../src/inventory/format';
 import { TOAST_MS, createToastTimer, feedback, toastKey } from '../src/ui/feedback';
@@ -92,12 +92,15 @@ describe('storage lines', () => {
     expect(storageDetails({ id: 1, name: 'Kit', quantity: 1, kind: 'X', added_by: 'Ana' }, false)).toBe('X');
     expect(storageHeading('Ana1')).toBe("IN ANA1'S INVENTÁRIO");
   });
-  it('fichas to take into: editable ones, the main first', () => {
-    const list = [
-      { id: 2, name: 'B', data: {} }, { id: 3, name: 'C', editable: false, data: {} }, { id: 1, name: 'A', data: { principal: true } },
-    ];
-    const f = takeFichas(list);
+  it('fichas to take into: the server list, in its order; null until it arrives', () => {
+    const f = storageFichas({ mine: [], shared: [], fichas: [{ id: 1, name: 'A', main: true }, { id: 2, name: 'B', main: false }] })!;
     expect(f.map((x) => x.id)).toEqual([1, 2]);
+    // the GM's list (every ficha by name) is kept as is: no re-sorting on the phone
+    expect(storageFichas({ mine: [], shared: [], fichas: [{ id: 5, name: 'Ana1', main: false }, { id: 4, name: 'Bia1', main: true }] })!
+      .map((x) => x.id)).toEqual([5, 4]);
+    expect(storageFichas({ mine: [], shared: [], fichas: [] })).toEqual([]);
+    expect(storageFichas({ mine: [], shared: [] })).toBeNull();
+    expect(storageFichas(null)).toBeNull();
     expect(fichaLabel(f[0])).toBe('★ A');
     expect(pickedFicha(f, 2)?.id).toBe(2);
     expect(pickedFicha(f, 9)?.id).toBe(1);

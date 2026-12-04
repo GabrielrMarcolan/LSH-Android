@@ -5,9 +5,11 @@ import { useRequireSession } from '../notify/useRequireSession';
 import { useSession } from '../store/session';
 import { RESET_CODE, useResources } from '../store/resources';
 import {
-  applyStandardText, balanceLine, buyForOptions, buyLabel, buyQuestion, buyResultText, cartDetail, cartTotalLine,
-  detailLine, historyLine, priceText, roman, saveStandardText, slotsLine, standardStatus,
+  NOT_ENOUGH, applyStandardText, arsenalTitle, balanceLine, buyDisabled, buyForOptions, buyLabel, buyQuestion, buyResultText,
+  cartDetail, cartLinePrice, cartTotalLine, detailLine, historyLine, isActive, priceText, roman, saveStandardText, slotsLine,
+  standardStatus,
 } from '../arsenal/format';
+import { actionFailure } from '../ui/feedback';
 import { Toast } from '../ui/Toast';
 import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
@@ -29,24 +31,28 @@ function ArsenalScreen() {
   const error = useResources((s) => s.error);
   const loadErrors = useResources((s) => s.loadErrors);
   const [notice, setNotice] = useState('');
+  const [fail, setFail] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   useFocusEffect(useCallback(() => {
     void useResources.getState().loadArsenal();
     void useResources.getState().loadHistory();
+    // out of focus: a `resources` event no longer re-reads the arsenal (focus reloads it)
+    return () => useResources.getState().release(['arsenal', 'history']);
   }, []));
   useEffect(() => () => { useResources.getState().clearError(); }, []);
 
-  /** Runs one action; a refusal is in the store's `error`, a reset (sign-out) is ignored. */
+  /** Runs one action; a refusal is in the store's `error`, a reset (sign-out) is ignored, any other failure
+   *  (unreachable, timeout, 500) is red too: it never looks like a success. */
   async function act<T>(run: () => Promise<T>): Promise<T | undefined> {
     setNotice('');
+    setFail('');
     useResources.getState().clearError();
     try {
       return await run();
     } catch (e) {
-      if ((e as { code?: string }).code === RESET_CODE) return undefined;
-      if (!useResources.getState().error) setNotice((e as { message?: string }).message || 'Could not do that.');
+      setFail(actionFailure(e, !!useResources.getState().error, RESET_CODE));
       return undefined;
     }
   }
@@ -66,7 +72,7 @@ function ArsenalScreen() {
     </>
   );
 
-  const toast = <Toast error={error} notice={notice} onDismiss={() => { setNotice(''); useResources.getState().clearError(); }} />;
+  const toast = <Toast error={fail || error} notice={notice} onDismiss={() => { setNotice(''); setFail(''); useResources.getState().clearError(); }} />;
 
   if (!data) {
     return (
@@ -85,7 +91,7 @@ function ArsenalScreen() {
     );
   }
 
-  const { offer, cart, cart_total: total, standard, standard_total: stdTotal, limits, fichas } = data;
+  const { offer, cart, cart_total: total, cart_short: short, standard, standard_total: stdTotal, limits, fichas } = data;
   const options = buyForOptions(fichas);
   const target = options.find((o) => o.id === picked) ?? options[0];
   const empty = cart.length === 0;
@@ -132,6 +138,7 @@ function ArsenalScreen() {
           <View key={id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={{ color: colors.text, flex: 1 }}>{`${roman(Number(row.tier) || 1)}  ${row.name}${q > 1 ? `  ×${q}` : ''}`}</Text>
+              <Text style={{ color: colors.amber, fontFamily: font.mono, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
               <View style={{ width: 56 }}><Button label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>
               <View style={{ width: 56 }}><Button label="+" onPress={() => run(() => useResources.getState().cartAdd(id))} /></View>
             </Row>
@@ -140,6 +147,7 @@ function ArsenalScreen() {
         );
       })}
       <Body>{cartTotalLine(total, offer.resources, offer.data, empty)}</Body>
+      {short && !empty ? <Text style={{ color: colors.error, fontWeight: '700', marginBottom: spacing.sm }}>{NOT_ENOUGH}</Text> : null}
       <Text style={{ color: colors.muted, fontFamily: font.mono, marginBottom: spacing.xs }}>BUY FOR</Text>
       {options.map((o) => (
         <Pressable key={o.id} onPress={() => setPicked(o.id)} accessibilityRole="radio" accessibilityState={{ selected: o.id === target.id }}>
@@ -148,7 +156,7 @@ function ArsenalScreen() {
           </Text>
         </Pressable>
       ))}
-      <Button label={buyLabel(total, empty)} onPress={confirmBuy} disabled={empty || busy} />
+      <Button label={buyLabel(total, empty)} onPress={confirmBuy} disabled={buyDisabled(empty, short, busy)} />
       <Button label="EMPTY CART" kind="plain" onPress={() => run(() => useResources.getState().cartClear())} disabled={empty} />
       <Button label="SAVE THE CART AS MY STANDARD LOADOUT" kind="plain" onPress={() => run(() => useResources.getState().standardSave(), saveStandardText)} />
       <Button label="PUT MY STANDARD LOADOUT IN THE CART" kind="plain" onPress={() => run(() => useResources.getState().standardApply(), applyStandardText)} />
@@ -162,12 +170,13 @@ function ArsenalScreen() {
           {offer.items.filter((it) => String(it.category || 'UTILIDADES').toUpperCase() === c).map((it) => (
             <View key={it.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm, opacity: it.locked ? 0.55 : 1 }}>
               <Row style={{ justifyContent: 'space-between' }}>
-                <Text style={{ color: colors.text, flex: 1, fontWeight: '700' }}>{`${roman(Number(it.tier) || 1)}  ${it.name}`}</Text>
+                <Text style={{ color: colors.text, flex: 1, fontWeight: '700' }}>{arsenalTitle(it)}</Text>
                 <Text style={{ color: colors.amber, fontFamily: font.mono }}>{priceText(it.resource_cost, it.data_cost)}</Text>
               </Row>
+              {it.effect ? <Text style={{ color: colors.green, fontFamily: font.mono }}>{String(it.effect)}</Text> : null}
               {it.description ? <Muted>{String(it.description)}</Muted> : null}
               <Muted>{detailLine(it, admin)}</Muted>
-              <Button label="ADD TO CART" onPress={() => run(() => useResources.getState().cartAdd(it.id))} disabled={!!it.locked || it.active === false} />
+              <Button label="ADD TO CART" onPress={() => run(() => useResources.getState().cartAdd(it.id))} disabled={!!it.locked || !isActive(it.active)} />
             </View>
           ))}
         </View>

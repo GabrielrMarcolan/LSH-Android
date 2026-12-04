@@ -9,6 +9,7 @@ import { LshError } from '../api/client';
 
 type Frame = { id?: number; type: string; data?: any };
 export type LoadArea = 'arsenal' | 'history' | 'storage' | 'inventory';
+export type WantArea = 'arsenal' | 'history' | 'storage';
 
 /** Writes queued before a reset or sign-out reject with an LshError whose code is this: screens ignore it. */
 export const RESET_CODE = 'reset';
@@ -32,6 +33,9 @@ type ResourcesState = {
   loadArsenal(): Promise<void>;
   loadHistory(): Promise<void>;
   loadStorage(): Promise<void>;
+  /** A screen lost focus: its areas are no longer re-read by a `resources` event (the screen reloads on
+   *  focus). What is loaded stays, so the screen shows it again at once. */
+  release(areas: WantArea[]): void;
   openInventory(sheetId: number): Promise<void>;
   closeInventory(sheetId?: number): void;
   clearError(): void;
@@ -59,8 +63,9 @@ let refreshing: Promise<void> | null = null;
 let refreshAgain = false;
 let queue: Promise<unknown> = Promise.resolve();
 let queued = 0;
-// which screens asked for data (a failed first load is retried by the next event)
-let want = { arsenal: false, history: false, storage: false };
+// which open screens asked for data (a failed first load is retried by the next event); a screen that
+// loses focus releases its areas, so an event only re-reads what is on screen
+let want: Record<WantArea, boolean> = { arsenal: false, history: false, storage: false };
 
 const codeOf = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
 const isRuleRefusal = (e: unknown): e is LshError => codeOf(e) === 'forbidden' || codeOf(e) === 'invalid';
@@ -183,6 +188,7 @@ export const useResources = create<ResourcesState>((set, get) => {
     async loadArsenal() { want.arsenal = true; await get().refresh(); },
     async loadHistory() { want.history = true; await get().refresh(); },
     async loadStorage() { want.storage = true; await get().refresh(); },
+    release(areas) { for (const a of areas) want[a] = false; },
 
     async openInventory(sheetId) {
       const same = get().inventoryId === sheetId;

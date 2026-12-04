@@ -13,6 +13,8 @@ type ResearchStore = {
   state: ResearchState | null;
   error: string | null;
   load(): Promise<void>;
+  /** The screen lost focus: a `resources` event no longer re-reads the tree (focus reloads it). */
+  release(): void;
   clearError(): void;
   /** `choice`: the attribute / power a node asks for. Serial, so repeated taps keep their order. */
   start(nodeKey: string, choice?: string): Promise<any>;
@@ -95,6 +97,7 @@ export const useResearch = create<ResearchStore>((set, get) => {
     },
 
     async load() { wanted = true; await get().refresh(); },
+    release() { wanted = false; },
     clearError() { if (get().error !== null) set({ error: null }); },
     start: (nodeKey, choice) => serial(() => api.researchStart(nodeKey, choice)),
     setChoice: (nodeKey, choice) => serial(() => api.researchChoice(nodeKey, choice)),

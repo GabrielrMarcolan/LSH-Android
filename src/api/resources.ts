@@ -6,16 +6,27 @@ import { messages as texts } from './messages';
 import { useSession } from '../store/session';
 
 /** Loose on purpose: only the fields the screens read are typed. */
-export type ArsenalItem = { id: number; name: string; locked?: string; over_budget?: boolean; [extra: string]: any };
+export type ArsenalItem = {
+  id: number; name: string; locked?: string; over_budget?: boolean; active?: boolean;
+  /** What it does ('ARMA: hit ..., damage ...'; '' = nothing to show) and the NEW badge: the server's. */
+  effect?: string; is_new?: boolean; [extra: string]: any;
+};
 export type Offer = {
   grade: string; resources: number; data: number; tier_grades: Record<string, string>; items: ArsenalItem[];
   [extra: string]: any;
 };
-export type CartRow = { id?: number; item_id?: number; name: string; quantity: number; [extra: string]: any };
+export type CartRow = {
+  id?: number; item_id?: number; name: string; quantity: number;
+  /** The row's price (unit × quantity), from the server's cart summary (cart rows only). */
+  line_resources?: number; line_data?: number; [extra: string]: any;
+};
 export type Totals = { resources: number; data: number };
 export type FichaOption = { id: number; name: string; main: boolean };
 export type Arsenal = {
-  offer: Offer; cart: CartRow[]; cart_total: Totals; standard: CartRow[]; standard_total: Totals;
+  offer: Offer; cart: CartRow[]; cart_total: Totals;
+  /** The cart costs more than the balance ("NOT ENOUGH": BUY is off). */
+  cart_short?: boolean;
+  standard: CartRow[]; standard_total: Totals;
   limits: Record<string, any>; fichas: FichaOption[];
 };
 export type BuyResult = { items: string[]; resources: number; data: number; where: string; sheet: string | null };
@@ -23,7 +34,8 @@ export type HistoryRow = { reason: string; [extra: string]: any };
 export type InventoryRow = { id: number; name: string; quantity: number; equipped?: boolean; [extra: string]: any };
 export type Inventory = { items: InventoryRow[]; [extra: string]: any };
 export type StorageRow = { id: number; name: string; quantity: number; [extra: string]: any };
-export type Storage = { mine: StorageRow[]; shared: StorageRow[] };
+/** `fichas`: where TAKE can put an item (the PC's STORAGE picker: the GM gets every ficha, by name). */
+export type Storage = { mine: StorageRow[]; shared: StorageRow[]; fichas?: FichaOption[] };
 export type ResearchNode = { node_key: string; name: string; status: string; reason: string; choice: string; [extra: string]: any };
 export type ResearchState = {
   nodes: ResearchNode[]; data: number; active: ResearchNode | null; done: number; total: number;

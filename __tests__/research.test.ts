@@ -45,6 +45,19 @@ describe('research store', () => {
     expect(calls[0].headers['X-LSH-API']).toBe('4');
   });
 
+  it('out of focus, a resources event does not re-read the tree; focus loads it again', async () => {
+    await useResearch.getState().load();
+    useResearch.getState().release();
+    calls.length = 0;
+    await useResearch.getState().onEvent({ type: 'resources', data: {} });
+    expect(calls).toHaveLength(0);
+    expect(useResearch.getState().state).not.toBeNull();
+    await useResearch.getState().load();
+    calls.length = 0;
+    await useResearch.getState().onEvent({ type: 'resources', data: {} });
+    expect(calls.filter((c) => c.path === 'research')).toHaveLength(1);
+  });
+
   it('a start refused for a missing choice keeps the screen and shows the server message', async () => {
     const message = 'Aprimoramento Hereditário: pick the attribute (VIGOR, TÉCNICA, MENTE or NÚCLEO).';
     server['research/start'] = () => fail(400, 'invalid', message);

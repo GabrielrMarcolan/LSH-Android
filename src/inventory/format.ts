@@ -1,7 +1,7 @@
 // Texts and button rules of the INVENTÁRIO / STORAGE, worded as the PC (qt_inventory.InventoryPanel and
 // qt_app's STORAGE tab). Pure: what a row can do comes from the fields the server sends (slot, kind,
 // spec.cargas, research_*); nothing here invents a rule, and the server still refuses what is not allowed.
-import type { InventoryRow, StorageRow } from '../api/resources';
+import type { InventoryRow, Storage, StorageRow } from '../api/resources';
 
 const SEP = ' · ';
 const whole = (v: unknown): number => Math.trunc(Number(v) || 0);
@@ -121,11 +121,11 @@ export function storageDetails(row: StorageRow, shared = false): string {
 /** TAKE needs a ficha to put it in. */
 export type FichaChoice = { id: number; name: string; main: boolean };
 export const fichaLabel = (f: FichaChoice): string => (f.main ? '★ ' : '') + f.name;
-/** The fichas the viewer may put items in, the main one first (the GM sees all, as on the PC). */
-export function takeFichas(list: { id: number; name: string; editable?: boolean; data?: { principal?: boolean } }[]): FichaChoice[] {
-  return list
-    .filter((s) => s.editable !== false)
-    .map((s) => ({ id: s.id, name: s.name, main: !!s.data?.principal }))
-    .sort((a, b) => Number(b.main) - Number(a.main));
+/** The fichas TAKE can put items in, as the server lists them with the STORAGE (the PC's picker: the
+ *  player's own, ★ main first; the GM every ficha by name). null = not loaded yet (show LOADING). */
+export function storageFichas(storage: Storage | null | undefined): FichaChoice[] | null {
+  const list = storage?.fichas;
+  if (!Array.isArray(list)) return null;
+  return list.map((f) => ({ id: f.id, name: f.name, main: !!f.main }));
 }
 export const pickedFicha = (fichas: FichaChoice[], picked: number | null): FichaChoice | null => fichas.find((f) => f.id === picked) ?? fichas[0] ?? null;

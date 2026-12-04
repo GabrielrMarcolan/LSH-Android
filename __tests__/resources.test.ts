@@ -140,6 +140,38 @@ describe('arsenal store', () => {
     expect(count('arsenal')).toBe(2); // the first load + one re-read after the last tap
   });
 
+  it('a screen out of focus releases its areas: an event re-reads only open screens', async () => {
+    const s = useResources.getState();
+    await s.loadArsenal(); await s.loadHistory(); await s.loadStorage();
+    s.release(['arsenal', 'history']);           // the ARSENAL lost focus; the STORAGE is still open
+    calls.length = 0;
+    await s.onEvent({ type: 'resources', data: {} });
+    expect(count('arsenal')).toBe(0);
+    expect(count('economy/history')).toBe(0);
+    expect(count('storage')).toBe(1);
+    expect(useResources.getState().arsenal).not.toBeNull();   // what was loaded stays for the next focus
+    s.release(['storage']);
+    calls.length = 0;
+    await s.onEvent({ type: 'resources', data: {} });
+    expect(calls).toHaveLength(0);
+    // focus again: it loads and follows events again
+    await s.loadArsenal();
+    calls.length = 0;
+    await s.onEvent({ type: 'resources', data: {} });
+    expect(count('arsenal')).toBe(1);
+  });
+
+  it('the arsenal keeps the server cart summary and the storage its fichas', async () => {
+    server.arsenal = () => ok({ ...arsenalBody(), cart: [{ id: 1, name: 'Medkit', quantity: 3, line_resources: 30, line_data: 6 }],
+      cart_total: { resources: 30, data: 6 }, cart_short: true });
+    server.storage = () => ok({ mine: [], shared: [], fichas: [{ id: 3, name: 'Ana1', main: true }] });
+    const s = useResources.getState();
+    await s.loadArsenal(); await s.loadStorage();
+    expect(useResources.getState().arsenal!.cart_short).toBe(true);
+    expect(useResources.getState().arsenal!.cart[0].line_resources).toBe(30);
+    expect(useResources.getState().storage!.fichas).toEqual([{ id: 3, name: 'Ana1', main: true }]);
+  });
+
   it('a resources event refreshes every loaded screen once, coalesced (Review Focus 2)', async () => {
     const s = useResources.getState();
     await s.loadArsenal(); await s.loadStorage(); await s.openInventory(3);

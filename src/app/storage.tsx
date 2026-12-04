@@ -3,11 +3,10 @@ import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useRequireSession } from '../notify/useRequireSession';
 import { RESET_CODE, useResources } from '../store/resources';
-import { useSheets } from '../store/sheets';
 import type { StorageRow } from '../api/resources';
 import { QuantityAsk } from '../inventory/QuantityAsk';
 import {
-  STORAGE_EMPTY, STORAGE_HINT, fichaLabel, needsQuantity, pickedFicha, resultText, storageDetails, storageTitle, takeFichas,
+  STORAGE_EMPTY, STORAGE_HINT, fichaLabel, needsQuantity, pickedFicha, resultText, storageDetails, storageFichas, storageTitle,
 } from '../inventory/format';
 import { Toast } from '../ui/Toast';
 import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
@@ -23,7 +22,6 @@ function StorageScreen() {
   const storage = useResources((s) => s.storage);
   const error = useResources((s) => s.error);
   const loadError = useResources((s) => s.loadErrors.storage);
-  const list = useSheets((s) => s.list);
   const [notice, setNotice] = useState('');
   const [fail, setFail] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
@@ -31,12 +29,14 @@ function StorageScreen() {
 
   useFocusEffect(useCallback(() => {
     void useResources.getState().loadStorage();
-    void useSheets.getState().refresh();
+    // out of focus: a `resources` event no longer re-reads the STORAGE (focus reloads it)
+    return () => useResources.getState().release(['storage']);
   }, []));
   useEffect(() => () => { useResources.getState().clearError(); }, []);
 
-  const fichas = takeFichas(list);
-  const target = pickedFicha(fichas, picked);
+  // the fichas come with the STORAGE (the PC's picker); null = not here yet
+  const fichas = storageFichas(storage);
+  const target = pickedFicha(fichas ?? [], picked);
 
   async function take(row: StorageRow, quantity: number) {
     if (!target) return;
@@ -109,7 +109,7 @@ function StorageScreen() {
         {header}
         <Muted>{STORAGE_HINT}</Muted>
         <Text style={{ color: colors.muted, fontFamily: font.mono, marginTop: spacing.md, marginBottom: spacing.xs }}>FICHA (TAKE puts the item in its INVENTÁRIO)</Text>
-        {fichas.length === 0 ? <Body>{'NO FICHA LINKED (PREFERENCES > LINK DISCORD)'}</Body> : fichas.map((f) => (
+        {fichas === null ? <Muted>LOADING...</Muted> : fichas.length === 0 ? <Body>{'NO FICHA LINKED (PREFERENCES > LINK DISCORD)'}</Body> : fichas.map((f) => (
           <Pressable key={f.id} onPress={() => setPicked(f.id)} accessibilityRole="radio" accessibilityState={{ selected: f.id === target?.id }}>
             <Text style={{ color: f.id === target?.id ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>
               {`${f.id === target?.id ? '◉' : '○'} ${fichaLabel(f)}`}

@@ -29,7 +29,10 @@ function ResearchScreen() {
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useFocusEffect(useCallback(() => { void useResearch.getState().load(); }, []));
+  useFocusEffect(useCallback(() => {
+    void useResearch.getState().load();
+    return () => useResearch.getState().release();
+  }, []));
   useEffect(() => () => { useResearch.getState().clearError(); }, []);
 
   async function run(a: Ask) {
@@ -113,7 +116,7 @@ function ResearchScreen() {
       <Screen>
         {header}
         <Muted>{RESEARCH_HINT}</Muted>
-        {error ? <Text style={{ color: colors.error, marginTop: spacing.sm }}>{error}</Text> : null}
+        {/* (a refusal shows once, in the toast) */}
         <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.md }}>{topLine(state)}</Text>
 
         {groupTrees(state.nodes).map((g) => (
