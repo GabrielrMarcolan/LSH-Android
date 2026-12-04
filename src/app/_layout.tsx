@@ -1,0 +1,34 @@
+import React, { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import Constants from 'expo-constants';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as link from '../native/link';
+import { useGames } from '../store/games';
+import { Banner } from '../ui/Banner';
+import { colors } from '../theme';
+import { isNewer, latestRelease, useUpdate } from '../update/check';
+
+// Before anything restores a session or connects, so replayed events are not shown as notifications.
+link.setForeground(AppState.currentState === 'active');
+
+export default function RootLayout() {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => link.setForeground(s === 'active'));
+    void useGames.getState().load();
+    void latestRelease().then((r) => {
+      const mine = Constants.expoConfig?.version ?? '0.0.0';
+      if (r && isNewer(r.version, mine)) useUpdate.getState().set(r);
+    });
+    return () => sub.remove();
+  }, []);
+
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <Banner />
+    </SafeAreaProvider>
+  );
+}

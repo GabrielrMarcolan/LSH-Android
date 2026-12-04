@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.lshlink'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.lshlink"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // React Native 0.88 ships OkHttp 4.9.2 (react-native/gradle/libs.versions.toml);
+  // Gradle resolves the app to one OkHttp, so this just makes it visible to the module.
+  implementation "com.squareup.okhttp3:okhttp:4.9.2"
+}

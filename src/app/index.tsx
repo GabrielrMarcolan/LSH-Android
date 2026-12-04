@@ -1,0 +1,73 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Pressable, Text } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useGames, type SavedGame } from '../store/games';
+import { useSession } from '../store/session';
+import type { LshError } from '../api/client';
+import { Body, Button, Muted, Screen, Title } from '../ui/kit';
+import { colors, font, spacing } from '../theme';
+
+function when(iso: string): string {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? 'never' : d.toLocaleString();
+}
+
+export default function Index() {
+  const router = useRouter();
+  const games = useGames((s) => s.games);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<{ game: SavedGame; message: string } | null>(null);
+
+  useEffect(() => { void useGames.getState().load(); }, []);
+
+  async function open(game: SavedGame) {
+    setBusy(game.gameId);
+    setError(null);
+    try {
+      const ok = await useSession.getState().restore(game);
+      if (ok) router.replace('/(tabs)/chat');
+      else router.push({ pathname: '/login', params: { gameId: game.gameId } });
+    } catch (e) {
+      setError({ game, message: (e as LshError).message || String(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function confirmForget(game: SavedGame) {
+    Alert.alert('FORGET', `Forget "${game.name}" on this phone?`, [
+      { text: 'CANCEL', style: 'cancel' },
+      { text: 'FORGET', style: 'destructive', onPress: () => { void useGames.getState().forget(game.gameId); } },
+    ]);
+  }
+
+  return (
+    <Screen>
+      <Title>SAVED GAMES</Title>
+      {games.length === 0 ? <Muted>No games yet. Join one with the GM's phone invite.</Muted> : null}
+      {games.map((g) => (
+        <Pressable
+          key={g.gameId}
+          onPress={() => open(g)}
+          onLongPress={() => confirmForget(g)}
+          disabled={busy !== null}
+          style={{ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 6,
+            padding: spacing.md, marginBottom: spacing.sm, opacity: busy && busy !== g.gameId ? 0.5 : 1 }}
+        >
+          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 16 }}>{g.name}</Text>
+          <Muted>{`${g.system} · last used ${when(g.lastUsed)}`}</Muted>
+          {busy === g.gameId ? <Muted>Connecting...</Muted> : null}
+        </Pressable>
+      ))}
+      {games.length > 0 ? <Muted>Long-press a game to forget it.</Muted> : null}
+      {error ? (
+        <>
+          <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error.message}</Text>
+          <Button label="RETRY" onPress={() => open(error.game)} />
+        </>
+      ) : null}
+      <Body> </Body>
+      <Button label="JOIN A GAME" onPress={() => router.push('/join')} />
+    </Screen>
+  );
+}

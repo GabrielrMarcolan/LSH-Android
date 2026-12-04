@@ -1,0 +1,66 @@
+// All phone networking goes through the lsh-link native module (modules/lsh-link):
+// HTTPS and the WebSocket pin the service's self-signed certificate by its SHA-256
+// fingerprint (from the phone invite), and the WebSocket can live on in a foreground
+// service so notifications arrive with the app closed. Tests use __mocks__/link.ts.
+import LshLink from '../../modules/lsh-link';
+
+export type LinkErrorCode = 'UNREACHABLE' | 'TIMEOUT' | 'PIN_MISMATCH';
+export type HttpResult = { status: number; body: string };
+
+/** One HTTPS call. Rejects with an error whose `code` is a LinkErrorCode. */
+export function request(url: string, fingerprint: string, method: 'GET' | 'POST',
+  headers: Record<string, string>, body: string | null, timeoutMs: number): Promise<HttpResult> {
+  return LshLink.request(url, fingerprint, method, headers, body, timeoutMs);
+}
+
+/**
+ * Opens (or keeps) the WebSocket for `key`. Sends {"type":"resume","after":N} on every open,
+ * N being the last event id seen (starting at `after`; a {"type":"resync","id":N} frame sets it
+ * too); reconnects with back-off 1, 2, 4 … 30 s; stops as described on LinkEvent. Calling it again with the same url, fingerprint and
+ * token keeps the live (or retrying) socket and its cursor, re-emitting `open` if it is open;
+ * `after` only seeds a new connection (0: the service answers with a resync to its newest id).
+ */
+export function connect(key: string, wsUrl: string, fingerprint: string, token: string, after: number): void {
+  LshLink.connect(key, wsUrl, fingerprint, token, after);
+}
+
+export function disconnect(key: string): void {
+  LshLink.disconnect(key);
+}
+
+/** Call on AppState changes: in the background, events with `notify` become Android notifications. */
+export function setForeground(foreground: boolean): void {
+  LshLink.setForeground(foreground);
+}
+
+/** true: keep the last connect()ed socket alive in a foreground service (also after a reboot). */
+export function setBackgroundEnabled(enabled: boolean, gameName: string): void {
+  LshLink.setBackgroundEnabled(enabled, gameName);
+}
+
+export function isIgnoringBatteryOptimizations(): boolean {
+  return LshLink.isIgnoringBatteryOptimizations();
+}
+
+export function requestIgnoreBatteryOptimizations(): Promise<void> {
+  return LshLink.requestIgnoreBatteryOptimizations();
+}
+
+/**
+ * kind 'open': socket open (resume sent), data ''.
+ * kind 'event': one server message, data = its raw JSON text (an event or {"type":"resync"}).
+ * kind 'closed': the server closed the socket, `code` = close code, data = reason. 4401 (also
+ *   an upgrade refused with HTTP 401, data 'HTTP_401') and 4403 (data 'unknown_game' |
+ *   'refused' | 'system_unsupported') are final and turn background mode off; anything else
+ *   (e.g. 1013, data 'game_offline') reconnects with back-off. disconnect() of the background
+ *   game also stops the background service.
+ * kind 'error': the connection failed, data = 'UNREACHABLE' | 'TIMEOUT' | 'PIN_MISMATCH' or
+ *   'HTTP_<status>' for a refused upgrade. 'PIN_MISMATCH', 'HTTP_404' and 'HTTP_426' are final
+ *   (background mode stays enabled; an app update or a new invite fixes them, then connect()
+ *   again); the rest, 'HTTP_403' included, reconnect with back-off.
+ */
+export type LinkEvent = { key: string; kind: 'open' | 'event' | 'closed' | 'error'; data: string; code?: number };
+
+export function addLinkListener(fn: (e: LinkEvent) => void): { remove(): void } {
+  return LshLink.addListener('onLink', (e) => fn(e as LinkEvent));
+}

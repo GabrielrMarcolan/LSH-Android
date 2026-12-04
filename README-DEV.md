@@ -1,0 +1,67 @@
+# LSH Android — README-DEV
+
+Build, test and architecture notes. The player-facing page is [README.md](README.md).
+
+Phone companion app for the LSH tabletop campaign console (Expo / React Native). The phone never holds a PostgreSQL login: it joins a game hosted by the GM's PC through an invite QR code (no secret in it), logs in with a normal LSH user, and talks to the PC's phone API over Tailscale. Stage 1 gives the app skeleton: saved games, joining by QR, five tabs, in-app and background notifications sent from the PC, and session revoke.
+
+## Install
+
+1. Copy `dist/LSH-Android-0.1.0.apk` to the phone (USB, Drive, etc.) and tap it.
+2. Allow installing from that source when Android asks.
+3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
+
+## Joining a game
+
+1. PC (dev build): CHOOSE DATABASE > pick the game > PHONES... > allow > APPLY. A QR code shows.
+2. Phone (Tailscale on): JOIN A GAME > SCAN QR > log in with an LSH user.
+
+## Development
+
+```bash
+npm install
+npm test
+npm run typecheck
+```
+
+## Building the APK on Windows
+
+Adapted from Nox. This PC needs workarounds for Windows paths and 8 GB RAM:
+
+1. No spaces in the build path: build from a mirror at `C:\nb\lsh-android`, with the SDK at `C:\Android\Sdk`.
+2. The ninja shipped with SDK CMake 3.22.1 ignores long paths; it was replaced with ninja 1.12.1 (see Nox).
+3. One Gradle worker, in-process Kotlin.
+
+Steps (edit sources only in `android-app`; the mirror is scratch):
+
+```bat
+rem Absolute /XD paths: a bare "android" would also skip modules\lsh-link\android (the Kotlin sources).
+set SRC=%USERPROFILE%\Desktop\lsh\android-app
+robocopy "%SRC%" C:\nb\lsh-android /E /XD "%SRC%\node_modules" "%SRC%\android" "%SRC%\.expo" "%SRC%\dist" "%SRC%\modules\lsh-link\android\build"
+cd C:\nb\lsh-android
+npm install
+npx expo prebuild -p android --clean
+echo sdk.dir=C:/Android/Sdk> android\local.properties
+cd android
+gradlew.bat assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx1536m -Pkotlin.compiler.execution.strategy=in-process -Porg.gradle.parallel=false -PreactNativeArchitectures=arm64-v8a
+```
+
+Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.1.0.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
+
+## Stage 1 checklist
+
+Run on the phone with Tailscale on, against a **dev** hosted game, never the live one. Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | Install the APK; open it; SAVED GAMES is empty. | |
+| 2 | On the PC (dev build): CHOOSE DATABASE > dev game > PHONES... > allow > APPLY > QR shows. | |
+| 3 | Phone: JOIN A GAME > SCAN QR > login with a dev user > five tabs show. | |
+| 4 | PC: the session appears in PHONES...; SEND TEST NOTIFICATION > in-app banner on the phone. | |
+| 5 | Phone: MAIS > BACKGROUND NOTIFICATIONS on > close the app (swipe away) > PC: SEND TEST NOTIFICATION > Android notification arrives; tapping it opens LSH. | |
+| 6 | Phone Tailscale off > tap the game (or RETRY) / reopen > the "Can't reach the GM's PC..." message. | |
+| 7 | PC: REVOKE the phone's session > the phone goes back to login. | |
+| 8 | Reboot the phone > without opening LSH, PC: SEND TEST NOTIFICATION > notification arrives. | |
+| 9 | Reboot the GM's PC with a phone in background mode > after LSH starts, SEND TEST NOTIFICATION still arrives on the phone. | |
+| 10 | Phone: MAIS > SIGN OUT, then sign in again > no old notification banner reappears. | |
+
+Test the PC side with the packaged dev build (installer) too, not only from source, including that uninstalling LSH stops the phone service.

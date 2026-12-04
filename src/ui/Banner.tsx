@@ -1,0 +1,72 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { addLinkListener } from '../native/link';
+import { useLinkAlert } from '../store/session';
+import { colors, font, spacing } from '../theme';
+
+type Note = { title: string; body: string };
+
+/**
+ * In-app banner for event frames that carry `notify` while the app is in the foreground,
+ * and for link problems the player must see (useLinkAlert: shown until tapped).
+ */
+export function Banner() {
+  const [note, setNote] = useState<Note | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const insets = useSafeAreaInsets();
+  const alert = useLinkAlert((s) => s.message);
+
+  useEffect(() => {
+    const sub = addLinkListener((e) => {
+      if (e.kind !== 'event') return;
+      try {
+        const frame = JSON.parse(e.data);
+        const n = frame?.notify;
+        if (frame?.type === 'resync' || !n || typeof n.title !== 'string') return;
+        setNote({ title: n.title, body: typeof n.body === 'string' ? n.body : '' });
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setNote(null), 4000);
+      } catch { /* not JSON: ignore */ }
+    });
+    return () => {
+      sub.remove();
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+
+  if (alert) {
+    return (
+      <Pressable onPress={() => useLinkAlert.getState().clear()}
+        style={[st.banner, st.alert, { top: insets.top + spacing.sm }]}>
+        <Text style={[st.title, { color: colors.error }]}>LSH</Text>
+        <Text style={st.body}>{alert}</Text>
+      </Pressable>
+    );
+  }
+  if (!note) return null;
+  return (
+    <Pressable onPress={() => setNote(null)} style={[st.banner, { top: insets.top + spacing.sm }]}>
+      <Text style={st.title}>{note.title}</Text>
+      {note.body ? <Text style={st.body}>{note.body}</Text> : null}
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({
+  banner: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    backgroundColor: colors.panel,
+    borderColor: colors.green,
+    borderWidth: 1,
+    borderRadius: 6,
+    padding: spacing.md,
+    zIndex: 10,
+    elevation: 10,
+  },
+  alert: { borderColor: colors.error },
+  title: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
+  body: { color: colors.text, fontSize: 14, marginTop: spacing.xs },
+});

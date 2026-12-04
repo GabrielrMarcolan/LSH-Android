@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "LSH",
+    "slug": "lsh",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.lsh.databank",
+      "allowBackup": false,
+      "versionCode": 1,
+      "permissions": [
+        "POST_NOTIFICATIONS",
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "LSH uses the camera to scan the GM's phone invite.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "./plugins/withCrashFile",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
+    ],
+    "scheme": "lsh",
+    "backgroundColor": "#070b09"
+  }
+}

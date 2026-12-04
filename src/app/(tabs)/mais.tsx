@@ -1,0 +1,107 @@
+import React, { useEffect, useState } from 'react';
+import { Linking, PermissionsAndroid, Platform, Switch, Text } from 'react-native';
+import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
+import * as link from '../../native/link';
+import { getBackgroundPreference, setBackgroundPreference, useSession } from '../../store/session';
+import { isNewer, latestRelease, useUpdate } from '../../update/check';
+import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
+import { colors, font, spacing } from '../../theme';
+
+const VERSION = Constants.expoConfig?.version ?? '0.0.0';
+
+export default function Mais() {
+  const router = useRouter();
+  const current = useSession((s) => s.current);
+  const update = useUpdate((s) => s.available);
+  const [background, setBackground] = useState(false);
+  const [note, setNote] = useState('');
+  const [updateNote, setUpdateNote] = useState('');
+
+  const gameId = current?.game.gameId;
+  useEffect(() => {
+    if (gameId) void getBackgroundPreference(gameId).then(setBackground);
+  }, [gameId]);
+
+  if (!current) return null;
+  const { game, user } = current;
+
+  async function applyBackground(on: boolean) {
+    setNote('');
+    if (!on) {
+      await setBackgroundPreference(game.gameId, false);
+      link.setBackgroundEnabled(false, '');
+      setBackground(false);
+      return;
+    }
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      const r = await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS' as any);
+      if (r !== PermissionsAndroid.RESULTS.GRANTED) {
+        setNote('Notifications are blocked for LSH. Allow them in Android settings to get alerts in the background.');
+        return;
+      }
+    }
+    if (!link.isIgnoringBatteryOptimizations()) {
+      setNote('Android may stop LSH in the background to save battery. Allow LSH to run in the background?');
+      try { await link.requestIgnoreBatteryOptimizations(); } catch { /* the user can still use it */ }
+    }
+    await setBackgroundPreference(game.gameId, true);
+    link.setBackgroundEnabled(true, game.name);
+    setBackground(true);
+  }
+
+  async function toggleBackground(on: boolean) {
+    try {
+      await applyBackground(on);
+    } catch {
+      setNote('Could not change background notifications. Try again.');
+      setBackground(await getBackgroundPreference(game.gameId));
+    }
+  }
+
+  async function checkUpdates() {
+    setUpdateNote('Checking...');
+    const r = await latestRelease();
+    if (r && isNewer(r.version, VERSION)) {
+      useUpdate.getState().set(r);
+      setUpdateNote(`Version ${r.version} is available.`);
+      Linking.openURL(r.apkUrl).catch(() => setUpdateNote(`Version ${r.version} is available, but the download could not be opened.`));
+    } else {
+      setUpdateNote('You have the latest version.');
+    }
+  }
+
+  const placeholders: [string, number][] = [
+    ['PESQUISA', 4], ['ARSENAL & RECURSOS', 4], ['ESQUADRÕES', 5], ['DOCUMENTOS', 7],
+  ];
+  if (user.is_admin) placeholders.push(['GM', 7]);
+
+  return (
+    <Screen>
+      <Title>MAIS</Title>
+      <Body>{user.display_name || user.username}</Body>
+      <Muted>{`${user.role}${user.is_admin ? ' · GM' : ''} · ${game.name}`}</Muted>
+      {update ? <Text style={{ color: colors.amber, fontFamily: font.mono, marginBottom: spacing.sm }}>{`UPDATE AVAILABLE: ${update.version}`}</Text> : null}
+
+      <Row style={{ justifyContent: 'space-between', marginVertical: spacing.md }}>
+        <Text style={{ color: colors.text, fontFamily: font.mono }}>BACKGROUND NOTIFICATIONS</Text>
+        <Switch value={background} onValueChange={(v) => void toggleBackground(v)}
+          trackColor={{ true: colors.green, false: colors.line }} thumbColor={colors.text} />
+      </Row>
+      {note ? <Muted>{note}</Muted> : null}
+
+      <Button label="CHECK FOR UPDATES" onPress={() => void checkUpdates()} />
+      {updateNote ? <Muted>{updateNote}</Muted> : null}
+      <Button label="SWITCH GAME" kind="plain" onPress={() => router.replace('/')} />
+      <Button label="SIGN OUT" kind="danger" onPress={() => void useSession.getState().signOut()} />
+
+      {placeholders.map(([name, stage]) => (
+        <Row key={name} style={{ justifyContent: 'space-between', paddingVertical: spacing.sm }}>
+          <Text style={{ color: colors.muted, fontFamily: font.mono }}>{name}</Text>
+          <Muted>{`arrives in stage ${stage}`}</Muted>
+        </Row>
+      ))}
+      <Muted>{`LSH ${VERSION} · API 1`}</Muted>
+    </Screen>
+  );
+}
