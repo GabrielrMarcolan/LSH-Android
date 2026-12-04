@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.1.0.apk` to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.1.0.apk` (or the committed test copy, `teste/LSH-Android-0.1.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
