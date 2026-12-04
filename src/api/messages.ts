@@ -5,7 +5,7 @@ export const messages = {
   badLogin: 'Wrong username or password.',
   rateLimited: 'Too many tries. Wait 5 minutes.',
   gameOffline: "The GM's PC is on, but the game isn't answering yet. Try again in a minute.",
-  systemUnsupported: "This game's system isn't on the phone yet.",
+  systemUnsupported: "This game's system isn't on the phone yet: only Motus Ultimatum games work on the phone for now.",
   refused: "This game can't be opened from this LSH build.",
   appTooOld: 'Update LSH on this phone (MAIS > CHECK FOR UPDATES).',
   serviceTooOld: 'The GM must update LSH on their PC.',
