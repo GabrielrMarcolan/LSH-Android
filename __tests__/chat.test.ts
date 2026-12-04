@@ -61,13 +61,13 @@ beforeEach(() => {
 afterEach(() => { jest.useRealTimers(); });
 
 describe('chat api', () => {
-  it('sends the bearer token and X-LSH-API 3', async () => {
+  it('sends the bearer token and X-LSH-API 4', async () => {
     await chat.conversations();
     const [url, fp, method, headers] = request.mock.calls[0];
     expect(url).toBe('https://100.1.1.1:5460/api/g/abc123/chat/conversations');
     expect(fp).toBe('AB:CD');
     expect(method).toBe('GET');
-    expect(headers['X-LSH-API']).toBe('3');
+    expect(headers['X-LSH-API']).toBe('4');
     expect(headers.Authorization).toBe('Bearer tok');
   });
 

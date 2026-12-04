@@ -7,6 +7,8 @@ import { messages } from '../api/messages';
 import type { SavedGame } from './games';
 import { useChat } from './chat';
 import { useSheets } from './sheets';
+import { useResources } from './resources';
+import { useResearch } from './research';
 
 type Current = { game: SavedGame; token: string; user: User };
 
@@ -33,6 +35,8 @@ export async function getBackgroundPreference(gameId: string): Promise<boolean> 
 async function endSession(cur: Current): Promise<void> {
   useChat.getState().reset();
   useSheets.getState().reset();
+  useResources.getState().reset();
+  useResearch.getState().reset();
   link.setBackgroundEnabled(false, '');
   link.disconnect(cur.game.gameId);
   await SecureStore.deleteItemAsync(key('token', cur.game.gameId));
@@ -56,6 +60,8 @@ export async function revokeGame(game: SavedGame): Promise<void> {
 async function activate(game: SavedGame, token: string, user: User): Promise<void> {
   useChat.getState().reset(); // the chat and sheet state belong to one signed-in game
   useSheets.getState().reset();
+  useResources.getState().reset();
+  useResearch.getState().reset();
   const old = useSession.getState().current;
   if (old && old.game.gameId !== game.gameId) {
     useSession.setState({ current: null });
@@ -128,6 +134,8 @@ link.addLinkListener((e) => {
   if (e.kind === 'event') {
     void useChat.getState().onEvent(e.data);
     void useSheets.getState().onEvent(e.data);
+    void useResources.getState().onEvent(e.data);
+    void useResearch.getState().onEvent(e.data);
   } else if (e.kind === 'closed' && e.code === 4401) {
     // The token is no longer valid.
     void useSession.getState().signOut();
