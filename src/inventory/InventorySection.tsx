@@ -3,6 +3,8 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { InventoryRow } from '../api/resources';
 import { RESET_CODE, useResources } from '../store/resources';
 import { Button, Row } from '../ui/kit';
+import { ItemIcon } from '../ui/ItemIcon';
+import { rowIconKey } from '../ui/icons';
 import { QuantityAsk } from './QuantityAsk';
 import {
   canChangeLoad, donateQuestion, donateResultText, donateWorth, effectText, initialLoad, inventoryNote, itemTitle, kindLabel,
@@ -114,6 +116,7 @@ function ItemRow({ row, editable, act, onResult }: {
   return (
     <View style={[st.item, row.equipped && { borderColor: colors.green }]}>
       <Row style={{ justifyContent: 'space-between' }}>
+        <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.icon_category} size={32} /></View>
         <Text style={[st.name, row.equipped && { color: colors.green }]}>{itemTitle(row)}</Text>
         <Text style={st.kind}>{kindLabel(row)}</Text>
       </Row>

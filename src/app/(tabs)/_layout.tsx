@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Image, type ColorValue } from 'react-native';
 import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { takeAccountPicker, useSession } from '../../store/session';
 import { totalUnread, useChat } from '../../store/chat';
@@ -7,6 +7,14 @@ import * as chatApi from '../../api/chat';
 import { rememberRoute, toGamesList } from '../../notify/pending';
 import { resumableTab } from '../../notify/route';
 import { colors, font } from '../../theme';
+import { TAB_ICONS, type TabName } from '../../ui/icons';
+
+/** The tab's glyph (assets/icons/tabs, drawn like the PC's arsenal icons), tinted green when active, muted if not. */
+function tabIcon(name: TabName) {
+  return function TabIcon({ color, size }: { color: ColorValue; size: number }) {
+    return <Image source={TAB_ICONS[name]} style={{ width: size, height: size, tintColor: color }} resizeMode="contain" />;
+  };
+}
 
 const PRESENCE_EVERY_MS = 5000;
 
@@ -71,14 +79,13 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.green,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: font.mono, fontSize: 11, fontWeight: '700' },
-        tabBarIconStyle: { display: 'none' },
       }}
     >
-      <Tabs.Screen name="chat" options={{ title: 'CHAT', tabBarBadge: unread > 0 ? unread : undefined }} />
-      <Tabs.Screen name="ficha" options={{ title: 'FICHA' }} />
-      <Tabs.Screen name="mapa" options={{ title: 'MAPA' }} />
-      <Tabs.Screen name="batalha" options={{ title: 'BATALHA' }} />
-      <Tabs.Screen name="mais" options={{ title: 'MAIS' }} />
+      <Tabs.Screen name="chat" options={{ title: 'CHAT', tabBarIcon: tabIcon('chat'), tabBarBadge: unread > 0 ? unread : undefined }} />
+      <Tabs.Screen name="ficha" options={{ title: 'FICHA', tabBarIcon: tabIcon('ficha') }} />
+      <Tabs.Screen name="mapa" options={{ title: 'MAPA', tabBarIcon: tabIcon('mapa') }} />
+      <Tabs.Screen name="batalha" options={{ title: 'BATALHA', tabBarIcon: tabIcon('batalha') }} />
+      <Tabs.Screen name="mais" options={{ title: 'MAIS', tabBarIcon: tabIcon('mais') }} />
     </Tabs>
   );
 }

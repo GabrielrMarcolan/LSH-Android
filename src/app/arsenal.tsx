@@ -10,6 +10,8 @@ import {
   standardStatus,
 } from '../arsenal/format';
 import { actionFailure } from '../ui/feedback';
+import { ItemIcon } from '../ui/ItemIcon';
+import { rowIconKey } from '../ui/icons';
 import { Toast } from '../ui/Toast';
 import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
@@ -137,6 +139,7 @@ function ArsenalScreen() {
         return (
           <View key={id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
             <Row style={{ justifyContent: 'space-between' }}>
+              <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.category} size={32} /></View>
               <Text style={{ color: colors.text, flex: 1 }}>{`${roman(Number(row.tier) || 1)}  ${row.name}${q > 1 ? `  ×${q}` : ''}`}</Text>
               <Text style={{ color: colors.amber, fontFamily: font.mono, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
               <View style={{ width: 56 }}><Button label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>
@@ -170,6 +173,7 @@ function ArsenalScreen() {
           {offer.items.filter((it) => String(it.category || 'UTILIDADES').toUpperCase() === c).map((it) => (
             <View key={it.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm, opacity: it.locked ? 0.55 : 1 }}>
               <Row style={{ justifyContent: 'space-between' }}>
+                <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(it)} category={c} inactive={!isActive(it.active)} /></View>
                 <Text style={{ color: colors.text, flex: 1, fontWeight: '700' }}>{arsenalTitle(it)}</Text>
                 <Text style={{ color: colors.amber, fontFamily: font.mono }}>{priceText(it.resource_cost, it.data_cost)}</Text>
               </Row>

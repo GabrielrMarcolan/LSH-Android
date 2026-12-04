@@ -5,9 +5,11 @@ import { authed, LshError } from './client';
 import { messages as texts } from './messages';
 import { useSession } from '../store/session';
 
-/** Loose on purpose: only the fields the screens read are typed. */
+/** Loose on purpose: only the fields the screens read are typed. `icon_key`: the arsenal icon the PC draws for the
+ *  row (arsenal_icons.icon_for: the server decides; an older service doesn't send it), `icon_category`: the arsenal
+ *  item's category for an INVENTÁRIO / STORAGE row ('' = not from the arsenal). */
 export type ArsenalItem = {
-  id: number; name: string; locked?: string; over_budget?: boolean; active?: boolean;
+  id: number; name: string; locked?: string; over_budget?: boolean; active?: boolean; icon_key?: string;
   /** What it does ('ARMA: hit ..., damage ...'; '' = nothing to show) and the NEW badge: the server's. */
   effect?: string; is_new?: boolean; [extra: string]: any;
 };
@@ -16,7 +18,7 @@ export type Offer = {
   [extra: string]: any;
 };
 export type CartRow = {
-  id?: number; item_id?: number; name: string; quantity: number;
+  id?: number; item_id?: number; name: string; quantity: number; icon_key?: string;
   /** The row's price (unit × quantity), from the server's cart summary (cart rows only). */
   line_resources?: number; line_data?: number; [extra: string]: any;
 };
@@ -31,9 +33,11 @@ export type Arsenal = {
 };
 export type BuyResult = { items: string[]; resources: number; data: number; where: string; sheet: string | null };
 export type HistoryRow = { reason: string; [extra: string]: any };
-export type InventoryRow = { id: number; name: string; quantity: number; equipped?: boolean; [extra: string]: any };
+export type InventoryRow = {
+  id: number; name: string; quantity: number; equipped?: boolean; icon_key?: string; icon_category?: string; [extra: string]: any;
+};
 export type Inventory = { items: InventoryRow[]; [extra: string]: any };
-export type StorageRow = { id: number; name: string; quantity: number; [extra: string]: any };
+export type StorageRow = { id: number; name: string; quantity: number; icon_key?: string; icon_category?: string; [extra: string]: any };
 /** `fichas`: where TAKE can put an item (the PC's STORAGE picker: the GM gets every ficha, by name). */
 export type Storage = { mine: StorageRow[]; shared: StorageRow[]; fichas?: FichaOption[] };
 export type ResearchNode = { node_key: string; name: string; status: string; reason: string; choice: string; [extra: string]: any };

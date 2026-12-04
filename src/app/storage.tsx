@@ -9,6 +9,8 @@ import {
   STORAGE_EMPTY, STORAGE_HINT, fichaLabel, needsQuantity, pickedFicha, resultText, storageDetails, storageFichas, storageTitle,
 } from '../inventory/format';
 import { Toast } from '../ui/Toast';
+import { ItemIcon } from '../ui/ItemIcon';
+import { rowIconKey } from '../ui/icons';
 import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
 
@@ -71,7 +73,10 @@ function StorageScreen() {
       <>
         {rows.map((r) => (
           <View key={r.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
-            <Text style={{ color: colors.text, fontWeight: '700' }}>{storageTitle(r)}</Text>
+            <Row>
+              <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(r)} category={r.icon_category} size={32} /></View>
+              <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{storageTitle(r)}</Text>
+            </Row>
             <Muted>{storageDetails(r, shared)}</Muted>
             <Button label="TAKE ▸" onPress={() => onTake(r, shared)} disabled={!target} />
             {asking && asking.row.id === r.id && asking.shared === shared ? (
