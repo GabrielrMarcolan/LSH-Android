@@ -3,11 +3,11 @@ import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Te
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../api/chat';
-import type { Attachment, Member, OutgoingAttachment } from '../../api/chat';
+import type { Attachment, ChatMeta, Member, OutgoingAttachment } from '../../api/chat';
 import { useChat } from '../../store/chat';
 import { useSession } from '../../store/session';
 import { conversationTitle, typingLine } from '../../chat/format';
-import { checkOutgoing, formatSize } from '../../chat/attachmentRules';
+import { checkCanAdd, checkOutgoing, formatSize } from '../../chat/attachmentRules';
 import type { Outgoing } from '../../chat/attachmentRules';
 import { openAttachment, pickFile, pickPhoto } from '../../chat/attachments';
 import { useAvatars } from '../../chat/avatars';
@@ -87,12 +87,15 @@ export default function ConversationScreen() {
     }
   }
 
-  async function add(pick: () => Promise<Outgoing | null>) {
+  async function add(pick: (m: ChatMeta) => Promise<Outgoing | null>) {
     setShowAttach(false);
     setSendError('');
+    if (!meta) { setSendError('Not ready yet. Try again in a moment.'); return; }
+    const full = checkCanAdd(pending.length, meta);
+    if (full) { setSendError(full); return; }
     try {
-      const item = await pick();
-      if (item) setPending((cur) => [...cur, item]);
+      const item = await pick(meta);
+      if (item) setPending((cur) => (cur.length >= meta.max_attachments ? cur : [...cur, item]));
     } catch (e) {
       setSendError((e as { message?: string }).message || 'Could not read that file.');
     }

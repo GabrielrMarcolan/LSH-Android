@@ -1,4 +1,4 @@
-import { checkOutgoing, formatSize, safeFileName, base64Size } from '../src/chat/attachmentRules';
+import { checkOutgoing, formatSize, safeFileName, base64Size, checkCanAdd, isOverLimit, fitWithin, jpgName, tooBigText } from '../src/chat/attachmentRules';
 import type { Outgoing } from '../src/chat/attachmentRules';
 import type { ChatMeta } from '../src/api/chat';
 
@@ -47,5 +47,32 @@ describe('base64Size', () => {
     expect(base64Size('QQ==')).toBe(1);
     expect(base64Size('QUI=')).toBe(2);
     expect(base64Size('QUJD')).toBe(3);
+  });
+});
+
+describe('limit decisions', () => {
+  it('writes the limit without rounding it away', () => {
+    expect(tooBigText(meta)).toBe('Each file must be under 8 MB.');
+    expect(tooBigText({ ...meta, max_attachment_bytes: 1.5 * 1024 * 1024 })).toBe('Each file must be under 1.5 MB.');
+  });
+  it('blocks adding when the pending list is full', () => {
+    expect(checkCanAdd(3, meta)).toBeNull();
+    expect(checkCanAdd(4, meta)).toBe('At most 4 files per message.');
+  });
+  it('knows an oversized file from the picker size, and trusts nothing when unknown', () => {
+    expect(isOverLimit(8 * 1024 * 1024 + 1, meta)).toBe(true);
+    expect(isOverLimit(8 * 1024 * 1024, meta)).toBe(false);
+    expect(isOverLimit(undefined, meta)).toBe(false);
+    expect(isOverLimit(null, meta)).toBe(false);
+  });
+  it('fits an image inside the box keeping its ratio, never enlarging', () => {
+    expect(fitWithin(4000, 3000, 2560)).toEqual({ width: 2560, height: 1920 });
+    expect(fitWithin(3000, 4000, 2560)).toEqual({ width: 1920, height: 2560 });
+    expect(fitWithin(800, 600, 2560)).toEqual({ width: 800, height: 600 });
+  });
+  it('renames a re-encoded photo to .jpg', () => {
+    expect(jpgName('IMG_1.HEIC')).toBe('IMG_1.jpg');
+    expect(jpgName('a.b.png')).toBe('a.b.jpg');
+    expect(jpgName('noext')).toBe('noext.jpg');
   });
 });
