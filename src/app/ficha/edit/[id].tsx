@@ -8,7 +8,7 @@ import { useSheets } from '../../../store/sheets';
 import { ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS } from '../../../ficha/format';
 import {
   EQUIPMENT_SLOTS, MODES, RESISTANCE_LABELS, RESISTANCE_TYPES, SLOT_LABELS, advancedText, attributeRange, collectChanges,
-  formFromSheet, isDirty, newDie, savedToast, type DieForm, type EditForm,
+  formFromSheet, hasDuplicateDice, isDirty, newDie, shouldReload, savedToast, type DieForm, type EditForm,
 } from '../../../ficha/edit';
 import type { Sheet } from '../../../api/sheets';
 import { Button } from '../../../ui/kit';
@@ -32,7 +32,8 @@ function EditScreen() {
   const revoked = useSheets((s) => s.revoked);
   const storeError = useSheets((s) => s.error);
   const limit = useSheets((s) => s.attributeLimit);
-  // The form is filled once from the sheet (and again on REFRESH / after a save), never by a remote change.
+  // The form is filled from the sheet, and again on REFRESH, after a save, or when the sheet changed
+  // elsewhere while the form has no unsaved edits (never over unsaved edits).
   const [original, setOriginal] = useState<Sheet | null>(null);
   const [form, setForm] = useState<EditForm | null>(null);
   const [notice, setNotice] = useState('');
@@ -49,6 +50,9 @@ function EditScreen() {
   useEffect(() => { if (current && !original) load(current); }, [current, original, load]);
 
   const dirty = original !== null && form !== null && isDirty(original, form, admin);
+  useEffect(() => {
+    if (current && original && shouldReload(dirty, original.version, current.version)) load(current);
+  }, [current, original, dirty, load]);
   useEffect(() => { useSheets.getState().setEditing(dirty); }, [dirty]);
   useEffect(() => () => { useSheets.getState().setEditing(false); }, []);
 
@@ -81,6 +85,7 @@ function EditScreen() {
     if (!original || !form) return;
     const changes = collectChanges(original, form, admin);
     if (Object.keys(changes).length === 0) return;
+    if (hasDuplicateDice(form.dice)) { setNotice('Two dice have the same name.'); setGood(''); return; }
     setBusy(true); setNotice(''); setGood('');
     useSheets.getState().clearError();
     try {
@@ -156,7 +161,7 @@ function EditScreen() {
           {form.dice.map((d, i) => {
             const extra = advancedText(d.origin !== null ? original.data.dados?.custom?.[d.origin] : undefined);
             return (
-              <View key={i} style={st.die}>
+              <View key={d.uid ?? i} style={st.die}>
                 <TextInput style={st.input} value={d.name} onChangeText={(v) => setDie(i, { name: v })} placeholder="name" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} />
                 <TextInput style={st.input} value={d.expr} onChangeText={(v) => setDie(i, { expr: v })} placeholder="1d6+2" placeholderTextColor={colors.muted} autoCapitalize="none" autoCorrect={false} />
                 <View style={st.modes}>

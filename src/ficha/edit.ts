@@ -17,6 +17,8 @@ export type Range = { min: number; max: number };
 export type DieForm = {
   /** The die's name in the sheet (its advanced fields follow it); null for a die added in the form. */
   origin: string | null; name: string; expr: string; modo: string;
+  /** A stable id for the row (React key); rows made by tests may lack it. */
+  uid?: string;
 };
 export type EditForm = {
   attributes: Record<string, number>;
@@ -47,7 +49,7 @@ export function formFromSheet(sheet: Sheet): EditForm {
     modes: Object.fromEntries(ATTRIBUTES.map((a) => [a, MODES.includes(d.dados?.[a]?.modo) ? d.dados[a].modo : 'qualitativo'])),
     powers: Object.fromEntries(POWERS.map((p) => [p, num(d.poderes?.[p])])),
     dice: visibleDice(d.dados?.custom).map(({ name, spec }) => ({
-      origin: name, name, expr: String(spec.expr ?? ''), modo: MODES.includes(spec.modo) ? spec.modo : 'quantitativo',
+      uid: name, origin: name, name, expr: String(spec.expr ?? ''), modo: MODES.includes(spec.modo) ? spec.modo : 'quantitativo',
     })),
     equipment,
     movement_bonus: num(d.movimento_bonus),
@@ -55,8 +57,10 @@ export function formFromSheet(sheet: Sheet): EditForm {
   };
 }
 
+let dieCounter = 0;
 export function newDie(): DieForm {
-  return { origin: null, name: 'novo_dado', expr: '1d6', modo: 'quantitativo' };
+  dieCounter += 1;
+  return { uid: `new${dieCounter}`, origin: null, name: 'novo_dado', expr: '1d6', modo: 'quantitativo' };
 }
 
 /** 0..cap, but a value already above the cap may stay (or go down), like the PC's spins. */
@@ -88,7 +92,25 @@ export function advancedText(spec: Record<string, any> | undefined): string {
     .join(' · ');
 }
 
-const dieKey = (name: string) => name.trim().replace(/ /g, '_');
+/** The name the server stores: spaces -> `_`, at most 30 characters. */
+export const dieKey = (name: string) => name.trim().replace(/ /g, '_').slice(0, 30);
+
+/** Two rows that end up with the same stored name (the later one would silently replace the first). */
+export function hasDuplicateDice(dice: DieForm[]): boolean {
+  const seen = new Set<string>();
+  for (const d of dice) {
+    const key = dieKey(d.name);
+    if (!key || !d.expr.trim()) continue;
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
+/** The form reloads from the sheet when it has no unsaved edits and the sheet changed elsewhere. */
+export function shouldReload(dirty: boolean, originalVersion: number | undefined, currentVersion: number | undefined): boolean {
+  return !dirty && originalVersion !== undefined && currentVersion !== undefined && originalVersion !== currentVersion;
+}
 
 /** The custom dice as the PC sends them: name -> {expr, modo, + advanced fields of the original}. */
 function dieTable(original: Sheet, dice: DieForm[]): Record<string, any> {

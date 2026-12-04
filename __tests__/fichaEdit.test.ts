@@ -1,5 +1,5 @@
 import {
-  attributeRange, collectChanges, formFromSheet, isDirty, newDie, savedToast, stepValue, requestKind, requestRow, newSheetNote, decidedLine,
+  attributeRange, collectChanges, formFromSheet, isDirty, newDie, savedToast, stepValue, requestKind, requestRow, newSheetNote, decidedLine, shouldReload, hasDuplicateDice, dieKey,
   type EditForm,
 } from '../src/ficha/edit';
 import type { Sheet } from '../src/api/sheets';
@@ -154,6 +154,27 @@ it('new ficha note and decided lines follow the PC', () => {
   expect(decidedLine({ status: 'ACCEPTED', requester_name: 'Ana', sheet_name: 'Kira', summary: 'VIGOR 3', note: 'ok' } as any))
     .toBe('✔ Ana // Kira: VIGOR 3  — “ok”');
   expect(decidedLine({ status: 'DENIED', requester_name: '', sheet_name: 'Kira', summary: 's' } as any)).toBe('✖ ? // Kira: s');
+});
+
+it('reloads the form only when it is clean and the version moved', () => {
+  expect(shouldReload(false, 1, 2)).toBe(true);
+  expect(shouldReload(true, 1, 2)).toBe(false);
+  expect(shouldReload(false, 2, 2)).toBe(false);
+  expect(shouldReload(false, undefined, 2)).toBe(false);
+});
+
+it('die names: cut to 30 characters, duplicates detected', () => {
+  expect(dieKey(' ' + 'a'.repeat(40))).toBe('a'.repeat(30));
+  const mk = (name: string, expr = '1d6') => ({ origin: null, name, expr, modo: 'quantitativo' });
+  expect(hasDuplicateDice([mk('a b'), mk('a_b')])).toBe(true);
+  expect(hasDuplicateDice([mk('a'.repeat(31)), mk('a'.repeat(30) + 'z')])).toBe(true);
+  expect(hasDuplicateDice([mk('a'), mk('b')])).toBe(false);
+  expect(hasDuplicateDice([mk('a'), mk('a', ' ')])).toBe(false);
+  const s = makeSheet();
+  const f = formFromSheet(s);
+  f.dice[0].name = 'n'.repeat(35);
+  expect(Object.keys(collectChanges(s, f).custom_dice!)).toContain('n'.repeat(30));
+  expect(newDie().uid).not.toBe(newDie().uid);
 });
 
 it('EditForm type is exported', () => {
