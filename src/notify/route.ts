@@ -41,13 +41,15 @@ export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
 
 /**
  * How to go to a routeFor() route from `currentPath` while conversation `openId` is open: the CHAT
- * tab is selected; a conversation replaces the open one (two stacked conversations would close each
- * other: BACK would leave both); the screen already shown is not stacked again.
+ * tab is selected; a conversation replaces the conversation on screen (no chat stacked on a chat),
+ * but is pushed over any other screen (BACK returns there); the screen already shown is not stacked
+ * again.
  */
 export function navMode(route: string, openId: number | null, currentPath: string): NavMode {
   if (route === currentPath) return 'none';
   if (route === '/chat') return 'navigate';
-  if (openId !== null && /^\/chat\/\d+$/.test(route)) return 'replace';
+  const chat = /^\/chat\/\d+$/;
+  if (openId !== null && chat.test(route) && chat.test(currentPath)) return 'replace';
   return 'push';
 }
 

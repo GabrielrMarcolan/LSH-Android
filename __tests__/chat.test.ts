@@ -205,6 +205,36 @@ describe('chat store', () => {
     await useChat.getState().loadNewer(7);
     expect(useChat.getState().openId).toBeNull();
     expect(useChat.getState().error).toBe('You left this chat.');
+    expect(useChat.getState().revoked).toBe(7);
+  });
+
+  it('revoked names only the refused chat and is cleared by open and reset', async () => {
+    serverMsgs = [msg(1)];
+    expect(useChat.getState().revoked).toBeNull();
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = () => fail(403, 'forbidden', 'You left this chat.');
+    // a 403 for a chat that is not the open one closes nothing and revokes nothing
+    useChat.setState({ openId: 8 });
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().revoked).toBeNull();
+    expect(useChat.getState().openId).toBe(8);
+    useChat.setState({ openId: 7 });
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().revoked).toBe(7);
+    server['chat/c/8/messages'] = () => ok({ messages: [] });
+    await useChat.getState().open(8);
+    expect(useChat.getState().revoked).toBeNull();
+    useChat.setState({ revoked: 7 });
+    useChat.getState().reset();
+    expect(useChat.getState().revoked).toBeNull();
+  });
+
+  it('a 400 revokes nothing', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = () => fail(400, 'invalid', 'Bad range.');
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().revoked).toBeNull();
   });
 
   it('a 400 on loadNewer closes nothing', async () => {
@@ -357,6 +387,7 @@ describe('close', () => {
     expect(useChat.getState().openId).toBe(13);
     useChat.getState().close(13);
     expect(useChat.getState().openId).toBeNull();
+    expect(useChat.getState().revoked).toBeNull(); // (closing is never a refusal)
     useChat.setState({ openId: 13 });
     useChat.getState().close();
     expect(useChat.getState().openId).toBeNull();

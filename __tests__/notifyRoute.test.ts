@@ -48,6 +48,13 @@ describe('navMode', () => {
     expect(navMode('/chat/13', null, '/chat')).toBe('push');
     expect(navMode('/chat/13', null, '/notifications')).toBe('push');
   });
+  it('stacks a conversation over the notifications screen even while one is open under it', () => {
+    // [tabs, chat 12, notifications]: replacing would leave two chats stacked
+    expect(navMode('/chat/13', 12, '/notifications')).toBe('push');
+    expect(navMode('/chat/13', 12, '/chat')).toBe('push');
+    expect(navMode('/chat/13', 12, '/mais')).toBe('push');
+    expect(navMode('/chat/13', 12, '/chat/12')).toBe('replace');
+  });
   it('does nothing when already there', () => {
     expect(navMode('/notifications', null, '/notifications')).toBe('none');
     expect(navMode('/chat/12', 12, '/chat/12')).toBe('none');

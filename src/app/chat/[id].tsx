@@ -40,7 +40,7 @@ function ConversationScreen() {
   const typing = useChat((s) => s.typing[cid] ?? NO_NAMES);
   const maxText = useChat((s) => s.meta?.max_text) ?? 4000;
   const meta = useChat((s) => s.meta);
-  const openId = useChat((s) => s.openId);
+  const revoked = useChat((s) => s.revoked);
   const error = useChat((s) => s.error);
 
   const [text, setText] = useState('');
@@ -53,7 +53,7 @@ function ConversationScreen() {
   const [busyAttachment, setBusyAttachment] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const lastTyping = useRef(0);
-  const wasOpen = useRef(false);
+  const leaving = useRef(false);
 
   useEffect(() => {
     void useChat.getState().open(cid);
@@ -63,15 +63,15 @@ function ConversationScreen() {
     };
   }, [cid]);
 
-  // The server closed this chat (403): say why and go back.
+  // The server refused THIS chat (403): say why and go back, once. Another screen closing its chat
+  // (openId -> null) is not a refusal and never moves this one.
   useEffect(() => {
-    if (openId === cid) wasOpen.current = true;
-    else if (openId === null && wasOpen.current) {
-      wasOpen.current = false;
-      if (error) Alert.alert('CHAT', error);
-      router.back();
-    }
-  }, [openId, cid, error, router]);
+    // (live value too: a refusal left over from an earlier visit is cleared by this screen's open())
+    if (revoked !== cid || useChat.getState().revoked !== cid || leaving.current) return;
+    leaving.current = true;
+    if (error) Alert.alert('CHAT', error);
+    router.back();
+  }, [revoked, cid, error, router]);
 
   const lastId = messages.length ? messages[messages.length - 1].id : 0;
   useEffect(() => {
@@ -239,7 +239,7 @@ function ConversationScreen() {
       <MembersModal visible={showMembers} cid={cid} type={conv?.type ?? ''} onClose={() => setShowMembers(false)}
         onGone={() => {
           // we are leaving on purpose: a late 403 must not navigate back a second time
-          wasOpen.current = false;
+          leaving.current = true;
           useChat.getState().close(cid);
           setShowMembers(false);
           void useChat.getState().refresh();

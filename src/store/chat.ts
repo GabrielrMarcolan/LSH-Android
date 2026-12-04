@@ -19,6 +19,8 @@ type ChatState = {
   online: number[];
   unreadNotifications: number;
   error: string | null;
+  /** The conversation the server refused (403) while it was open: its screen goes back. Not set by close(). */
+  revoked: number | null;
   refresh(): Promise<void>;
   open(cid: number): Promise<void>;
   /** `cid`: close only if that conversation is the open one (a replaced screen closes late). */
@@ -63,12 +65,13 @@ const initial = {
   online: [] as number[],
   unreadNotifications: 0,
   error: null as string | null,
+  revoked: null as number | null,
 };
 
 export const useChat = create<ChatState>((set, get) => {
   /** 403: the chat is no longer ours to read: say why and let the screen go back. 400: only say why. */
   function refused(cid: number, e: LshError): void {
-    set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null } : { error: e.message });
+    set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null, revoked: cid } : { error: e.message });
   }
 
   async function fetchNewer(cid: number, gen: number): Promise<void> {
@@ -121,7 +124,7 @@ export const useChat = create<ChatState>((set, get) => {
     },
 
     async open(cid) {
-      set({ openId: cid, error: null });
+      set({ openId: cid, error: null, revoked: null });
       await get().loadNewer(cid);
     },
 
