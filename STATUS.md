@@ -9,7 +9,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | # | Stage | State | Phone app | PC (ProjectConsole) |
 |---|---|---|---|---|
 | 1 | Foundation: join by QR, login, background connection, test notification | done, tested by the GM 2026-12-04 (join + test notification OK) | 0.1.1 | 11.0.20-dev |
-| 2 | Chat & notifications | built, waiting for the GM's phone test | 0.2.0 | 11.0.20-dev |
+| 2 | Chat & notifications | built and reviewed, waiting for the GM's phone test | 0.2.0 | 11.0.20-dev |
 | 3 | Ficha (sheet, rolls, perks) | planned | | |
 | 4 | Arsenal & resources, research | planned | | |
 | 5 | Operations map & squads | planned | | |
@@ -46,7 +46,7 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The phone service must be restarted to run the new stage 2 code (the controller does that).
+3. The dev phone service was restarted on the stage 2 code on 2026-12-04 05:14 (it now refuses the D&D "test" game, as it should).
 4. Install `teste/LSH-Android-0.2.0.apk` over 0.1.1 and follow the Stage 2 checklist in README-DEV.
 
 ## Known, not fixed yet
@@ -56,3 +56,11 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 - A firewall rule removed outside LSH is not re-added until the reach settings change.
 - The background service retries every 30 s forever when the network is refused (HTTP 403).
 - The Nox-style crash screen is not wired (a crash file is still written).
+- Stage 1 checklist steps 5–10 were never run (closed-app notification, Tailscale off, revoke, reboots, sign out/in); stage 2's checklist covers some of them again.
+- Chat, found by reviews and left for later (none blocks the stage 2 test):
+  - switching games while profile pictures load can show a wrong picture until the app restarts;
+  - a database error on the PC shows "Something went wrong on the PC." instead of "game offline";
+  - if the same person writes in two chats within one second, both notifications may open the newer chat;
+  - a very large send (4 × 8 MB) that times out on the phone may have been saved on the PC: retrying sends it twice;
+  - on PostgreSQL, two messages committed in the same instant can skip one live notification (the chat itself still shows it);
+  - notifications are not marked read when the chat is read (same as the PC).
