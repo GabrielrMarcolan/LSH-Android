@@ -61,7 +61,8 @@ describe('games store', () => {
 describe('session', () => {
   it('signIn stores the token and connects', async () => {
     await useSession.getState().signIn(mk('g1'), 'tok', user);
-    expect(store.get('token_g1')).toBe('tok');
+    expect(JSON.parse(store.get('accounts_g1')!)[0]).toMatchObject({ userId: 1, username: 'ana', displayName: 'Ana', token: 'tok' });
+    expect(store.has('token_g1')).toBe(false);
     expect(link.connect).toHaveBeenCalledWith('g1', 'wss://100.1.1.1:5460/api/g/g1/ws', 'AB', 'tok', 0);
     expect(link.setBackgroundEnabled).not.toHaveBeenCalled();
     expect(useSession.getState().current?.user.username).toBe('ana');
@@ -74,23 +75,28 @@ describe('session', () => {
     expect(link.setBackgroundEnabled).toHaveBeenCalledWith(true, 'Mesa g1');
   });
 
-  it('restore signs in with the saved token', async () => {
+  it('restore signs in with a stage-1 token and fills its account after me', async () => {
     store.set('token_g1', 'tok');
     request.mockResolvedValue({ status: 200, body: JSON.stringify({ user }) });
-    expect(await useSession.getState().restore(mk('g1'))).toBe(true);
+    expect(await useSession.getState().restore(mk('g1'))).toEqual({ status: 'ok' });
     expect(useSession.getState().current?.token).toBe('tok');
     expect(link.connect).toHaveBeenCalled();
+    expect(store.has('token_g1')).toBe(false);
+    const saved = JSON.parse(store.get('accounts_g1')!);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ userId: 1, username: 'ana', token: 'tok' });
   });
 
-  it('restore without a token is false', async () => {
-    expect(await useSession.getState().restore(mk('g1'))).toBe(false);
+  it('restore without an account says so', async () => {
+    expect(await useSession.getState().restore(mk('g1'))).toEqual({ status: 'no-account' });
   });
 
-  it('restore clears the token on 401', async () => {
+  it('restore removes the account on 401 and asks for the password', async () => {
     store.set('token_g1', 'old');
     request.mockResolvedValue({ status: 401, body: JSON.stringify({ error: 'unauthorized', message: 'x' }) });
-    expect(await useSession.getState().restore(mk('g1'))).toBe(false);
+    expect(await useSession.getState().restore(mk('g1'))).toEqual({ status: 'needs-password', username: '' });
     expect(store.has('token_g1')).toBe(false);
+    expect(store.has('accounts_g1')).toBe(false);
     expect(useSession.getState().current).toBeNull();
   });
 
@@ -98,16 +104,19 @@ describe('session', () => {
     store.set('token_g1', 'tok');
     request.mockRejectedValue(Object.assign(new Error('x'), { code: 'UNREACHABLE' }));
     await expect(useSession.getState().restore(mk('g1'))).rejects.toBeInstanceOf(LshError);
-    expect(store.get('token_g1')).toBe('tok');
+    expect(JSON.parse(store.get('accounts_g1')!)[0].token).toBe('tok');
   });
 
-  it('signOut disconnects, disables background and clears the token', async () => {
+  it('signOut disconnects, disables background, forgets the account and logs out', async () => {
     await useSession.getState().signIn(mk('g1'), 'tok', user);
+    request.mockClear();
     await useSession.getState().signOut();
     expect(link.disconnect).toHaveBeenCalledWith('g1');
     expect(link.setBackgroundEnabled).toHaveBeenCalledWith(false, '');
-    expect(store.has('token_g1')).toBe(false);
+    expect(store.has('accounts_g1')).toBe(false);
     expect(useSession.getState().current).toBeNull();
+    expect(request.mock.calls[0][0]).toContain('/logout');
+    expect(request.mock.calls[0][3].Authorization).toBe('Bearer tok');
   });
 
   it('a closed event with code 4401 signs out', async () => {
@@ -164,13 +173,14 @@ describe('session', () => {
 });
 
 describe('forget and session switching', () => {
-  it('forget deletes token and background keys, and revokes a stored token', async () => {
+  it('forget deletes token, accounts and background keys, and revokes a stored token', async () => {
     await useGames.getState().save(mk('g1'));
     store.set('token_g1', 'tok');
     store.set('background_g1', '1');
     request.mockResolvedValue({ status: 204, body: '' });
     await useGames.getState().forget('g1');
     expect(store.has('token_g1')).toBe(false);
+    expect(store.has('accounts_g1')).toBe(false);
     expect(store.has('background_g1')).toBe(false);
     expect(request.mock.calls[0][0]).toContain('/logout');
     expect(request.mock.calls[0][3].Authorization).toBe('Bearer tok');
@@ -195,7 +205,7 @@ describe('forget and session switching', () => {
       if (url.endsWith('/hello')) return { status: 200, body: JSON.stringify({ name: 'M', system: 'motus', state: 'ready' }) };
       return { status: 200, body: JSON.stringify({ user }) };
     });
-    expect(await useSession.getState().restore(g)).toBe(true);
+    expect(await useSession.getState().restore(g)).toEqual({ status: 'ok' });
     expect(useSession.getState().current?.game.host).toBe('10.0.0.2');
     expect(link.connect).toHaveBeenCalledWith('g1', 'wss://10.0.0.2:5460/api/g/g1/ws', 'AB', 'tok', 0);
   });

@@ -5,6 +5,8 @@ import * as client from '../api/client';
 import type { User } from '../api/client';
 import { messages } from '../api/messages';
 import type { SavedGame } from './games';
+import * as accounts from './accounts';
+import { LEGACY_USER_ID, secureKey } from './accounts';
 import { useChat } from './chat';
 import { useSheets } from './sheets';
 import { useResources } from './resources';
@@ -12,16 +14,24 @@ import { useResearch } from './research';
 
 type Current = { game: SavedGame; token: string; user: User };
 
+/** What restore() found: signed in, no saved account, or a dead token (the account is removed). */
+export type RestoreResult =
+  | { status: 'ok' }
+  | { status: 'no-account' }
+  | { status: 'needs-password'; username: string };
+
 type SessionState = {
   current: Current | null;
   signIn(game: SavedGame, token: string, user: User): Promise<void>;
-  restore(game: SavedGame): Promise<boolean>;
+  /** Signs in with the saved account of `userId` (default: the one used last). */
+  restore(game: SavedGame, userId?: number): Promise<RestoreResult>;
+  /** SWITCH ACCOUNT: leaves the session but keeps its account (token) for the picker. */
+  switchAccount(): Promise<void>;
+  /** SIGN OUT: forgets the current account on this phone (server logout + removed from the list). */
   signOut(): Promise<void>;
 };
 
-function key(prefix: string, gameId: string): string {
-  return `${prefix}_${gameId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
-}
+const key = secureKey;
 
 export async function setBackgroundPreference(gameId: string, on: boolean): Promise<void> {
   await SecureStore.setItemAsync(key('background', gameId), on ? '1' : '0');
@@ -31,39 +41,62 @@ export async function getBackgroundPreference(gameId: string): Promise<boolean> 
   try { return (await SecureStore.getItemAsync(key('background', gameId))) === '1'; } catch { return false; }
 }
 
-/** Best-effort end of a session: background off, socket closed, token deleted, server told. */
-async function endSession(cur: Current): Promise<void> {
+// SWITCH ACCOUNT: the game whose account picker opens once the tabs have left (read once).
+let pickerFor: string | null = null;
+
+/** The game whose account picker should open after the session ended, cleared either way. */
+export function takeAccountPicker(): string | null {
+  const g = pickerFor;
+  pickerFor = null;
+  return g;
+}
+
+function resetStores(): void {
   useChat.getState().reset();
   useSheets.getState().reset();
   useResources.getState().reset();
   useResearch.getState().reset();
+}
+
+/** Best-effort end of a session: stores cleared, background off, socket closed; `forget` also
+ *  removes the account from this phone and tells the server (its token is revoked). */
+async function endSession(cur: Current, forget: boolean): Promise<void> {
+  resetStores();
   link.setBackgroundEnabled(false, '');
   link.disconnect(cur.game.gameId);
-  await SecureStore.deleteItemAsync(key('token', cur.game.gameId));
+  if (!forget) return;
+  await accounts.remove(cur.game.gameId, cur.user.id);
   client.logout(cur.game, cur.token).catch(() => {}); // the token may already be dead
 }
 
-/** Forgetting a game: sign out if it is current, else revoke any stored token; delete both secure keys. */
+/** Forgets one saved account of `game` (the current one signs out); its token is revoked. */
+export async function forgetAccount(game: SavedGame, userId: number): Promise<void> {
+  const cur = useSession.getState().current;
+  if (cur && cur.game.gameId === game.gameId && cur.user.id === userId) {
+    useSession.setState({ current: null });
+    await endSession(cur, true);
+    return;
+  }
+  const gone = await accounts.remove(game.gameId, userId);
+  if (gone) client.logout(game, gone.token).catch(() => {});
+}
+
+/** Forgetting a game: sign out if it is current, revoke every saved account; delete its secure keys. */
 export async function revokeGame(game: SavedGame): Promise<void> {
   const cur = useSession.getState().current;
   if (cur && cur.game.gameId === game.gameId) {
     useSession.setState({ current: null });
-    await endSession(cur);
-  } else {
-    const token = await SecureStore.getItemAsync(key('token', game.gameId));
-    if (token) client.logout(game, token).catch(() => {});
-    await SecureStore.deleteItemAsync(key('token', game.gameId));
+    await endSession(cur, true);
   }
+  for (const a of await accounts.clear(game.gameId)) client.logout(game, a.token).catch(() => {});
   await SecureStore.deleteItemAsync(key('background', game.gameId));
 }
 
 async function activate(game: SavedGame, token: string, user: User): Promise<void> {
-  useChat.getState().reset(); // the chat and sheet state belong to one signed-in game
-  useSheets.getState().reset();
-  useResources.getState().reset();
-  useResearch.getState().reset();
+  resetStores(); // the chat and sheet state belong to one signed-in account
   const old = useSession.getState().current;
-  if (old && old.game.gameId !== game.gameId) {
+  if (old && (old.game.gameId !== game.gameId || old.token !== token)) {
+    // Another game or another account: nothing of the old one may keep running.
     useSession.setState({ current: null });
     link.setBackgroundEnabled(false, '');
     link.disconnect(old.game.gameId);
@@ -75,34 +108,52 @@ async function activate(game: SavedGame, token: string, user: User): Promise<voi
   if (await getBackgroundPreference(game.gameId)) link.setBackgroundEnabled(true, game.name);
 }
 
+/** Saves `user`'s account with `token` as the newest; a different token it replaces is revoked. */
+async function remember(game: SavedGame, token: string, user: User): Promise<void> {
+  const old = await accounts.upsert(game.gameId,
+    { userId: user.id, username: user.username, displayName: user.display_name || user.username, token });
+  if (old && old.token !== token) client.logout(game, old.token).catch(() => {});
+}
+
 export const useSession = create<SessionState>((set, get) => ({
   current: null,
   async signIn(game, token, user) {
-    await SecureStore.setItemAsync(key('token', game.gameId), token);
+    await remember(game, token, user);
     await activate(game, token, user);
   },
-  async restore(game) {
-    const token = await SecureStore.getItemAsync(key('token', game.gameId));
-    if (!token) return false;
+  async restore(game, userId) {
+    const saved = await accounts.list(game.gameId);
+    const account = userId === undefined ? saved[0] : saved.find((a) => a.userId === userId);
+    if (!account) return { status: 'no-account' };
     try {
       const { host } = await client.hello(game); // host fallback; remembers the one that answers
       const answered = { ...game, host };
-      const user = await client.me(answered, token);
-      await activate(answered, token, user);
-      return true;
+      const user = await client.me(answered, account.token);
+      await remember(game, account.token, user);
+      if (account.userId === LEGACY_USER_ID) await accounts.remove(game.gameId, LEGACY_USER_ID);
+      await activate(answered, account.token, user);
+      return { status: 'ok' };
     } catch (e) {
       if ((e as client.LshError).code === 'unauthorized') {
-        await SecureStore.deleteItemAsync(key('token', game.gameId));
-        return false;
+        // Revoked (PHONES... REVOKE) or expired: only this account goes; the form asks its password.
+        await accounts.remove(game.gameId, account.userId);
+        return { status: 'needs-password', username: account.username };
       }
       throw e;
     }
+  },
+  async switchAccount() {
+    const cur = get().current;
+    if (!cur) return;
+    pickerFor = cur.game.gameId;
+    set({ current: null });
+    await endSession(cur, false);
   },
   async signOut() {
     const cur = get().current;
     if (!cur) return;
     set({ current: null });
-    await endSession(cur);
+    await endSession(cur, true);
   },
 }));
 
@@ -137,7 +188,7 @@ link.addLinkListener((e) => {
     void useResources.getState().onEvent(e.data);
     void useResearch.getState().onEvent(e.data);
   } else if (e.kind === 'closed' && e.code === 4401) {
-    // The token is no longer valid.
+    // The token is no longer valid: that account (only) is removed from this phone.
     void useSession.getState().signOut();
   } else if (e.kind === 'closed' && e.code === 4403) {
     // The game is gone / refused here: say why and go back to the games list.

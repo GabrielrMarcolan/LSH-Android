@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Linking, PermissionsAndroid, Platform, Pressable, Switch, Text } from 'react-native';
+import { Alert, Linking, PermissionsAndroid, Platform, Pressable, Switch, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import * as link from '../../native/link';
@@ -60,6 +60,14 @@ export default function Mais() {
       setNote('Could not change background notifications. Try again.');
       setBackground(await getBackgroundPreference(game.gameId));
     }
+  }
+
+  // Forgets this account on this phone: the next sign-in asks for the password again.
+  function confirmSignOut() {
+    Alert.alert('SIGN OUT', `Sign out and forget ${user.display_name || user.username} on this phone?`, [
+      { text: 'CANCEL', style: 'cancel' },
+      { text: 'SIGN OUT', style: 'destructive', onPress: () => { void useSession.getState().signOut(); } },
+    ]);
   }
 
   async function checkUpdates() {
@@ -126,7 +134,8 @@ export default function Mais() {
       <Button label="CHECK FOR UPDATES" onPress={() => void checkUpdates()} />
       {updateNote ? <Muted>{updateNote}</Muted> : null}
       <Button label="SWITCH GAME" kind="plain" onPress={() => router.replace('/')} />
-      <Button label="SIGN OUT" kind="danger" onPress={() => void useSession.getState().signOut()} />
+      <Button label="SWITCH ACCOUNT" kind="plain" onPress={() => void useSession.getState().switchAccount()} />
+      <Button label="SIGN OUT (FORGET ACCOUNT)" kind="danger" onPress={confirmSignOut} />
 
       {placeholders.map(([name, stage]) => (
         <Row key={name} style={{ justifyContent: 'space-between', paddingVertical: spacing.sm }}>

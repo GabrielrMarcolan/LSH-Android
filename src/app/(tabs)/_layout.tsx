@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useSession } from '../../store/session';
+import { takeAccountPicker, useSession } from '../../store/session';
 import { totalUnread, useChat } from '../../store/chat';
 import * as chatApi from '../../api/chat';
 import { rememberRoute, toGamesList } from '../../notify/pending';
@@ -18,8 +18,9 @@ export default function TabsLayout() {
   const hadSession = useRef(!!current);
   const handledLink = useRef<string | null>(null);
 
-  // Signed out (SIGN OUT, or the service ended the session): back to the games list. Opened by a
-  // notification's lsh://chat or lsh://ficha before any session (cold start): remember that tab and its game.
+  // Signed out (SIGN OUT, or the service ended the session): back to the games list; SWITCH ACCOUNT
+  // then opens that game's account picker over it. Opened by a notification's lsh://chat or
+  // lsh://ficha before any session (cold start): remember that tab and its game.
   useEffect(() => {
     if (current) {
       hadSession.current = true;
@@ -28,7 +29,9 @@ export default function TabsLayout() {
     const tab = resumableTab(pathname);
     if (!hadSession.current && tab) rememberRoute(tab, linkGame || null);
     hadSession.current = true;
+    const picker = takeAccountPicker();
     router.replace('/');
+    if (picker) setTimeout(() => router.push({ pathname: '/login', params: { gameId: picker } }), 0);
   }, [current, router]);
 
   // lsh://chat or lsh://ficha ?game=<other game> while signed in elsewhere: restore that game first.

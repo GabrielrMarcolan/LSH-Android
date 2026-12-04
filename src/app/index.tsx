@@ -3,6 +3,7 @@ import { Alert, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGames, type SavedGame } from '../store/games';
 import { useSession } from '../store/session';
+import * as accounts from '../store/accounts';
 import { clearPendingRoute, gameToResume, hasPendingRoute, openAfterSignIn, pendingGame } from '../notify/pending';
 import type { LshError } from '../api/client';
 import { Body, Button, Muted, Screen, Title } from '../ui/kit';
@@ -37,9 +38,16 @@ export default function Index() {
     setBusy(game.gameId);
     setError(null);
     try {
-      const ok = await useSession.getState().restore(game);
-      if (ok) openAfterSignIn(router, game.gameId);
-      else router.push({ pathname: '/login', params: { gameId: game.gameId } }); // (SIGN IN opens the place)
+      // Several people saved here: the account picker (a notification restores the newest one).
+      if (!automatic && (await accounts.list(game.gameId)).length > 1) {
+        router.push({ pathname: '/login', params: { gameId: game.gameId } });
+        return;
+      }
+      const r = await useSession.getState().restore(game);
+      if (r.status === 'ok') openAfterSignIn(router, game.gameId);
+      else if (r.status === 'needs-password') { // (SIGN IN opens the place)
+        router.push({ pathname: '/login', params: { gameId: game.gameId, username: r.username, expired: '1' } });
+      } else router.push({ pathname: '/login', params: { gameId: game.gameId } });
     } catch (e) {
       if (automatic) clearPendingRoute();
       setError({ game, message: (e as LshError).message || String(e) });
