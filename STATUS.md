@@ -10,7 +10,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 |---|---|---|---|---|
 | 1 | Foundation: join by QR, login, background connection, test notification | done, tested by the GM 2026-12-04 (join + test notification OK) | 0.1.1 | 11.0.20-dev |
 | 2 | Chat & notifications | built and reviewed, waiting for the GM's phone test | 0.2.0 | 11.0.20-dev |
-| 3 | Ficha (sheet, rolls, perks) | planned | | |
+| 3 | Ficha (sheet, rolls, perks) | built and reviewed, waiting for the GM's phone test | 0.3.0 | 11.0.20-dev |
 | 4 | Arsenal & resources, research | planned | | |
 | 5 | Operations map & squads | planned | | |
 | 6 | Tactical battle | planned | | |
@@ -41,13 +41,17 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-04 | phone | message times and conversation order wrong for PCs with a non-UTC offset (Brazil, Florida) | times and sort use the parsed instant |
 | 12-04 | phone | picking a big file read it all before the size check (memory); pending attachments unbounded | size check first; bounded list; big photos re-encoded |
 | 12-04 | phone | tapping a notification stacked chats (BACK popped both) and ignored which game it came from | notifications carry the game id; one chat open at a time; chat reopens on focus |
+| 12-04 | PC/phone | a sheet decision sent two notifications (the logic's FICHAS row plus a sheet_request one) | sheet_request carries no notify; the FICHAS row opens the ficha |
+| 12-04 | phone | a deleted or gone sheet stayed open and kept refreshing into errors | a 403/400 on the open sheet's fetch closes it and goes back |
+| 12-04 | phone | an old error stayed on the sheet screen after later actions worked | error cleared on success; RETRY on a failed open |
+| 12-04 | phone | the edit form kept old values when the sheet changed elsewhere and silently reverted it | form reloads when there are no unsaved edits |
 
-## Before testing stage 2
+## Before testing stages 2 and 3
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
 3. The dev phone service was restarted on the stage 2 code on 2026-12-04 05:14 (it now refuses the D&D "test" game, as it should).
-4. Install `teste/LSH-Android-0.2.0.apk` over 0.1.1 and follow the Stage 2 checklist in README-DEV.
+4. Install `teste/LSH-Android-0.3.0.apk` over 0.1.1 (it includes stage 2) and follow the Stage 2 and Stage 3 checklists in README-DEV.
 
 ## Known, not fixed yet
 

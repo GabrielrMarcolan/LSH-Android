@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.2.0.apk` (or the committed test copy, `teste/LSH-Android-0.2.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.3.0.apk` (or the committed test copy, `teste/LSH-Android-0.3.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -45,7 +45,7 @@ cd android
 gradlew.bat assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx1536m -Pkotlin.compiler.execution.strategy=in-process -Porg.gradle.parallel=false -PreactNativeArchitectures=arm64-v8a
 ```
 
-Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.2.0.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
+Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.3.0.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
 
 ## Stage 1 checklist
 
@@ -84,3 +84,19 @@ Run on the phone (0.2.0, Tailscale on) against a **dev Motus** game hosted on th
 | 10 | PC user shows the online dot on the phone; the phone user shows online on the PC. | |
 | 11 | Notifications list opens > MARK ALL READ clears it. | |
 | 12 | Phone Tailscale off, then on > the chat catches up with no duplicate messages. | |
+
+## Stage 3 checklist
+
+Run on the phone (0.3.0, Tailscale on) against a **dev Motus** game hosted on the PC, never the live one. Install over 0.2.0 (same signature, keeps the saved games). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | Open my ficha from the phone: the sheet shows the same data as the PC. | |
+| 2 | Tap +/- on VIDA and FV: the PC shows the new values. | |
+| 3 | ROLL an attribute: the result shows on the phone and in Discord. | |
+| 4 | Edit the sheet as a player: it becomes a request, not a direct change. | |
+| 5 | The GM accepts the request on the PC: the phone updates and a notification arrives. | |
+| 6 | Send a NEW FICHA request: the GM sees it on the PC. | |
+| 7 | Mark a ficha as PRINCIPAL (star): it becomes the main one on the PC too. | |
+| 8 | PIN PICTURE: the picture shows on the PC's battle map. | |
+| 9 | WHY THESE NUMBERS matches the PC's breakdown. | |
