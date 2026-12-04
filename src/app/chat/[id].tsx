@@ -80,12 +80,13 @@ function ConversationScreen() {
 
   const lastId = messages.length ? messages[messages.length - 1].id : 0;
   useEffect(() => {
-    if (lastId) void api.markRead(cid).catch(() => {});
+    if (lastId && useChat.getState().appActive) void api.markRead(cid).catch(() => {});
   }, [cid, lastId]);
 
-  // This chat is on screen: its Android notification is read (on open and on each new message).
+  // This chat is on screen: its Android notification is read (on open and on each new message), but
+  // only while the app is in front. Coming back to the front is handled by the store (setAppActive).
   useEffect(() => {
-    link.cancelNotification(`chat:${cid}`);
+    if (useChat.getState().appActive) link.cancelNotification(`chat:${cid}`);
   }, [cid, lastId]);
 
   const isGroup = conv ? conv.type === 'GROUP' || conv.type === 'SQUAD' : false;

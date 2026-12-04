@@ -5,6 +5,7 @@ import * as api from '../api/chat';
 import type { ChatMeta, Conversation, Message, OutgoingAttachment } from '../api/chat';
 import type { LshError } from '../api/client';
 import { clearAvatars } from '../chat/avatars';
+import * as link from '../native/link';
 import { useSession } from './session';
 
 const REFRESH_DEBOUNCE_MS = 300;
@@ -25,6 +26,9 @@ type ChatState = {
   error: string | null;
   /** The conversation the server refused (403) while it was open: its screen goes back. Not set by close(). */
   revoked: number | null;
+  /** The app is in front (AppState active). While not, a chat left open is not being read. */
+  appActive: boolean;
+  setAppActive(active: boolean): void;
   refresh(): Promise<void>;
   open(cid: number): Promise<void>;
   /** `cid`: close only if that conversation is the open one (a replaced screen closes late). */
@@ -80,11 +84,11 @@ export const useChat = create<ChatState>((set, get) => {
     set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null, revoked: cid } : { error: e.message });
   }
 
-  function applyMessages(cid: number, incoming: Message[], replace: boolean): void {
+  function applyMessages(cid: number, incoming: Message[], replace: boolean, marked: boolean): void {
     set((s) => ({
       messages: { ...s.messages, [cid]: replace ? merge(undefined, incoming) : merge(s.messages[cid], incoming) },
-      // the server marked the chat read
-      conversations: s.conversations.map((c) => (c.id === cid && s.openId === cid ? { ...c, unread_count: 0 } : c)),
+      // the server marked the chat read (not while the app is in the background: the chat is not seen)
+      conversations: marked ? s.conversations.map((c) => (c.id === cid && s.openId === cid ? { ...c, unread_count: 0 } : c)) : s.conversations,
     }));
   }
 
@@ -93,18 +97,19 @@ export const useChat = create<ChatState>((set, get) => {
   async function fetchNewer(cid: number, gen: number): Promise<void> {
     const have = get().messages[cid];
     let after = have && have.length ? have[have.length - 1].id : undefined;
+    const mark = get().appActive;
     try {
       for (let page = 0; page < MAX_PAGES; page++) {
-        const incoming = await api.messages(cid, after);
+        const incoming = await api.messages(cid, after, { mark });
         if (gen !== generation) return;
-        applyMessages(cid, incoming, false);
+        applyMessages(cid, incoming, false, mark);
         if (after === undefined || incoming.length < PAGE_SIZE) return;
         after = incoming.reduce((m, x) => Math.max(m, x.id), after);
       }
       // Too far behind: drop the old list and show the latest page instead.
-      const latest = await api.messages(cid);
+      const latest = await api.messages(cid, undefined, { mark });
       if (gen !== generation) return;
-      applyMessages(cid, latest, true);
+      applyMessages(cid, latest, true, mark);
     } catch (e) {
       if (gen !== generation) return;
       if (isRuleRefusal(e)) refused(cid, e);
@@ -115,7 +120,7 @@ export const useChat = create<ChatState>((set, get) => {
   async function reloadOpen(cid: number): Promise<void> {
     const gen = generation;
     try {
-      const latest = await api.messages(cid);
+      const latest = await api.messages(cid, undefined, { mark: get().appActive });
       if (gen !== generation) return;
       set((s) => ({ messages: { ...s.messages, [cid]: merge(s.messages[cid], latest) } }));
     } catch (e) {
@@ -141,6 +146,23 @@ export const useChat = create<ChatState>((set, get) => {
 
   return {
     ...initial,
+    appActive: true,
+
+    /** Back in front with a chat open: now it is seen, so load (marking), mark read, drop its notification. */
+    setAppActive(active) {
+      const was = get().appActive;
+      if (was === active) return;
+      set({ appActive: active });
+      const cid = get().openId;
+      if (!active || cid === null) return;
+      const gen = generation;
+      void get().loadNewer(cid).then(() => {
+        if (gen !== generation || !get().appActive || get().openId !== cid) return;
+        set((s) => ({ conversations: s.conversations.map((c) => (c.id === cid ? { ...c, unread_count: 0 } : c)) }));
+        void api.markRead(cid).catch(() => {});
+        link.cancelNotification(`chat:${cid}`);
+      });
+    },
 
     /** One refresh at a time; calls made meanwhile cause exactly one more pass, so an older
      *  answer can never overwrite a newer one. */
@@ -281,7 +303,7 @@ export const useChat = create<ChatState>((set, get) => {
       refreshing = null;
       refreshAgain = false;
       clearAvatars();
-      set({ ...initial, messages: {}, typing: {}, conversations: [], online: [] });
+      set({ ...initial, appActive: get().appActive, messages: {}, typing: {}, conversations: [], online: [] });
     },
   };
 });

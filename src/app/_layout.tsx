@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as link from '../native/link';
+import { useChat } from '../store/chat';
 import { useGames } from '../store/games';
 import { Banner } from '../ui/Banner';
 import { colors } from '../theme';
@@ -12,10 +13,14 @@ import { isNewer, latestRelease, useUpdate } from '../update/check';
 
 // Before anything restores a session or connects, so replayed events are not shown as notifications.
 link.setForeground(AppState.currentState === 'active');
+useChat.getState().setAppActive(AppState.currentState === 'active');
 
 export default function RootLayout() {
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => link.setForeground(s === 'active'));
+    const sub = AppState.addEventListener('change', (s) => {
+      link.setForeground(s === 'active');
+      useChat.getState().setAppActive(s === 'active');
+    });
     void useGames.getState().load();
     void latestRelease().then((r) => {
       const mine = Constants.expoConfig?.version ?? '0.0.0';

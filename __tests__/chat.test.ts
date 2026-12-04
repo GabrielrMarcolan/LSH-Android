@@ -505,4 +505,70 @@ describe('close', () => {
     useChat.getState().close();
     expect(useChat.getState().openId).toBeNull();
   });
+
+  describe('read only when seen', () => {
+    const msgCalls = () => request.mock.calls.filter((c) => /chat\/c\/7\/messages/.test(c[0]));
+    const readCalls = () => request.mock.calls.filter((c) => /chat\/c\/7\/read/.test(c[0]));
+    afterEach(() => useChat.getState().setAppActive(true));
+
+    it('builds the mark query', () => {
+      expect(chat.messagesQuery()).toBe('');
+      expect(chat.messagesQuery(5)).toBe('?after=5');
+      expect(chat.messagesQuery(5, false)).toBe('?after=5&mark=0');
+      expect(chat.messagesQuery(undefined, false)).toBe('?mark=0');
+    });
+
+    it('while inactive a message event fetches with mark=0, no read, unread kept', async () => {
+      serverMsgs = [msg(1)];
+      await useChat.getState().refresh();
+      await useChat.getState().open(7);
+      expect(useChat.getState().conversations.find((c) => c.id === 7)?.unread_count).toBe(0);
+      useChat.setState({ conversations: [conv(7, 2)] });
+      useChat.getState().setAppActive(false);
+      request.mockClear();
+      serverMsgs.push(msg(2));
+      await useChat.getState().onEvent({ type: 'message', data: { conversation_id: 7 } });
+      const f = msgCalls();
+      expect(f).toHaveLength(1);
+      expect(f[0][0]).toMatch(/messages\?after=1&mark=0$/);
+      expect(readCalls()).toHaveLength(0);
+      expect(link.cancelNotification).not.toHaveBeenCalled();
+      expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2]);
+      expect(useChat.getState().conversations.find((c) => c.id === 7)?.unread_count).toBe(2);
+    });
+
+    it('becoming active loads marking once, marks read and cancels the notification', async () => {
+      serverMsgs = [msg(1)];
+      await useChat.getState().open(7);
+      useChat.getState().setAppActive(false);
+      serverMsgs.push(msg(2));
+      await useChat.getState().onEvent({ type: 'message', data: { conversation_id: 7 } });
+      request.mockClear();
+      (link.cancelNotification as jest.Mock).mockClear();
+      useChat.getState().setAppActive(true);
+      await flush();
+      const f = msgCalls();
+      expect(f).toHaveLength(1);
+      expect(f[0][0]).toMatch(/messages\?after=2$/);
+      expect(readCalls()).toHaveLength(1);
+      expect(link.cancelNotification).toHaveBeenCalledWith('chat:7');
+    });
+
+    it('becoming active with no chat open does nothing', async () => {
+      useChat.getState().setAppActive(false);
+      request.mockClear();
+      useChat.getState().setAppActive(true);
+      await flush();
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('while active nothing changes: marking fetch, unread zeroed', async () => {
+      serverMsgs = [msg(1)];
+      await useChat.getState().refresh();
+      request.mockClear();
+      await useChat.getState().open(7);
+      expect(msgCalls()[0][0]).not.toMatch(/mark=0/);
+      expect(useChat.getState().conversations.find((c) => c.id === 7)?.unread_count).toBe(0);
+    });
+  });
 });

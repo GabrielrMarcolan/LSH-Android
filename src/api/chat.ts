@@ -54,10 +54,17 @@ export async function createGroup(name: string, memberIds: number[]): Promise<nu
   return (await call('POST', 'chat/groups', { name, member_ids: memberIds })).id;
 }
 
-/** Without `after`: the latest 100 (and marks the chat read). With it: the messages newer than `after`. */
-export async function messages(cid: number, after?: number): Promise<Message[]> {
-  const q = after === undefined ? '' : `?after=${after}`;
-  return (await call('GET', `chat/c/${cid}/messages${q}`)).messages;
+/** Query string of `messages`: `mark=0` asks the server not to mark the chat read (an older service ignores it). */
+export function messagesQuery(after?: number, mark: boolean = true): string {
+  const parts: string[] = [];
+  if (after !== undefined) parts.push(`after=${after}`);
+  if (!mark) parts.push('mark=0');
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+/** Without `after`: the latest 100. With it: the messages newer than `after`. Marks the chat read unless `mark` is false. */
+export async function messages(cid: number, after?: number, opts?: { mark?: boolean }): Promise<Message[]> {
+  return (await call('GET', `chat/c/${cid}/messages${messagesQuery(after, opts?.mark ?? true)}`)).messages;
 }
 
 export async function send(cid: number, text: string, attachments: OutgoingAttachment[]): Promise<number> {
