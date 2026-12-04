@@ -208,6 +208,36 @@ describe('chat store', () => {
     expect(useChat.getState().revoked).toBe(7);
   });
 
+  it('open on an already-loaded chat (a screen regaining focus) keeps the list and fetches only newer', async () => {
+    serverMsgs = [msg(1), msg(2)];
+    await useChat.getState().open(7);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2]);
+    useChat.getState().close(7);
+    serverMsgs.push(msg(3));
+    request.mockClear();
+    const seen: number[][] = [];
+    const unsub = useChat.subscribe((st) => { if (st.messages[7]) seen.push(st.messages[7].map((m) => m.id)); });
+    await useChat.getState().open(7);
+    unsub();
+    expect(useChat.getState().openId).toBe(7);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2, 3]);
+    // never emptied meanwhile (no flicker)
+    expect(seen.every((ids) => ids.length >= 2)).toBe(true);
+    const fetches = request.mock.calls.filter((c) => /chat\/c\/7\/messages/.test(c[0]));
+    expect(fetches).toHaveLength(1);
+    expect(fetches[0][0]).toMatch(/messages\?after=2$/);
+  });
+
+  it('opens made while a fetch runs cause one more pass, not a storm', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    request.mockClear();
+    await Promise.all([useChat.getState().open(7), useChat.getState().open(7), useChat.getState().open(7)]);
+    const fetches = request.mock.calls.filter((c) => /chat\/c\/7\/messages/.test(c[0]));
+    expect(fetches.length).toBeLessThanOrEqual(2);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1]);
+  });
+
   it('revoked names only the refused chat and is cleared by open and reset', async () => {
     serverMsgs = [msg(1)];
     expect(useChat.getState().revoked).toBeNull();

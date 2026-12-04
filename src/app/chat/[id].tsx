@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../api/chat';
 import type { Attachment, ChatMeta, Member, OutgoingAttachment } from '../../api/chat';
@@ -55,12 +55,17 @@ function ConversationScreen() {
   const lastTyping = useRef(0);
   const leaving = useRef(false);
 
-  useEffect(() => {
-    void useChat.getState().open(cid);
-    return () => {
-      void api.setTyping(cid, false).catch(() => {});
-      useChat.getState().close(cid);
-    };
+  // Open on every focus (first show included): a chat stacked above and closed on its unmount left
+  // openId empty, and live loading, markRead and the banner rule all follow openId. open() only
+  // fetches what is newer than the list (one fetch at a time), so this is cheap. Not while leaving
+  // after a refusal.
+  useFocusEffect(useCallback(() => {
+    if (!leaving.current) void useChat.getState().open(cid);
+  }, [cid]));
+
+  useEffect(() => () => {
+    void api.setTyping(cid, false).catch(() => {});
+    useChat.getState().close(cid);
   }, [cid]);
 
   // The server refused THIS chat (403): say why and go back, once. Another screen closing its chat
