@@ -9,6 +9,9 @@ import {
   ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS, barFraction, deleteQuestion, explainLines, ownerLine, refusalAlert, rollKey, rollLine, visibleDice,
 } from '../../ficha/format';
 import { pickPin } from '../../ficha/pin';
+import { InventorySection } from '../../inventory/InventorySection';
+import { useResources } from '../../store/resources';
+import { Toast } from '../../ui/Toast';
 import { Button, Row } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
 
@@ -51,13 +54,24 @@ function SheetScreen() {
   const [good, setGood] = useState('');
   const [showWhy, setShowWhy] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [invNotice, setInvNotice] = useState('');
+  const [invFail, setInvFail] = useState('');
+  const resourcesError = useResources((s) => s.error);
+  const inventoryRevoked = useResources((s) => s.inventoryRevoked);
   const leaving = useRef(false);
 
   // Open on every focus (first show included); not while leaving after a refusal.
   useFocusEffect(useCallback(() => {
-    if (!leaving.current) void useSheets.getState().open(sid);
+    if (!leaving.current) {
+      void useSheets.getState().open(sid);
+      void useResources.getState().openInventory(sid);
+    }
   }, [sid]));
-  useEffect(() => () => { useSheets.getState().close(sid); }, [sid]);
+  useEffect(() => () => {
+    useSheets.getState().close(sid);
+    useResources.getState().closeInventory(sid);
+    useResources.getState().clearError();
+  }, [sid]);
 
   // The server refused THIS sheet (403) or it is gone: say why and go back, once.
   useEffect(() => {
@@ -217,6 +231,8 @@ function SheetScreen() {
             </Text>
           )) : null}
 
+          <InventorySection sid={sid} editable={editable} onResult={setInvNotice} onFail={setInvFail} />
+
           <View style={{ height: spacing.lg }} />
           <Button label="★ PRINCIPAL" onPress={() => void act(() => useSheets.getState().principal(sid))} disabled={!editable || busy} />
           <Button label="EDIT" onPress={() => router.push(`/ficha/edit/${sid}`)} disabled={!editable} />
@@ -224,6 +240,11 @@ function SheetScreen() {
           <Button label={admin ? 'DELETE' : 'DELETE (ask the GM)'} kind="danger" onPress={confirmDelete} disabled={!editable || busy} />
         </ScrollView>
       )}
+      <Toast
+        error={invFail || (inventoryRevoked === sid ? null : resourcesError)}
+        notice={invNotice}
+        onDismiss={() => { setInvNotice(''); setInvFail(''); useResources.getState().clearError(); }}
+      />
     </View>
   );
 }

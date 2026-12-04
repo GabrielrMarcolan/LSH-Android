@@ -102,6 +102,13 @@ export default function Mais() {
         </Row>
       </Pressable>
 
+      <Pressable onPress={() => router.push('/storage')} accessibilityRole="button">
+        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
+          <Text style={{ color: colors.text, fontFamily: font.mono }}>STORAGE</Text>
+          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
+        </Row>
+      </Pressable>
+
       <Row style={{ justifyContent: 'space-between', marginVertical: spacing.md }}>
         <Text style={{ color: colors.text, fontFamily: font.mono }}>BACKGROUND NOTIFICATIONS</Text>
         <Switch value={background} onValueChange={(v) => void toggleBackground(v)}

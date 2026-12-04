@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../notify/useRequireSession';
 import { useSession } from '../store/session';
 import { RESET_CODE, useResources } from '../store/resources';
 import {
   applyStandardText, balanceLine, buyForOptions, buyLabel, buyQuestion, buyResultText, cartDetail, cartTotalLine,
-  detailLine, feedback, historyLine, priceText, roman, saveStandardText, slotsLine, standardStatus,
+  detailLine, historyLine, priceText, roman, saveStandardText, slotsLine, standardStatus,
 } from '../arsenal/format';
+import { Toast } from '../ui/Toast';
 import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
 
@@ -23,7 +23,6 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 function ArsenalScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const admin = useSession((s) => s.current?.user.is_admin) ?? false;
   const data = useResources((s) => s.arsenal);
   const history = useResources((s) => s.history);
@@ -67,21 +66,7 @@ function ArsenalScreen() {
     </>
   );
 
-  const fb = feedback(error, notice);
-  const toast = fb ? (
-    <Pressable
-      onPress={() => { setNotice(''); useResources.getState().clearError(); }}
-      accessibilityRole="alert"
-      style={{
-        position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: insets.bottom + spacing.lg,
-        backgroundColor: colors.panel, borderWidth: 1, borderColor: fb.kind === 'error' ? colors.error : colors.green,
-        borderRadius: 6, padding: spacing.md,
-      }}
-    >
-      <Text style={{ color: fb.kind === 'error' ? colors.error : colors.green }}>{fb.text}</Text>
-      <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 11, marginTop: spacing.xs }}>TAP TO DISMISS</Text>
-    </Pressable>
-  ) : null;
+  const toast = <Toast error={error} notice={notice} onDismiss={() => { setNotice(''); useResources.getState().clearError(); }} />;
 
   if (!data) {
     return (

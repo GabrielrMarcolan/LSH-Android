@@ -107,9 +107,5 @@ export function buyForOptions(fichas: FichaOption[]): { id: number; label: strin
   ];
 }
 
-/** What the pinned feedback bar shows: a refusal (red) wins over a result (green); nothing = no bar. */
-export function feedback(error: string | null | undefined, notice: string | null | undefined): { text: string; kind: 'error' | 'ok' } | null {
-  if (error) return { text: error, kind: 'error' };
-  if (notice) return { text: notice, kind: 'ok' };
-  return null;
-}
+// (moved to ../ui/feedback with the Toast; kept here for the arsenal's callers)
+export { feedback } from '../ui/feedback';
