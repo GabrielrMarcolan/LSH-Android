@@ -2,7 +2,7 @@
 
 **O LSH DATA BANK no celular.** Jogue a campanha do Motus Ultimatum e converse com o grupo só pelo celular, sem computador na mesa. O jogo continua hospedado no PC do GM, e o app se conecta a ele.
 
-> **Em desenvolvimento.** As etapas 1 (base do app), 2 (chat) e 3 (ficha) estão em teste. As outras telas chegam por etapas.
+> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 (chat), 3 (ficha) e 4 (arsenal e pesquisa) estão em teste. As outras telas chegam por etapas.
 
 ## O que ele faz
 
@@ -10,6 +10,7 @@
 - **Login**: com o mesmo usuário e senha do LSH no PC.
 - **Chat**: conversas, grupos, fotos e arquivos, reações e notificações que abrem a conversa certa.
 - **Ficha**: sua ficha com VIDA e FV, rolagens que vão para o Discord, e pedidos de mudança para o mestre.
+- **Arsenal e pesquisa**: compre itens, gerencie o inventário e o depósito, e pesquise as árvores.
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -20,7 +21,7 @@
 | 1 | Base: entrar no jogo, login, notificações | pronta |
 | 2 | Chat e notificações de mensagens | em teste |
 | 3 | Ficha | em teste |
-| 4 | Arsenal e pesquisa | planejada |
+| 4 | Arsenal e pesquisa | em teste |
 | 5 | Mapa e esquadrões | planejada |
 | 6 | Batalha | planejada |
 | 7 | Documentos e área do GM | planejada |
@@ -29,7 +30,7 @@
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.3.0.apk](teste/LSH-Android-0.3.0.apk) (toque em *Download raw*). Ainda não foi testada num celular. Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.4.0.apk](teste/LSH-Android-0.4.0.apk) (toque em *Download raw*). Ainda não foi testada num celular. Use só com um jogo de teste.
 
 **Jogador**
 
@@ -51,5 +52,5 @@
 
 ## Documentação
 
-- [README-DEV](README-DEV.md): build, testes e listas de verificação das etapas 1 e 2.
+- [README-DEV](README-DEV.md): build, testes e listas de verificação das etapas.
 - [LSH DATA BANK (PC)](https://github.com/GabrielrMarcolan/ProjectConsole): o app do Windows que hospeda o jogo.
