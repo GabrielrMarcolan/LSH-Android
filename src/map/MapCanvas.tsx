@@ -72,9 +72,13 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
   const live = useRef({ box, view, plots, onSelect });
   live.current = { box, view, plots, onSelect };
   const fitted = useRef(false);
-  const holder = useRef<View>(null);
+  const holder = useRef<React.ComponentRef<typeof View>>(null);
   const origin = useRef<Point>({ x: 0, y: 0 }); // the container's page position (same space as the touches' pageX/pageY)
-  const measure = useCallback(() => { holder.current?.measure((_x, _y, _w, _h, px, py) => { origin.current = { x: px, y: py }; }); }, []);
+  const measure = useCallback(() => {
+    holder.current?.measure((_x: number, _y: number, _w: number, _h: number, px: number, py: number) => {
+      origin.current = { x: px, y: py };
+    });
+  }, []);
 
   const limits = useMemo(() => limitsFor(box), [box]);
   const apply = useCallback((v: MapView) => { live.current.view = v; setView(v); }, []);
