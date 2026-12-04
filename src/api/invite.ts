@@ -1,4 +1,6 @@
-import pako from 'pako';
+// 0.1.1: a named import. The phone bundle takes pako's ES build, which has no default export:
+// `import pako from 'pako'` was undefined there and every invite read as "damaged".
+import { inflate } from 'pako';
 import { messages } from './messages';
 
 export type PhoneInvite = {
@@ -43,14 +45,22 @@ function base32Decode(body: string): Uint8Array {
   return Uint8Array.from(out);
 }
 
+/** Strict UTF-8 to text: TextDecoder where the engine has it, else by hand (throws on bad bytes). */
+function utf8(bytes: Uint8Array): string {
+  if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return decodeURIComponent(binary.replace(/[\s\S]/g, (ch) => '%' + ch.charCodeAt(0).toString(16).padStart(2, '0')));
+}
+
 export function decodePhoneInvite(text: string): PhoneInvite {
   const raw = clean(text);
   if (raw.includes(PC_PREFIX) && !raw.includes(PREFIX)) throw new Error(messages.pcCode);
   if (!raw.startsWith(PREFIX) || raw.length <= PREFIX.length) throw new Error(messages.damaged);
   let data: any;
   try {
-    const bytes = pako.inflate(base32Decode(raw.slice(PREFIX.length)));
-    data = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+    const bytes = inflate(base32Decode(raw.slice(PREFIX.length)));
+    data = JSON.parse(utf8(bytes));
   } catch {
     throw new Error(messages.damaged);
   }
