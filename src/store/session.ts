@@ -6,7 +6,7 @@ import type { User } from '../api/client';
 import { messages } from '../api/messages';
 import type { SavedGame } from './games';
 import * as accounts from './accounts';
-import { LEGACY_USER_ID, secureKey } from './accounts';
+import { secureKey } from './accounts';
 import { useChat } from './chat';
 import { useSheets } from './sheets';
 import { useResources } from './resources';
@@ -130,7 +130,7 @@ export const useSession = create<SessionState>((set, get) => ({
       const answered = { ...game, host };
       const user = await client.me(answered, account.token);
       await remember(game, account.token, user);
-      if (account.userId === LEGACY_USER_ID) await accounts.remove(game.gameId, LEGACY_USER_ID);
+      if (account.userId !== user.id) await accounts.remove(game.gameId, account.userId); // legacy or renumbered: one entry per token
       await activate(answered, account.token, user);
       return { status: 'ok' };
     } catch (e) {

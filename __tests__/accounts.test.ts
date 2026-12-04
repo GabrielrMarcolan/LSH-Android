@@ -175,6 +175,14 @@ describe('saved accounts in a session', () => {
     expect(useSession.getState().current?.token).toBe('b');
   });
 
+  it('restore drops a saved entry whose userId differs from the user me() returns', async () => {
+    await accounts.upsert('g1', { userId: 5, username: 'ana', displayName: 'Ana', token: 'a' });
+    service({ a: ana });
+    expect(await useSession.getState().restore(game, 5)).toEqual({ status: 'ok' });
+    const left = await accounts.list('g1');
+    expect(left.map((a) => [a.userId, a.token])).toEqual([[1, 'a']]);
+  });
+
   it('restore without a user id uses the account used last', async () => {
     await accounts.upsert('g1', { userId: 1, username: 'ana', displayName: 'Ana', token: 'a' });
     await accounts.upsert('g1', { userId: 2, username: 'bob', displayName: 'Bob', token: 'b' });

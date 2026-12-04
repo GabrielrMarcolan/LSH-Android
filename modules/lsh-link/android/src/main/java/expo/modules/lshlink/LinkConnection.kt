@@ -282,7 +282,7 @@ object LinkHub {
     }
     val context = connection.context
     if (LinkPrefs.isBackground(context, connection)) {
-      if (revoked) LinkPrefs.setEnabled(context, false)
+      if (revoked) LinkPrefs.disable(context)
       LinkService.stop(context)
     }
   }

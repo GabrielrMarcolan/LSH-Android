@@ -139,7 +139,7 @@ function ArsenalScreen() {
         return (
           <View key={id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.category} size={32} /></View>
+              <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.category} size={32} inactive={!isActive(row.active)} /></View>
               <Text style={{ color: colors.text, flex: 1 }}>{`${roman(Number(row.tier) || 1)}  ${row.name}${q > 1 ? `  ×${q}` : ''}`}</Text>
               <Text style={{ color: colors.amber, fontFamily: font.mono, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
               <View style={{ width: 56 }}><Button label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>

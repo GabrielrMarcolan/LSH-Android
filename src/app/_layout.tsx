@@ -17,6 +17,9 @@ useChat.getState().setAppActive(AppState.currentState === 'active');
 
 export default function RootLayout() {
   useEffect(() => {
+    // A resume before this listener attached would leave the module-load value stale.
+    link.setForeground(AppState.currentState === 'active');
+    useChat.getState().setAppActive(AppState.currentState === 'active');
     const sub = AppState.addEventListener('change', (s) => {
       link.setForeground(s === 'active');
       useChat.getState().setAppActive(s === 'active');

@@ -59,7 +59,7 @@ class LshLinkModule : Module() {
         // (no connection and no stored login: nothing to keep alive, so no service)
         if (LinkPrefs.enable(context, LinkHub.latest(), gameName)) LinkService.start(context)
       } else {
-        LinkPrefs.setEnabled(context, false)
+        LinkPrefs.disable(context)
         LinkService.stop(context)
       }
     }

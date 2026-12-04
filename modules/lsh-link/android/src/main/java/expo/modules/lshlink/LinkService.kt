@@ -123,6 +123,14 @@ object LinkPrefs {
     get(context).edit().putBoolean(ENABLED, enabled).apply()
   }
 
+  /** Background off: also forget the stored login, so a later enable(null) can never re-arm an old account's token. */
+  fun disable(context: Context) {
+    get(context).edit()
+      .putBoolean(ENABLED, false)
+      .remove(TOKEN).remove(WS_URL).remove(FINGERPRINT).remove(KEY)
+      .apply()
+  }
+
   fun setLastId(context: Context, lastId: Long) {
     get(context).edit().putLong(LAST_ID, lastId).apply()
   }
