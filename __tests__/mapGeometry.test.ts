@@ -91,3 +91,9 @@ test('polygonAnchor: centroid, or an interior point for a concave shape', () => 
   expect(pointInPolygon(polygonAnchor(ell), ell)).toBe(true);
   expect(polygonAnchor([])).toEqual({ x: 0, y: 0 });
 });
+
+test('plot space is the PC scene (operations.MAP_WIDTH x MAP_HEIGHT), not the image pixels', () => {
+  // The PC validates boundaries against 1374x831 and fits any image into that scene (qt_map.set_map_image).
+  expect([MAP_WIDTH, MAP_HEIGHT]).toEqual([1374, 831]);
+  expect(fitView({ w: MAP_WIDTH, h: MAP_HEIGHT })).toEqual({ scale: 1, tx: 0, ty: 0 });
+});

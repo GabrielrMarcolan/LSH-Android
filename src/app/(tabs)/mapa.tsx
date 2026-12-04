@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSession } from '../../store/session';
@@ -26,6 +26,7 @@ export default function MapaTab() {
   const [notice, setNotice] = useState('');
   const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // (a double tap lands before React re-renders `busy`)
   const [opOpen, setOpOpen] = useState(false);
 
   useFocusEffect(useCallback(() => {
@@ -36,6 +37,8 @@ export default function MapaTab() {
   const dismiss = () => { setNotice(''); setFail(''); useMap.getState().clearError(); };
   /** Runs one store call: `ok` is the green text; refusals come through the store's error, anything else as red. */
   async function run(call: () => Promise<unknown>, ok: (r: any) => string): Promise<boolean> {
+    if (running.current) return false;
+    running.current = true;
     setBusy(true); setNotice(''); setFail('');
     try {
       const r = await call();
@@ -45,6 +48,7 @@ export default function MapaTab() {
       setFail(actionFailure(e, !!useMap.getState().error, RESET_CODE));
       return false;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }

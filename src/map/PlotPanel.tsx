@@ -1,6 +1,6 @@
 // The panel under the map: the selected plot's card (server fields only), the action picker from `map_actions`
 // and PERFORM ACTION. DEFEND asks "Did the defense succeed?" like the PC.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import type { ManualRecon, MapPlot } from '../api/map';
 import { Button, Row } from '../ui/kit';
@@ -13,6 +13,8 @@ export function PlotPanel({ plot, actions, recon, busy, onPerform, onNotice }: {
 }) {
   const [code, setCode] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+  const plotId = plot ? plot.id : null;
+  useEffect(() => { setCode(null); setAsking(false); }, [plotId]);
   const options = actionOptions(actions, recon, plot ? plot.id : null);
   const chosen = options.find((o) => o.code === code && o.enabled) ?? null;
   const info = plot ? plotInfo(plot, recon) : null;

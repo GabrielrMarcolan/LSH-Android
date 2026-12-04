@@ -72,6 +72,9 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
   const live = useRef({ box, view, plots, onSelect });
   live.current = { box, view, plots, onSelect };
   const fitted = useRef(false);
+  const holder = useRef<View>(null);
+  const origin = useRef<Point>({ x: 0, y: 0 }); // the container's page position (same space as the touches' pageX/pageY)
+  const measure = useCallback(() => { holder.current?.measure((_x, _y, _w, _h, px, py) => { origin.current = { x: px, y: py }; }); }, []);
 
   const limits = useMemo(() => limitsFor(box), [box]);
   const apply = useCallback((v: MapView) => { live.current.view = v; setView(v); }, []);
@@ -88,7 +91,9 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
     onPanResponderTerminationRequest: () => false,
     onPanResponderGrant: (e: GestureResponderEvent) => {
       const t = e.nativeEvent;
-      g.current = { origin: { x: t.pageX - t.locationX, y: t.pageY - t.locationY }, last: { x: t.pageX, y: t.pageY }, down: Date.now(), moved: false, tap: { x: t.locationX, y: t.locationY }, pinch: null };
+      measure(); // (re-read for next time; the layout-time value is what this gesture uses)
+      const o = origin.current;
+      g.current = { origin: o, last: { x: t.pageX, y: t.pageY }, down: Date.now(), moved: false, tap: { x: t.pageX - o.x, y: t.pageY - o.y }, pinch: null };
     },
     onPanResponderMove: (e: GestureResponderEvent) => {
       const s = g.current;
@@ -124,14 +129,14 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
         pick(hitPlot(s.tap, ps, v));
       }
     },
-  }), [apply]);
+  }), [apply, measure]);
 
   const step = (factor: number) => apply(zoomAt(live.current.view, factor, { x: box.w / 2, y: box.h / 2 }, box, limits));
   const compact = view.scale < COMPACT_BELOW;
   const marks = useMemo(() => plots.filter((p) => Array.isArray(p.polygon) && p.polygon.length >= 3).map((p) => ({ plot: p, anchor: polygonAnchor(p.polygon as number[][]) })), [plots]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#050806', overflow: 'hidden' }} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} {...responder.panHandlers}>
+    <View style={{ flex: 1, backgroundColor: '#050806', overflow: 'hidden' }} ref={holder} onLayout={(e) => { setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }); measure(); }} {...responder.panHandlers}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: MAP_WIDTH, height: MAP_HEIGHT, transformOrigin: 'top left', transform: [{ translateX: view.tx }, { translateY: view.ty }, { scale: view.scale }] }}>
         {imageUri ? <Image source={{ uri: imageUri }} style={{ position: 'absolute', width: MAP_WIDTH, height: MAP_HEIGHT }} resizeMode="contain" /> : null}
         <Polygons plots={plots} selected={selected} scale={Math.round(view.scale * 50) / 50} />
@@ -156,12 +161,12 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
           </Pressable>
         ))}
       </View>
-      <View style={{ position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: 'rgba(14,22,18,0.92)', borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.xs }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: 'rgba(14,22,18,0.92)', borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.xs }}>
         <Pressable onPress={() => setKeyOpen((o) => !o)} accessibilityLabel="MAP KEY">
           <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 10, fontWeight: '700' }}>MAP KEY {keyOpen ? '−' : '+'}</Text>
         </Pressable>
         {keyOpen ? legendRows().map((r) => (
-          <View key={r.text} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+          <View key={r.text} pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
             <View style={{ width: 12, height: 12, borderRadius: r.kind === 'ping' ? 6 : 2, backgroundColor: r.kind === 'fill' ? r.color : 'transparent', borderWidth: r.kind === 'ping' ? 2 : 0, borderColor: r.color }} />
             <Text style={{ color: colors.text, fontFamily: font.mono, fontSize: 10 }}>{r.text}</Text>
           </View>
