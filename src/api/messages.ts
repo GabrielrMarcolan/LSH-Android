@@ -15,5 +15,8 @@ export const messages = {
   unauthorized: 'Your session ended. Sign in again.',
   forbiddenNetwork: "The GM's PC doesn't accept connections from this network.",
   badRequest: 'The GM\'s PC did not understand the request. Update LSH on both devices.',
+  forbidden: "You can't do that here.",
+  invalid: "That isn't allowed.",
+  tooLarge: 'That file is too large to send.',
   unknown: 'Something went wrong talking to the GM\'s PC.',
 } as const;

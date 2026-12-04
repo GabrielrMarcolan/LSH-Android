@@ -1,0 +1,286 @@
+jest.mock('../src/native/link');
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => {}),
+  deleteItemAsync: jest.fn(async () => {}),
+}));
+import * as link from '../src/native/link';
+import { useSession } from '../src/store/session';
+import { useChat, totalUnread } from '../src/store/chat';
+import * as chat from '../src/api/chat';
+import type { SavedGame } from '../src/store/games';
+
+const request = link.request as jest.Mock;
+const game: SavedGame = {
+  name: 'Mesa', system: 'motus', gameId: 'abc123', hosts: ['100.1.1.1'], port: 5460,
+  fingerprint: 'AB:CD', host: '100.1.1.1', lastUsed: '',
+};
+const me = { id: 1, username: 'ana', display_name: 'Ana', role: 'PLAYER', is_admin: false };
+const ok = (body: unknown) => ({ status: 200, body: JSON.stringify(body) });
+const fail = (status: number, error: string, message: string) => ({ status, body: JSON.stringify({ error, message }) });
+const msg = (id: number, text = 't' + id) => ({
+  id, sender_id: 2, message_text: text, created_at: '2026-12-04 10:00:00', display_name: 'Bia', attachments: [], reactions: [],
+});
+const conv = (id: number, unread: number) => ({
+  id, type: 'DM', name: null, dm_name: 'Bia', dm_user_id: 2, squad_id: null, created_by: 1,
+  last_message_at: '2026-12-04 10:00:00', unread_count: unread, latest_unread_at: null,
+});
+
+// A tiny fake server: path -> handler(url) -> HttpResult.
+let server: Record<string, (url: string, body: any) => any>;
+let serverMsgs: any[];
+function route(url: string, body: string | null) {
+  const path = url.split('/api/g/abc123/')[1];
+  const clean = path.split('?')[0];
+  const h = server[clean];
+  if (!h) return ok({});
+  return h(path, body ? JSON.parse(body) : null);
+}
+const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  request.mockReset();
+  useChat.getState().reset();
+  useSession.setState({ current: { game, token: 'tok', user: me } });
+  serverMsgs = [];
+  server = {
+    'chat/conversations': () => ok({ conversations: [conv(7, 2), conv(8, 1)] }),
+    'chat/meta': () => ok({ reactions: ['👍'], max_attachments: 4, max_attachment_bytes: 8388608, max_text: 4000 }),
+    presence: () => ok({ online: [2, 3] }),
+    notifications: () => ok({ notifications: [], unread: 3 }),
+    'chat/c/7/messages': (path) => {
+      const m = /after=(\d+)/.exec(path);
+      const after = m ? Number(m[1]) : 0;
+      return ok({ messages: serverMsgs.filter((x) => x.id > after) });
+    },
+    'chat/c/7/read': () => ok({ last_read_message_id: 0 }),
+  };
+  request.mockImplementation(async (url: string, _fp: string, _m: string, _h: any, body: string | null) => route(url, body));
+});
+afterEach(() => { jest.useRealTimers(); });
+
+describe('chat api', () => {
+  it('sends the bearer token and X-LSH-API 2', async () => {
+    await chat.conversations();
+    const [url, fp, method, headers] = request.mock.calls[0];
+    expect(url).toBe('https://100.1.1.1:5460/api/g/abc123/chat/conversations');
+    expect(fp).toBe('AB:CD');
+    expect(method).toBe('GET');
+    expect(headers['X-LSH-API']).toBe('2');
+    expect(headers.Authorization).toBe('Bearer tok');
+  });
+
+  it('throws unauthorized without a session', async () => {
+    useSession.setState({ current: null });
+    await expect(chat.conversations()).rejects.toMatchObject({ code: 'unauthorized' });
+  });
+
+  it('maps conversations and builds the right requests', async () => {
+    const list = await chat.conversations();
+    expect(list.map((c) => c.id)).toEqual([7, 8]);
+    await chat.messages(7, 5);
+    expect(request.mock.calls[1][0]).toMatch(/chat\/c\/7\/messages\?after=5$/);
+    await chat.send(7, 'oi', []);
+    const sendCall = request.mock.calls[2];
+    expect(sendCall[2]).toBe('POST');
+    expect(JSON.parse(sendCall[4])).toEqual({ text: 'oi', attachments: [] });
+    expect(sendCall[5]).toBe(120000);
+    await chat.attachment(9);
+    expect(request.mock.calls[3][5]).toBe(60000);
+    await chat.notifications(true);
+    expect(request.mock.calls[4][0]).toMatch(/notifications\?unread=1$/);
+    await chat.avatars([1, 2], { 1: 3, 2: 0 });
+    expect(decodeURIComponent(request.mock.calls[5][0])).toMatch(/avatars\?ids=1,2&known=1:3,2:0$/);
+  });
+
+  it('shows the server message for forbidden and invalid, a fixed text for too_large', async () => {
+    server['chat/c/7/messages'] = () => fail(403, 'forbidden', 'You are not in this chat.');
+    await expect(chat.messages(7)).rejects.toMatchObject({ code: 'forbidden', message: 'You are not in this chat.' });
+    server['chat/c/7/messages'] = () => fail(400, 'invalid', 'Write something first.');
+    await expect(chat.messages(7)).rejects.toMatchObject({ code: 'invalid', message: 'Write something first.' });
+    server['chat/c/7/messages'] = () => fail(413, 'too_large', 'x');
+    await expect(chat.messages(7)).rejects.toMatchObject({ code: 'too_large', message: 'That file is too large to send.' });
+  });
+});
+
+describe('chat store', () => {
+  it('refresh loads conversations, meta, presence and the notification count', async () => {
+    await useChat.getState().refresh();
+    const s = useChat.getState();
+    expect(s.conversations.map((c) => c.id)).toEqual([7, 8]);
+    expect(s.meta?.max_text).toBe(4000);
+    expect(s.online).toEqual([2, 3]);
+    expect(s.unreadNotifications).toBe(3);
+    expect(totalUnread(s)).toBe(3);
+  });
+
+  it('open loads the latest messages sorted', async () => {
+    serverMsgs = [msg(3), msg(1), msg(2)];
+    await useChat.getState().open(7);
+    expect(useChat.getState().openId).toBe(7);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2, 3]);
+  });
+
+  it('a message event for the open chat appends only new ids; a repeat adds nothing', async () => {
+    serverMsgs = [msg(1), msg(2)];
+    await useChat.getState().open(7);
+    serverMsgs.push(msg(3));
+    const ev = { id: 5, type: 'message', data: { conversation_id: 7, message_id: 3, sender_id: 2 } };
+    await useChat.getState().onEvent(ev);
+    await useChat.getState().onEvent(ev);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2, 3]);
+    const afterCalls = request.mock.calls.filter((c) => /after=2$/.test(c[0]));
+    expect(afterCalls.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('message events refresh the list once after 300 ms (debounced)', async () => {
+    const ev = { id: 5, type: 'message', data: { conversation_id: 8, message_id: 3, sender_id: 2 } };
+    useChat.getState().onEvent(ev);
+    useChat.getState().onEvent(ev);
+    expect(request).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(299);
+    expect(request).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    await flush();
+    expect(request.mock.calls.filter((c) => /chat\/conversations$/.test(c[0]))).toHaveLength(1);
+    expect(useChat.getState().conversations).toHaveLength(2);
+  });
+
+  it('resync refetches the conversations and the open chat without duplicates', async () => {
+    serverMsgs = [msg(1), msg(2)];
+    await useChat.getState().open(7);
+    serverMsgs.push(msg(3));
+    request.mockClear();
+    await useChat.getState().onEvent({ type: 'resync', id: 9 });
+    await flush();
+    expect(request.mock.calls.some((c) => /chat\/conversations$/.test(c[0]))).toBe(true);
+    expect(useChat.getState().conversations).toHaveLength(2);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2, 3]);
+    // raw JSON text from the link is accepted as well
+    await useChat.getState().onEvent(JSON.stringify({ type: 'resync', id: 10 }));
+    await flush();
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2, 3]);
+  });
+
+  it('does not double-fetch the same range concurrently; a second call runs once more after', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    request.mockClear();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    let n = 0;
+    server['chat/c/7/messages'] = (path) => {
+      n += 1;
+      const after = Number(/after=(\d+)/.exec(path)![1]);
+      return ok({ messages: serverMsgs.filter((x) => x.id > after) });
+    };
+    request.mockImplementation(async (url: string, _f: string, _m: string, _h: any, body: string | null) => {
+      if (n === 0 && /messages/.test(url)) await gate;
+      return route(url, body);
+    });
+    const a = useChat.getState().loadNewer(7);
+    const b = useChat.getState().loadNewer(7);
+    const c = useChat.getState().loadNewer(7);
+    await flush();
+    expect(request.mock.calls.filter((x) => /messages/.test(x[0]))).toHaveLength(1);
+    serverMsgs.push(msg(2));
+    release();
+    await Promise.all([a, b, c]);
+    expect(request.mock.calls.filter((x) => /messages/.test(x[0]))).toHaveLength(2);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 2]);
+  });
+
+  it('typing drops the signed-in user name', async () => {
+    await useChat.getState().onEvent({ id: 1, type: 'typing', data: { conversation_id: 7, names: ['ana', 'Bia'] } });
+    expect(useChat.getState().typing[7]).toEqual(['Bia']);
+    await useChat.getState().onEvent({ id: 2, type: 'typing', data: { conversation_id: 7, names: ['ana'] } });
+    expect(useChat.getState().typing[7]).toEqual([]);
+  });
+
+  it('a 403 on loadNewer clears openId and sets the server message', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = () => fail(403, 'forbidden', 'You left this chat.');
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().openId).toBeNull();
+    expect(useChat.getState().error).toBe('You left this chat.');
+  });
+
+  it('a 400 on send clears openId and sets the error', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = (_p, body) => body ? fail(400, 'invalid', 'Too many files.') : ok({ messages: [] });
+    await expect(useChat.getState().send(7, 'x', [])).rejects.toMatchObject({ code: 'invalid' });
+    expect(useChat.getState().openId).toBeNull();
+    expect(useChat.getState().error).toBe('Too many files.');
+  });
+
+  it('send posts and then loads the new messages', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = (path, body) => {
+      if (body) { serverMsgs.push(msg(2, body.text)); return ok({ id: 2 }); }
+      const after = Number(/after=(\d+)/.exec(path)?.[1] ?? 0);
+      return ok({ messages: serverMsgs.filter((x) => x.id > after) });
+    };
+    await useChat.getState().send(7, 'oi', []);
+    expect(useChat.getState().messages[7].map((m) => m.message_text)).toEqual(['t1', 'oi']);
+  });
+
+  it('reactions reload the open chat; the toggle result updates one message', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    serverMsgs = [{ ...msg(1), reactions: [{ emoji: '👍', count: 1, mine: false, names: ['Bia'] }] }];
+    await useChat.getState().onEvent({ id: 3, type: 'reactions', data: { conversation_id: 7 } });
+    await flush();
+    expect(useChat.getState().messages[7][0].reactions[0].count).toBe(1);
+    server['chat/messages/1/reactions'] = () => ok({ reactions: [{ emoji: '👍', count: 2, mine: true, names: ['Ana', 'Bia'] }] });
+    await useChat.getState().react(1, '👍');
+    expect(useChat.getState().messages[7][0].reactions[0].mine).toBe(true);
+  });
+
+  it('a notification event bumps the unread count', async () => {
+    await useChat.getState().onEvent({ id: 4, type: 'notification', data: { id: 1, category: 'MESSAGE', title: 'Bia', body: 'oi', actor_id: 2, conversation_id: 7 } });
+    await useChat.getState().onEvent({ id: 5, type: 'notification', data: { id: 2, category: 'MESSAGE', title: 'Bia', body: 'oi', actor_id: 2, conversation_id: 7 } });
+    expect(useChat.getState().unreadNotifications).toBe(2);
+  });
+
+  it('reset clears everything and cancels the pending refresh', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    useChat.getState().onEvent({ id: 5, type: 'message', data: { conversation_id: 8, message_id: 3, sender_id: 2 } });
+    useChat.getState().reset();
+    request.mockClear();
+    jest.advanceTimersByTime(1000);
+    await flush();
+    expect(request).not.toHaveBeenCalled();
+    const s = useChat.getState();
+    expect(s.openId).toBeNull();
+    expect(s.messages).toEqual({});
+    expect(s.conversations).toEqual([]);
+  });
+
+  it('totalUnread sums unread_count', () => {
+    useChat.setState({ conversations: [conv(1, 2), conv(2, 0), conv(3, 5)] });
+    expect(totalUnread(useChat.getState())).toBe(7);
+  });
+});
+
+describe('session wiring', () => {
+  it('routes link event frames of the current game to the chat store', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    (link as any).emit({ key: 'abc123', kind: 'event', data: JSON.stringify({ id: 4, type: 'notification', data: {} }) });
+    expect(useChat.getState().unreadNotifications).toBe(1);
+    (link as any).emit({ key: 'other', kind: 'event', data: JSON.stringify({ id: 5, type: 'notification', data: {} }) });
+    expect(useChat.getState().unreadNotifications).toBe(1);
+  });
+
+  it('signing out resets the chat store', async () => {
+    useChat.setState({ unreadNotifications: 4, conversations: [conv(1, 1)] });
+    await useSession.getState().signOut();
+    expect(useChat.getState().unreadNotifications).toBe(0);
+    expect(useChat.getState().conversations).toEqual([]);
+  });
+});

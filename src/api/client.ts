@@ -31,6 +31,7 @@ const SERVER_ERRORS: Record<string, string> = {
   unauthorized: messages.unauthorized,
   forbidden_network: messages.forbiddenNetwork,
   bad_request: messages.badRequest,
+  too_large: messages.tooLarge,
 };
 
 function hostPart(host: string): string {
@@ -46,7 +47,7 @@ export function wsUrl(game: SavedGame): string {
 }
 
 function headers(token?: string, json?: boolean): Record<string, string> {
-  const h: Record<string, string> = { 'X-LSH-API': '1' };
+  const h: Record<string, string> = { 'X-LSH-API': '2' };
   if (json) h['Content-Type'] = 'application/json';
   if (token) h.Authorization = `Bearer ${token}`;
   return h;
@@ -69,6 +70,9 @@ function httpError(status: number, body: string): LshError {
   } catch { /* not JSON */ }
   const text = SERVER_ERRORS[code];
   if (text) return new LshError(code, text);
+  // Chat rule refusals: the server's text is already player-facing English.
+  if (code === 'forbidden') return new LshError(code, serverMessage || messages.forbidden);
+  if (code === 'invalid') return new LshError(code, serverMessage || messages.invalid);
   return new LshError(code || `http_${status}`, serverMessage || messages.unknown);
 }
 
@@ -116,4 +120,12 @@ export async function me(game: SavedGame, token: string): Promise<User> {
 
 export async function logout(game: SavedGame, token: string): Promise<void> {
   await call(`${baseUrl(game, game.host)}/logout`, game, 'POST', headers(token), null, CALL_TIMEOUT_MS);
+}
+
+/** A signed-in call to /api/g/{gameId}/{path} on game.host. `body` is sent as JSON (POST). */
+export async function authed(game: SavedGame, token: string, method: 'GET' | 'POST', path: string,
+  body?: unknown, timeoutMs: number = CALL_TIMEOUT_MS): Promise<any> {
+  const json = body !== undefined;
+  return call(`${baseUrl(game, game.host)}/${path}`, game, method, headers(token, json),
+    json ? JSON.stringify(body) : null, timeoutMs);
 }

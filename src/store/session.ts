@@ -5,6 +5,7 @@ import * as client from '../api/client';
 import type { User } from '../api/client';
 import { messages } from '../api/messages';
 import type { SavedGame } from './games';
+import { useChat } from './chat';
 
 type Current = { game: SavedGame; token: string; user: User };
 
@@ -29,6 +30,7 @@ export async function getBackgroundPreference(gameId: string): Promise<boolean> 
 
 /** Best-effort end of a session: background off, socket closed, token deleted, server told. */
 async function endSession(cur: Current): Promise<void> {
+  useChat.getState().reset();
   link.setBackgroundEnabled(false, '');
   link.disconnect(cur.game.gameId);
   await SecureStore.deleteItemAsync(key('token', cur.game.gameId));
@@ -50,6 +52,7 @@ export async function revokeGame(game: SavedGame): Promise<void> {
 }
 
 async function activate(game: SavedGame, token: string, user: User): Promise<void> {
+  useChat.getState().reset(); // the chat state belongs to one signed-in game
   const old = useSession.getState().current;
   if (old && old.game.gameId !== game.gameId) {
     useSession.setState({ current: null });
@@ -119,7 +122,9 @@ const finalErrors: Record<string, string> = {
 
 link.addLinkListener((e) => {
   if (useSession.getState().current?.game.gameId !== e.key) return;
-  if (e.kind === 'closed' && e.code === 4401) {
+  if (e.kind === 'event') {
+    void useChat.getState().onEvent(e.data);
+  } else if (e.kind === 'closed' && e.code === 4401) {
     // The token is no longer valid.
     void useSession.getState().signOut();
   } else if (e.kind === 'closed' && e.code === 4403) {
