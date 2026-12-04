@@ -20,7 +20,7 @@ export type ChatUser = { id: number; username: string; display_name: string; ran
 export type Member = { id: number; username: string; display_name: string; division: string | null; rank: string | null };
 export type Notification = {
   id: number; category: string; title: string; body: string; actor_id: number | null;
-  conversation_id: number | null; created_at?: string; is_read?: number | boolean;
+  conversation_id?: number | null; created_at?: string; read_at?: string | null; actor_name?: string | null;
 };
 export type OutgoingAttachment = { file_name: string; mime_type: string; data_b64: string; thumb_b64?: string };
 export type Avatar = { version: number; image_b64: string };

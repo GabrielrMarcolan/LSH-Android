@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../api/chat';
 import type { Attachment, ChatMeta, Member, OutgoingAttachment } from '../../api/chat';
 import { useChat } from '../../store/chat';
+import * as link from '../../native/link';
+import { useRequireSession } from '../../notify/useRequireSession';
 import { useSession } from '../../store/session';
 import { conversationTitle, typingLine } from '../../chat/format';
 import { checkCanAdd, checkOutgoing, formatSize } from '../../chat/attachmentRules';
@@ -20,7 +22,14 @@ const TYPING_EVERY_MS = 3000;
 const NO_MESSAGES: api.Message[] = [];
 const NO_NAMES: string[] = [];
 
-export default function ConversationScreen() {
+/** Without a session (opened from a notification on a cold start) the games list comes first. */
+export default function ConversationRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const signedIn = useRequireSession(`/chat/${id}`);
+  return signedIn ? <ConversationScreen /> : null;
+}
+
+function ConversationScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,6 +76,11 @@ export default function ConversationScreen() {
   const lastId = messages.length ? messages[messages.length - 1].id : 0;
   useEffect(() => {
     if (lastId) void api.markRead(cid).catch(() => {});
+  }, [cid, lastId]);
+
+  // This chat is on screen: its Android notification is read (on open and on each new message).
+  useEffect(() => {
+    link.cancelNotification(`chat:${cid}`);
   }, [cid, lastId]);
 
   const isGroup = conv ? conv.type === 'GROUP' || conv.type === 'SQUAD' : false;

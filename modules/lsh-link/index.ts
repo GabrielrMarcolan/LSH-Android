@@ -12,6 +12,7 @@ declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   disconnect(key: string): void;
   setForeground(foreground: boolean): void;
   setBackgroundEnabled(enabled: boolean, gameName: string): void;
+  cancelNotification(tag: string): void;
   isIgnoringBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): Promise<void>;
 }

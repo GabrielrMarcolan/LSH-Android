@@ -4,6 +4,8 @@ import { Tabs, useRouter } from 'expo-router';
 import { useSession } from '../../store/session';
 import { totalUnread, useChat } from '../../store/chat';
 import * as chatApi from '../../api/chat';
+import { hasPendingRoute, takePendingRoute } from '../../notify/pending';
+import { openRoute } from '../../notify/route';
 import { colors, font } from '../../theme';
 
 const PRESENCE_EVERY_MS = 5000;
@@ -19,8 +21,19 @@ export default function TabsLayout() {
 
   const unread = useChat(totalUnread);
 
-  // Presence heartbeat: every 5 s while the app is in front and a session exists.
+  // A notification tapped before the session existed: open its place once the tabs show.
   const signedIn = !!current;
+  useEffect(() => {
+    if (!signedIn || !hasPendingRoute()) return;
+    // (taken in the timer, after the tabs mounted: an effect run twice still opens it once)
+    const timer = setTimeout(() => {
+      const route = takePendingRoute();
+      if (route) openRoute(router, route);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [signedIn]);
+
+  // Presence heartbeat: every 5 s while the app is in front and a session exists.
   useEffect(() => {
     if (!signedIn) return;
     void useChat.getState().refresh();

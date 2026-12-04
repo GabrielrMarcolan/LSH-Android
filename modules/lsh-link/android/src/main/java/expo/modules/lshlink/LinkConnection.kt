@@ -135,11 +135,15 @@ class LinkConnection(
     if (changed) LinkHub.sawId(this)
     notify?.let { n ->
       if (!LinkHub.foreground) {
-        LinkNotifications.message(context, n.optString("title", "LSH"), n.optString("body", ""))
+        LinkNotifications.message(context, n.optString("title", "LSH"), n.optString("body", ""),
+          n.textOrNull("tag"), n.textOrNull("open"))
       }
     }
     LinkHub.emit(key, "event", text, null)
   }
+
+  /** A string field, or null when it is missing or JSON null (optString would give "null"). */
+  private fun JSONObject.textOrNull(name: String): String? = if (isNull(name)) null else optString(name)
 
   private inner class Listener : WebSocketListener() {
     override fun onOpen(webSocket: WebSocket, response: Response) {

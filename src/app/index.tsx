@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGames, type SavedGame } from '../store/games';
 import { useSession } from '../store/session';
+import { gameToResume, hasPendingRoute } from '../notify/pending';
 import type { LshError } from '../api/client';
 import { Body, Button, Muted, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
@@ -19,6 +20,17 @@ export default function Index() {
   const [error, setError] = useState<{ game: SavedGame; message: string } | null>(null);
 
   useEffect(() => { void useGames.getState().load(); }, []);
+
+  // A notification was tapped before any game was open: restore the game used last (the tabs
+  // then open the notification's place). Once; a failure shows the usual error and RETRY.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || !hasPendingRoute()) return;
+    const game = gameToResume(games);
+    if (!game) return;
+    resumed.current = true;
+    void open(game);
+  }, [games]);
 
   async function open(game: SavedGame) {
     setBusy(game.gameId);

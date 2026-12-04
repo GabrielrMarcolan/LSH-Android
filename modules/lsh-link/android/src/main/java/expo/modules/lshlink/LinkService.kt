@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
@@ -178,10 +179,32 @@ object LinkNotifications {
       .build()
   }
 
-  fun message(context: Context, title: String, body: String) {
+  /**
+   * Tapping opens `open` inside the app (an lsh:// link: expo-router maps lsh://chat/12 to
+   * /chat/12); anything else opens the launch activity. `requestCode` keeps one PendingIntent
+   * per tag, so the intents of different chats don't overwrite each other.
+   */
+  private fun openLink(context: Context, open: String?, requestCode: Int): PendingIntent? {
+    if (open == null || !open.startsWith("lsh://")) return openApp(context)
+    val view = Intent(Intent.ACTION_VIEW, Uri.parse(open))
+      .setPackage(context.packageName)
+      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+        Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    return PendingIntent.getActivity(context, requestCode, view,
+      PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+  }
+
+  /**
+   * An event's `notify`. With a `tag` (chat:<cid>, chat, note:<id>) the notification is
+   * (tag, tag.hashCode()), so a new one for the same tag replaces the last: one per
+   * conversation. Without one (the stage-1 test notice) each gets its own id.
+   */
+  fun message(context: Context, title: String, body: String, tag: String?, open: String?) {
     ensureChannels(context)
     val manager = NotificationManagerCompat.from(context)
     if (!manager.areNotificationsEnabled()) return
+    val tagged = tag?.takeIf { it.isNotEmpty() }
+    val id = tagged?.hashCode() ?: nextMessageId.getAndIncrement()
     val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
       .setSmallIcon(android.R.drawable.stat_notify_chat)
       .setContentTitle(title)
@@ -189,13 +212,19 @@ object LinkNotifications {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setAutoCancel(true)
-      .setContentIntent(openApp(context))
+      .setContentIntent(if (tagged != null) openLink(context, open, id) else openApp(context))
       .build()
     try {
-      manager.notify(nextMessageId.getAndIncrement(), notification)
+      manager.notify(tagged, id, notification)
     } catch (e: SecurityException) {
       // (POST_NOTIFICATIONS not granted)
       Log.w(TAG, "notification not allowed", e)
     }
+  }
+
+  /** Removes the notification of `tag` (the app opened that conversation). */
+  fun cancel(context: Context, tag: String) {
+    if (tag.isEmpty()) return
+    NotificationManagerCompat.from(context).cancel(tag, tag.hashCode())
   }
 }

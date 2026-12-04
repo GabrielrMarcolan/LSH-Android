@@ -38,6 +38,11 @@ export function setBackgroundEnabled(enabled: boolean, gameName: string): void {
   LshLink.setBackgroundEnabled(enabled, gameName);
 }
 
+/** Removes the Android notification of `tag` (e.g. "chat:12" when that conversation opens). */
+export function cancelNotification(tag: string): void {
+  LshLink.cancelNotification(tag);
+}
+
 export function isIgnoringBatteryOptimizations(): boolean {
   return LshLink.isIgnoringBatteryOptimizations();
 }

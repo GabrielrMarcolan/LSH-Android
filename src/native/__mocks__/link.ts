@@ -11,6 +11,7 @@ export const connect = jest.fn();
 export const disconnect = jest.fn();
 export const setForeground = jest.fn();
 export const setBackgroundEnabled = jest.fn();
+export const cancelNotification = jest.fn();
 export const isIgnoringBatteryOptimizations = jest.fn(() => true);
 export const requestIgnoreBatteryOptimizations = jest.fn(async () => {});
 export const addLinkListener = jest.fn((fn: (e: LinkEvent) => void) => {

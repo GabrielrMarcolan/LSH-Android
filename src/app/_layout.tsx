@@ -30,6 +30,7 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="chat/new" />
+        <Stack.Screen name="notifications" />
       </Stack>
       <Banner />
     </SafeAreaProvider>

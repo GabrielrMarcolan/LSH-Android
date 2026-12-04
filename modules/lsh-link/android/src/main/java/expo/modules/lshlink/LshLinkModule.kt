@@ -64,6 +64,10 @@ class LshLinkModule : Module() {
       }
     }
 
+    Function("cancelNotification") { tag: String ->
+      LinkNotifications.cancel(context, tag)
+    }
+
     Function("isIgnoringBatteryOptimizations") {
       val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
       power.isIgnoringBatteryOptimizations(context.packageName)

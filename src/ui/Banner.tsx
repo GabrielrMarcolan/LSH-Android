@@ -1,20 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { addLinkListener } from '../native/link';
 import { useLinkAlert } from '../store/session';
+import { useChat } from '../store/chat';
+import { openRoute, routeFor, shouldBanner } from '../notify/route';
 import { colors, font, spacing } from '../theme';
 
-type Note = { title: string; body: string };
+type Note = { title: string; body: string; route: string | null };
 
 /**
- * In-app banner for event frames that carry `notify` while the app is in the foreground,
- * and for link problems the player must see (useLinkAlert: shown until tapped).
+ * In-app banner for event frames that carry `notify` while the app is in the foreground (not for
+ * the conversation on screen; tapping it opens the notification's place), and for link problems
+ * the player must see (useLinkAlert: shown until tapped).
  */
 export function Banner() {
   const [note, setNote] = useState<Note | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const alert = useLinkAlert((s) => s.message);
 
   useEffect(() => {
@@ -24,7 +29,8 @@ export function Banner() {
         const frame = JSON.parse(e.data);
         const n = frame?.notify;
         if (frame?.type === 'resync' || !n || typeof n.title !== 'string') return;
-        setNote({ title: n.title, body: typeof n.body === 'string' ? n.body : '' });
+        if (!shouldBanner(n, useChat.getState().openId)) return;
+        setNote({ title: n.title, body: typeof n.body === 'string' ? n.body : '', route: routeFor(n.open) });
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setNote(null), 4000);
       } catch { /* not JSON: ignore */ }
@@ -46,7 +52,10 @@ export function Banner() {
   }
   if (!note) return null;
   return (
-    <Pressable onPress={() => setNote(null)} style={[st.banner, { top: insets.top + spacing.sm }]}>
+    <Pressable onPress={() => {
+      setNote(null);
+      if (note.route) openRoute(router, note.route);
+    }} style={[st.banner, { top: insets.top + spacing.sm }]}>
       <Text style={st.title}>{note.title}</Text>
       {note.body ? <Text style={st.body}>{note.body}</Text> : null}
     </Pressable>
