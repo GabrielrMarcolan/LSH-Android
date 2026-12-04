@@ -207,12 +207,20 @@ describe('chat store', () => {
     expect(useChat.getState().error).toBe('You left this chat.');
   });
 
-  it('a 400 on send clears openId and sets the error', async () => {
+  it('a 400 on loadNewer closes nothing', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/c/7/messages'] = () => fail(400, 'invalid', 'Bad range.');
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().openId).toBe(7);
+  });
+
+  it('a 400 on send keeps the chat open, sets the error and rejects', async () => {
     serverMsgs = [msg(1)];
     await useChat.getState().open(7);
     server['chat/c/7/messages'] = (_p, body) => body ? fail(400, 'invalid', 'Too many files.') : ok({ messages: [] });
     await expect(useChat.getState().send(7, 'x', [])).rejects.toMatchObject({ code: 'invalid' });
-    expect(useChat.getState().openId).toBeNull();
+    expect(useChat.getState().openId).toBe(7);
     expect(useChat.getState().error).toBe('Too many files.');
   });
 
@@ -259,6 +267,63 @@ describe('chat store', () => {
     expect(s.openId).toBeNull();
     expect(s.messages).toEqual({});
     expect(s.conversations).toEqual([]);
+  });
+
+  it('a 400 on react keeps the chat open and rejects', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/messages/1/reactions'] = () => fail(400, 'invalid', 'No such reaction.');
+    await expect(useChat.getState().react(1, 'x')).rejects.toMatchObject({ code: 'invalid' });
+    expect(useChat.getState().openId).toBe(7);
+    expect(useChat.getState().error).toBe('No such reaction.');
+  });
+
+  it('a late answer for the old session is dropped after reset', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    serverMsgs = [msg(1)];
+    request.mockImplementation(async (url: string, _f: string, _m: string, _h: any, body: string | null) => {
+      if (/messages/.test(url)) await gate;
+      return route(url, body);
+    });
+    const p = useChat.getState().open(7);
+    await flush();
+    useChat.getState().reset();
+    release();
+    await p;
+    expect(useChat.getState().messages).toEqual({});
+    expect(useChat.getState().openId).toBeNull();
+  });
+
+  it('an old pass finishing after reset does not break the new pass guard', async () => {
+    let releaseOld!: () => void;
+    const gateOld = new Promise<void>((r) => { releaseOld = r; });
+    let releaseNew!: () => void;
+    const gateNew = new Promise<void>((r) => { releaseNew = r; });
+    let calls = 0;
+    serverMsgs = [msg(1)];
+    request.mockImplementation(async (url: string, _f: string, _m: string, _h: any, body: string | null) => {
+      if (/messages/.test(url)) {
+        calls += 1;
+        if (calls === 1) await gateOld; else if (calls === 2) await gateNew;
+      }
+      return route(url, body);
+    });
+    const oldP = useChat.getState().loadNewer(7);
+    await flush();
+    useChat.getState().reset();
+    useSession.setState({ current: { game, token: 'tok', user: me } });
+    const newP = useChat.getState().loadNewer(7);
+    await flush();
+    releaseOld();
+    await oldP;
+    // the new pass is still running: a further call must coalesce into it, not start a third fetch
+    const third = useChat.getState().loadNewer(7);
+    await flush();
+    expect(calls).toBe(2);
+    releaseNew();
+    await Promise.all([newP, third]);
+    expect(calls).toBe(3); // one "once more" pass, not dropped
   });
 
   it('totalUnread sums unread_count', () => {

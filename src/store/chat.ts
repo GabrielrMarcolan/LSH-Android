@@ -48,10 +48,10 @@ let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const running = new Map<number, Promise<void>>();
 const again = new Set<number>();
 
-function isRuleRefusal(e: unknown): e is LshError {
-  const code = (e as { code?: string } | null)?.code;
-  return code === 'forbidden' || code === 'invalid';
+function codeOf(e: unknown): string | undefined {
+  return (e as { code?: string } | null)?.code;
 }
+function isRuleRefusal(e: unknown): e is LshError { return codeOf(e) === 'forbidden' || codeOf(e) === 'invalid'; }
 
 const initial = {
   conversations: [] as Conversation[],
@@ -65,9 +65,9 @@ const initial = {
 };
 
 export const useChat = create<ChatState>((set, get) => {
-  /** The chat is no longer ours to read: say why and let the screen go back. */
+  /** 403: the chat is no longer ours to read: say why and let the screen go back. 400: only say why. */
   function refused(cid: number, e: LshError): void {
-    set(get().openId === cid ? { error: e.message, openId: null } : { error: e.message });
+    set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null } : { error: e.message });
   }
 
   async function fetchNewer(cid: number, gen: number): Promise<void> {
@@ -136,15 +136,19 @@ export const useChat = create<ChatState>((set, get) => {
         return current;
       }
       const gen = generation;
-      const p = (async () => {
+      let p!: Promise<void>;
+      p = (async () => {
         try {
           do {
             again.delete(cid);
             await fetchNewer(cid, gen);
           } while (again.has(cid) && gen === generation);
         } finally {
-          again.delete(cid);
-          running.delete(cid);
+          // After a reset a newer pass may own the entry: only clean up our own.
+          if (gen === generation && running.get(cid) === p) {
+            again.delete(cid);
+            running.delete(cid);
+          }
         }
       })();
       running.set(cid, p);
@@ -165,7 +169,13 @@ export const useChat = create<ChatState>((set, get) => {
 
     async react(mid, emoji) {
       const gen = generation;
-      const reactions = await api.react(mid, emoji);
+      let reactions: api.Reaction[];
+      try {
+        reactions = await api.react(mid, emoji);
+      } catch (e) {
+        if (gen === generation && isRuleRefusal(e)) set({ error: e.message });
+        throw e;
+      }
       if (gen !== generation) return;
       set((s) => {
         const next: Record<number, Message[]> = {};
