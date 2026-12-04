@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.4.0.apk` (or the committed test copy, `teste/LSH-Android-0.4.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.4.1.apk` (or the committed test copy, `teste/LSH-Android-0.4.1.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -114,3 +114,18 @@ Run on the phone (0.4.0, Tailscale on) against a **dev Motus** game hosted on th
 | 5 | Inventory: EQUIP, USE, DONATE, STORE and TAKE (storage) each work, and the PC shows the change. | |
 | 6 | Research: open a tree, START a node (with a choice when it asks for one): balances and the node state match the PC. | |
 | 7 | A change made on the PC (arsenal, inventory, research) shows on the phone within 2 s, and the other way round. | |
+
+## Polish 1 checklist (0.4.1)
+
+Install 0.4.1 over 0.4.0 (same signature). The PC side needs ProjectConsole at `32652c1` or later (dev). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | The app icon on the home screen is the LSH logo (not Nox's). | |
+| 2 | The bottom tabs show icons (chat, ficha, map, battle, more); the active one is green. | |
+| 3 | ARSENAL, cart, INVENTÁRIO and STORAGE rows show item icons in coloured tiles. | |
+| 4 | Phone: open a chat, lock the phone; PC: send a message to it > an Android notification arrives; PC shows it unread for the phone user; unlock and look at the chat > it becomes read. | |
+| 5 | PC: open a chat in MESSENGER, click another window; phone: send a message > PC toast + taskbar flash, the chat stays unread; click back into LSH > it becomes read. | |
+| 6 | Phone: sign in with a second account in the same game (ADD ANOTHER ACCOUNT) > MAIS > SWITCH ACCOUNT > tap the first account > no password asked; chats and fichas are that account's. | |
+| 7 | PC: PHONES... > REVOKE one account's session > on the phone, tapping that account asks for its password; the other account still opens without one. | |
+| 8 | Long-press an account in the picker > FORGET > it disappears; signing in again works. | |

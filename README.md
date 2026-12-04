@@ -30,7 +30,7 @@
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.4.0.apk](teste/LSH-Android-0.4.0.apk) (toque em *Download raw*). Ainda não foi testada num celular. Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.4.1.apk](teste/LSH-Android-0.4.1.apk) (toque em *Download raw*). Use só com um jogo de teste.
 
 **Jogador**
 

@@ -11,7 +11,8 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 1 | Foundation: join by QR, login, background connection, test notification | done, tested by the GM 2026-12-04 (join + test notification OK) | 0.1.1 | 11.0.20-dev |
 | 2 | Chat & notifications | built and reviewed, waiting for the GM's phone test | 0.2.0 | 11.0.20-dev |
 | 3 | Ficha (sheet, rolls, perks) | built and reviewed, waiting for the GM's phone test | 0.3.0 | 11.0.20-dev |
-| 4 | Arsenal & resources, research | built and reviewed, waiting for the GM's phone test | 0.4.0 | 11.0.20-dev |
+| 4 | Arsenal & resources, research | tested by the GM 2026-12-04 ("seems about right") | 0.4.0 | 11.0.20-dev |
+| 4.1 | Polish 1 (GM feedback): read only when seen, saved accounts, icons, LSH app icon | built and reviewed, waiting for the GM's phone test | 0.4.1 | 11.0.20-dev |
 | 5 | Operations map & squads | planned | | |
 | 6 | Tactical battle | planned | | |
 | 7 | Documents & GM area | planned | | |
@@ -29,6 +30,8 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 
 | When | Where | Bug | Fix |
 |---|---|---|---|
+| 12-04 | PC/phone | a chat left open (PC window unfocused, phone locked) counted as read, so the message didn't notify (GM report) | read only when seen, on both |
+| 12-04 | PC | the "mark read when you come back" could be dropped while LSH was busy | queued + re-checked after each poll |
 | 12-03 | phone | every invite "damaged or incomplete" (pako default import is undefined in the Metro build) | 0.1.1 `1695dbd` |
 | 12-03 | PC | PHONES firewall rule rejected `::1/128`, shown as "prompt refused" | `a57c2dc` |
 | 12-04 | PC | phone service let D&D games through (the spec says phones only play Motus Ultimatum for now) | `f8abc35` |
@@ -60,8 +63,8 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service was restarted on the stage 4 code on 2026-12-04 (API level 4; it refuses the D&D "test" game, as it should). A 0.4.0 phone against an older service says the versions differ.
-4. Install `teste/LSH-Android-0.4.0.apk` over the old one (it includes stages 2 and 3) and follow the Stage 2, 3 and 4 checklists in README-DEV.
+3. The dev phone service was restarted on the polish 1 code on 2026-12-04 15:5x (API level 4; it refuses the D&D "test" game, as it should). A 0.4.0 phone against an older service says the versions differ.
+4. Install `teste/LSH-Android-0.4.1.apk` over the old one (it includes stages 2–4) and follow the Stage 2, 3, 4 and Polish 1 checklists in README-DEV. Reopen the dev LSH on the PC to get the messenger fix.
 
 ## Known, not fixed yet
 
