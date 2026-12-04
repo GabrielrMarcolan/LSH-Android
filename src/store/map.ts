@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import * as api from '../api/map';
 import type { ActionHistory, MapActionCode, MapActionResult, MapState } from '../api/map';
 import { LshError } from '../api/client';
-import { deleteImage, writeImage } from '../map/imageCache';
+import { adoptImage, deleteImage, writeImage } from '../map/imageCache';
 import { RESET_CODE } from './resources';
 
 export { RESET_CODE };
@@ -79,7 +79,14 @@ export const useMap = create<MapStoreState>((set, get) => {
     try {
       for (let round = 0; round < 4 && gen === generation; round++) {
         const wanted = get().map?.image_stamp ?? '';
-        const { imageUri, imageStamp } = get();
+        let { imageUri, imageStamp } = get();
+        if (!imageUri) { // first look of this session: a file saved by an earlier one may be the very image
+          const adopted = adoptImage(wanted);
+          if (adopted) {
+            set({ imageUri: adopted, imageStamp: wanted });
+            return;
+          }
+        }
         if (!wanted) {
           if (imageUri) { deleteImage(imageUri); set({ imageUri: null, imageStamp: null }); }
           return;
@@ -91,7 +98,7 @@ export const useMap = create<MapStoreState>((set, get) => {
           set({ imageStamp: got.stamp });
         } else if (got.image_b64) {
           const uri = await writeImage(got.stamp, got.image_b64, got.mime);
-          if (gen !== generation) { deleteImage(uri); return; }
+          if (gen !== generation) return; // (the file stays: it is a valid cache entry the new session may adopt)
           const old = get().imageUri;
           set({ imageUri: uri, imageStamp: got.stamp });
           if (old && old !== uri) deleteImage(old);
@@ -104,7 +111,7 @@ export const useMap = create<MapStoreState>((set, get) => {
     } catch {
       /* the map shows without the image; the next map event tries again */
     } finally {
-      imageRunning = false;
+      if (gen === generation) imageRunning = false; // an old run must not clear a new run's flag
     }
   }
 
@@ -221,7 +228,6 @@ export const useMap = create<MapStoreState>((set, get) => {
     },
 
     reset() {
-      const uri = get().imageUri;
       generation += 1;
       refreshing = null;
       refreshAgain = false;
@@ -229,8 +235,7 @@ export const useMap = create<MapStoreState>((set, get) => {
       queued = 0;
       imageRunning = false;
       want = { map: false, history: false };
-      set({ ...initial });
-      if (uri) deleteImage(uri);
+      set({ ...initial }); // (the image file stays on disk: the next session adopts it by stamp)
     },
   };
 });

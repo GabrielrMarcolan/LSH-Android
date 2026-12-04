@@ -8,13 +8,14 @@ jest.mock('../src/map/imageCache', () => ({
   imageFileName: jest.fn(),
   writeImage: jest.fn(async (stamp: string) => `file:///cache/map-${stamp}.png`),
   deleteImage: jest.fn(),
+  adoptImage: jest.fn(() => null),
 }));
 import * as link from '../src/native/link';
 import { useSession } from '../src/store/session';
 import { useMap, RESET_CODE } from '../src/store/map';
 import { useSquads } from '../src/store/squads';
 import * as api from '../src/api/map';
-import { writeImage, deleteImage } from '../src/map/imageCache';
+import { writeImage, deleteImage, adoptImage } from '../src/map/imageCache';
 import type { SavedGame } from '../src/store/games';
 
 const request = link.request as jest.Mock;
@@ -53,6 +54,7 @@ beforeEach(() => {
   useMap.getState().reset();
   useSquads.getState().reset();
   (deleteImage as jest.Mock).mockClear();
+  (adoptImage as jest.Mock).mockReset().mockReturnValue(null);
   useSession.setState({ current: { game, token: 'tok', user: me } });
   calls = [];
   stamp = '';
@@ -263,7 +265,19 @@ describe('map image (Review Focus 4)', () => {
     expect(useMap.getState().imageUri).toBe('file:///cache/map-s1.png');
   });
 
-  it('the GM removing the image deletes the cached file; reset deletes it too', async () => {
+  it('a cache file of an earlier session with the wanted stamp is adopted: no map/image request', async () => {
+    stamp = 's1';
+    (adoptImage as jest.Mock).mockImplementation((st: string) => (st === 's1' ? 'file:///cache/map-s1.png' : null));
+    await useMap.getState().loadMap();
+    await flush();
+    expect(count('map/image')).toBe(0);
+    expect(useMap.getState().imageUri).toBe('file:///cache/map-s1.png');
+    expect(useMap.getState().imageStamp).toBe('s1');
+    useMap.getState().reset(); // the file stays for the next session
+    expect(deleteImage).not.toHaveBeenCalled();
+  });
+
+  it('the GM removing the image deletes the cached file', async () => {
     stamp = 's1';
     server['map/image'] = () => ok({ stamp: 's1', image_b64: 'AAAA', mime: 'image/png' });
     await useMap.getState().loadMap();
@@ -273,13 +287,6 @@ describe('map image (Review Focus 4)', () => {
     await flush();
     expect(useMap.getState().imageUri).toBeNull();
     expect(deleteImage).toHaveBeenCalledWith('file:///cache/map-s1.png');
-    stamp = 's3';
-    server['map/image'] = () => ok({ stamp: 's3', image_b64: 'CCCC', mime: 'image/png' });
-    await useMap.getState().onEvent({ type: 'map' });
-    await flush();
-    (deleteImage as jest.Mock).mockClear();
-    useMap.getState().reset();
-    expect(deleteImage).toHaveBeenCalledWith('file:///cache/map-s3.png');
   });
 });
 
@@ -325,5 +332,15 @@ describe('squads store', () => {
     await a;
     await expect(b).rejects.toMatchObject({ code: RESET_CODE });
     expect(useSquads.getState().squads).toBeNull();
+  });
+});
+
+describe('imageCache names', () => {
+  it('file names are reversible', () => {
+    const { imageFileName, stampOfFileName } = jest.requireActual('../src/map/imageCache');
+    for (const st of ['s1', '2026-12-04T10:00:00/x y', 'a%b']) {
+      expect(stampOfFileName(imageFileName(st, 'image/jpeg'))).toBe(st);
+    }
+    expect(stampOfFileName('notes.txt')).toBeNull();
   });
 });
