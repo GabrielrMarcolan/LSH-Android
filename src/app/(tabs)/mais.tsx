@@ -75,7 +75,7 @@ export default function Mais() {
   }
 
   const placeholders: [string, number][] = [
-    ['PESQUISA', 4], ['ARSENAL & RECURSOS', 4], ['ESQUADRÕES', 5], ['DOCUMENTOS', 7],
+    ['PESQUISA', 4], ['ESQUADRÕES', 5], ['DOCUMENTOS', 7],
   ];
   if (user.is_admin) placeholders.push(['GM', 7]);
 
@@ -92,6 +92,13 @@ export default function Mais() {
           <Text style={{ color: unreadNotes > 0 ? colors.green : colors.muted, fontFamily: font.mono, fontWeight: '700' }}>
             {unreadNotes > 0 ? `${unreadNotes} UNREAD` : 'NONE UNREAD'}
           </Text>
+        </Row>
+      </Pressable>
+
+      <Pressable onPress={() => router.push('/arsenal')} accessibilityRole="button">
+        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
+          <Text style={{ color: colors.text, fontFamily: font.mono }}>ARSENAL & RECURSOS</Text>
+          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
         </Row>
       </Pressable>
 
