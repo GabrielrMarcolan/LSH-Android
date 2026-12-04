@@ -5,9 +5,13 @@
 import { create } from 'zustand';
 import * as api from '../api/resources';
 import type { Arsenal, BuyResult, HistoryRow, Inventory, Storage } from '../api/resources';
-import type { LshError } from '../api/client';
+import { LshError } from '../api/client';
 
 type Frame = { id?: number; type: string; data?: any };
+export type LoadArea = 'arsenal' | 'history' | 'storage' | 'inventory';
+
+/** Writes queued before a reset or sign-out reject with an LshError whose code is this: screens ignore it. */
+export const RESET_CODE = 'reset';
 
 type ResourcesState = {
   arsenal: Arsenal | null;
@@ -18,8 +22,11 @@ type ResourcesState = {
   inventory: Inventory | null;
   /** What the last BUY said (items, where they went: "your STORAGE" without a main ficha). */
   lastBuy: BuyResult | null;
-  /** The last refusal or failed load. One text for the whole area; clearError() when a new action starts. */
+  /** The last refused action (400/403). clearError() when a new action starts. */
   error: string | null;
+  /** Why an area could not be loaded at all (nothing to show yet): each screen shows its own, with RETRY.
+   *  Cleared only by that area's own successful read. */
+  loadErrors: Record<LoadArea, string | null>;
   /** The ficha whose inventory the server refused (403) while it was open: its screen goes back. */
   inventoryRevoked: number | null;
   loadArsenal(): Promise<void>;
@@ -54,7 +61,6 @@ let queue: Promise<unknown> = Promise.resolve();
 let queued = 0;
 // which screens asked for data (a failed first load is retried by the next event)
 let want = { arsenal: false, history: false, storage: false };
-let loadError: string | null = null;
 
 const codeOf = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
 const isRuleRefusal = (e: unknown): e is LshError => codeOf(e) === 'forbidden' || codeOf(e) === 'invalid';
@@ -68,23 +74,27 @@ const initial = {
   inventory: null as Inventory | null,
   lastBuy: null as BuyResult | null,
   error: null as string | null,
+  loadErrors: { arsenal: null, history: null, storage: null, inventory: null } as Record<LoadArea, string | null>,
   inventoryRevoked: null as number | null,
 };
 
 export const useResources = create<ResourcesState>((set, get) => {
   /** A read that nobody has shown yet fails loudly (RETRY); one with data on screen stays silent. */
-  function readFailed(gen: number, e: unknown, shown: boolean, what: string): void {
+  function readFailed(gen: number, e: unknown, shown: boolean, area: LoadArea): void {
     if (gen !== generation || shown) return;
-    loadError = isRuleRefusal(e) ? e.message : `Could not load the ${what}.`;
-    set({ error: loadError });
+    const text = isRuleRefusal(e) ? e.message : `Could not load the ${area}.`;
+    set((s) => ({ loadErrors: { ...s.loadErrors, [area]: text } }));
+  }
+  function readOk(area: LoadArea): void {
+    if (get().loadErrors[area] !== null) set((s) => ({ loadErrors: { ...s.loadErrors, [area]: null } }));
   }
 
   async function loadInventory(id: number, gen: number): Promise<void> {
     try {
       const inv = await api.inventory(id);
       if (gen !== generation || get().inventoryId !== id) return;
-      set((s) => ({ inventory: inv, error: loadError !== null && s.error === loadError ? null : s.error }));
-      loadError = null;
+      set({ inventory: inv });
+      readOk('inventory');
     } catch (e) {
       if (gen !== generation || get().inventoryId !== id) return;
       if (codeOf(e) === 'forbidden') set({ error: messageOf(e, ''), inventoryId: null, inventory: null, inventoryRevoked: id });
@@ -94,13 +104,12 @@ export const useResources = create<ResourcesState>((set, get) => {
 
   async function refreshOnce(gen: number): Promise<void> {
     const id = get().inventoryId;
-    const done = <T,>(p: Promise<T>, apply: (v: T) => void, what: string, shown: () => boolean) =>
+    const done = <T,>(p: Promise<T>, apply: (v: T) => void, area: LoadArea, shown: () => boolean) =>
       p.then((v) => {
         if (gen !== generation) return;
         apply(v);
-        if (loadError !== null && get().error === loadError) set({ error: null });
-        loadError = null;
-      }, (e) => readFailed(gen, e, shown(), what));
+        readOk(area);
+      }, (e) => readFailed(gen, e, shown(), area));
     await Promise.all([
       want.arsenal ? done(api.arsenal(), (v) => set({ arsenal: v }), 'arsenal', () => get().arsenal !== null) : null,
       want.history ? done(api.history(), (v) => set({ history: v }), 'history', () => get().history !== null) : null,
@@ -116,14 +125,16 @@ export const useResources = create<ResourcesState>((set, get) => {
     queued += 1;
     const task = async (): Promise<T> => {
       try {
-        if (gen !== generation) throw new Error('reset');
+        if (gen !== generation) throw new LshError(RESET_CODE, 'Signed out.');
         return await run();
       } catch (e) {
         if (gen === generation && isRuleRefusal(e)) set({ error: e.message });
         throw e;
       } finally {
-        queued -= 1;
-        if (queued === 0 && gen === generation) void get().refresh();
+        if (gen === generation) {
+          queued -= 1;
+          if (queued === 0) void get().refresh();
+        }
       }
     };
     const p = queue.then(task, task);
@@ -175,13 +186,14 @@ export const useResources = create<ResourcesState>((set, get) => {
 
     async openInventory(sheetId) {
       const same = get().inventoryId === sheetId;
-      loadError = null;
-      set({ inventoryId: sheetId, error: null, inventoryRevoked: null, inventory: same ? get().inventory : null });
+      set({ inventoryId: sheetId, error: null, loadErrors: { ...get().loadErrors, inventory: null }, inventoryRevoked: null, inventory: same ? get().inventory : null });
       await loadInventory(sheetId, generation);
     },
 
     closeInventory(sheetId) {
-      if (sheetId === undefined || get().inventoryId === sheetId) set({ inventoryId: null, inventory: null });
+      if (sheetId === undefined || get().inventoryId === sheetId) {
+        set({ inventoryId: null, inventory: null, inventoryRevoked: null });
+      }
     },
 
     clearError() {
@@ -227,7 +239,6 @@ export const useResources = create<ResourcesState>((set, get) => {
       queue = Promise.resolve();
       queued = 0;
       want = { arsenal: false, history: false, storage: false };
-      loadError = null;
       set({ ...initial });
     },
   };

@@ -4,6 +4,8 @@
 import { create } from 'zustand';
 import * as api from '../api/resources';
 import type { ResearchState } from '../api/resources';
+import { LshError } from '../api/client';
+import { RESET_CODE } from './resources';
 
 type Frame = { id?: number; type: string; data?: any };
 
@@ -50,7 +52,8 @@ export const useResearch = create<ResearchStore>((set, get) => {
   function serial<T>(run: () => Promise<T>): Promise<T> {
     const gen = generation;
     const task = async (): Promise<T> => {
-      if (gen !== generation) throw new Error('reset');
+      // queued before a reset / sign-out: rejects with code RESET_CODE ('reset'), which screens ignore
+      if (gen !== generation) throw new LshError(RESET_CODE, 'Signed out.');
       let out: T;
       try {
         out = await run();

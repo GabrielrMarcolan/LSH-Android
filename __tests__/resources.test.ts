@@ -193,3 +193,55 @@ describe('arsenal store', () => {
     expect(useResources.getState().arsenal).toBeNull();
   });
 });
+
+describe('fix round 1', () => {
+  it('after a reset mid-queue, new taps still trigger the single re-read', async () => {
+    let release!: () => void;
+    server['arsenal/cart/add'] = () => new Promise((r) => { release = () => r(noContent()); }) as any;
+    await useResources.getState().loadArsenal();
+    const old = [1, 2, 3].map((id) => useResources.getState().cartAdd(id).then(() => 'ok', (e) => e.code));
+    await flush();
+    useResources.getState().reset();
+    release(); await flush();
+    expect((await Promise.all(old)).slice(1)).toEqual(['reset', 'reset']);
+    server['arsenal/cart/add'] = () => noContent();
+    await useResources.getState().loadArsenal();
+    calls.length = 0;
+    await useResources.getState().cartAdd(4);
+    await useResources.getState().cartAdd(5);
+    await flush();
+    expect(count('arsenal')).toBe(2);
+  });
+
+  it('a load error belongs to its area: another area succeeding does not clear it', async () => {
+    server.arsenal = () => fail(500, 'boom', 'x');
+    const s = useResources.getState();
+    await s.loadArsenal(); await s.loadStorage();
+    expect(useResources.getState().loadErrors.arsenal).toBe('Could not load the arsenal.');
+    expect(useResources.getState().loadErrors.storage).toBeNull();
+    server.arsenal = () => ok(arsenalBody());
+    await s.refresh();
+    expect(useResources.getState().loadErrors.arsenal).toBeNull();
+    expect(useResources.getState().arsenal).not.toBeNull();
+  });
+
+  it('closeInventory clears a stale revoked value', async () => {
+    server['sheets/3/inventory'] = () => fail(403, 'forbidden', 'No.');
+    await useResources.getState().openInventory(3);
+    expect(useResources.getState().inventoryRevoked).toBe(3);
+    useResources.getState().closeInventory();
+    expect(useResources.getState().inventoryRevoked).toBeNull();
+  });
+
+  it('BUY waits behind pending cart taps', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    server['arsenal/cart/add'] = (b) => { order.push('add' + b.item_id); return b.item_id === 1 ? new Promise((r) => { release = () => r(noContent()); }) as any : noContent(); };
+    server['arsenal/buy'] = () => { order.push('buy'); return ok({ result: { items: [], resources: 0, data: 0, where: 'x', sheet: null } }); };
+    const p = [useResources.getState().cartAdd(1), useResources.getState().cartAdd(2), useResources.getState().buy(null)];
+    await flush();
+    expect(order).toEqual(['add1']);
+    release(); await Promise.all(p);
+    expect(order).toEqual(['add1', 'add2', 'buy']);
+  });
+});
