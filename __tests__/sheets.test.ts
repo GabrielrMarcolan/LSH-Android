@@ -194,6 +194,39 @@ describe('useSheets', () => {
     expect(s.revoked).toBeNull();
   });
 
+  it('a later successful open clears the error its failed load set, but not another one', async () => {
+    server['sheets/4'] = () => { throw new Error('offline'); };
+    await useSheets.getState().open(4);
+    expect(useSheets.getState().error).toBeTruthy();
+    server['sheets/4'] = () => ok({ sheet: sheet(4), explain: {}, my_request: null });
+    await useSheets.getState().onEvent({ type: 'sheets', data: {} });
+    expect(useSheets.getState().opened!.sheet.id).toBe(4);
+    expect(useSheets.getState().error).toBeNull();
+    server['sheets/4/update'] = () => fail(400, 'invalid', 'Too high.');
+    await expect(useSheets.getState().save(4, {})).rejects.toBeTruthy();
+    await useSheets.getState().onEvent({ type: 'sheets', data: {} });
+    expect(useSheets.getState().error).toBe('Too high.');
+  });
+
+  it('a failed list fetch with nothing loaded sets the error; a later success clears it', async () => {
+    server.sheets = () => { throw new Error('offline'); };
+    await useSheets.getState().refresh();
+    expect(useSheets.getState().error).toBe('Could not load the fichas.');
+    expect(useSheets.getState().version).toBeNull();
+    server.sheets = () => ok(listBody([sheet(3)]));
+    await useSheets.getState().refresh();
+    expect(useSheets.getState().error).toBeNull();
+    expect(useSheets.getState().list).toHaveLength(1);
+  });
+
+  it('a failed list fetch while a list is shown stays silent', async () => {
+    await useSheets.getState().refresh();
+    server.sheets = () => { throw new Error('offline'); };
+    await useSheets.getState().refresh();
+    expect(useSheets.getState().error).toBeNull();
+    expect(useSheets.getState().list).toHaveLength(1);
+  });
+
   it('400 on save keeps the sheet open and sets the error', async () => {
     await useSheets.getState().open(3);
     server['sheets/3/update'] = () => fail(400, 'invalid', 'Too high.');

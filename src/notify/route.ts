@@ -38,6 +38,11 @@ export function gameFor(open: string): string | null {
   return null;
 }
 
+/** The tab routes a notification link resumes (cold start / another game): CHAT and FICHA. */
+export function resumableTab(pathname: string): '/chat' | '/ficha' | null {
+  return pathname === '/chat' || pathname === '/ficha' ? pathname : null;
+}
+
 export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
 
 /**

@@ -61,6 +61,10 @@ function codeOf(e: unknown): string | undefined {
 }
 function isRuleRefusal(e: unknown): e is LshError { return codeOf(e) === 'forbidden' || codeOf(e) === 'invalid'; }
 
+/** The error text a failed first load of the open sheet / of the list set (cleared by the next success). */
+let openLoadError: string | null = null;
+let listLoadError: string | null = null;
+
 const initial = {
   list: [] as Sheet[],
   version: null as number | string | null,
@@ -98,14 +102,17 @@ export const useSheets = create<SheetsState>((set, get) => {
       set((s) => ({
         opened: { sheet: detail.sheet, explain: detail.explain, myRequest: detail.my_request ?? null },
         changedElsewhere: s.changedElsewhere || (editing && changed),
+        error: openLoadError !== null && s.error === openLoadError ? null : s.error,
       }));
+      openLoadError = null;
     } catch (e) {
       // 400 here: the sheet no longer exists, so it is treated like a 403
       if (gen === generation && isRuleRefusal(e)) refused(id, e, true);
       // other failures (network): keep what we have; the next event or resync retries. With nothing
       // to show yet, say so (the screen offers RETRY).
       else if (gen === generation && get().openId === id && get().opened === null) {
-        set({ error: (e as { message?: string } | null)?.message || 'Could not load the ficha.' });
+        openLoadError = (e as { message?: string } | null)?.message || 'Could not load the ficha.';
+        set({ error: openLoadError });
       }
     }
   }
@@ -116,11 +123,21 @@ export const useSheets = create<SheetsState>((set, get) => {
       api.list().then((v) => v, () => null),
       openId !== null ? loadOpen(openId, gen) : Promise.resolve(),
     ]);
-    if (gen !== generation || !lst) return;
-    set({
+    if (gen !== generation) return;
+    if (!lst) {
+      // nothing loaded yet: say so (the FICHA tab offers RETRY); with a list on screen stay silent
+      if (get().version === null) {
+        listLoadError = 'Could not load the fichas.';
+        set({ error: listLoadError });
+      }
+      return;
+    }
+    set((s) => ({
+      error: listLoadError !== null && s.error === listLoadError ? null : s.error,
       list: lst.sheets, version: lst.version, attributeLimit: lst.attribute_limit,
       discordLinked: lst.discord_linked, requestsWaiting: lst.requests_waiting,
-    });
+    }));
+    listLoadError = null;
   }
 
   /** The server's new current VIDA/FV on the list and the open sheet. */
@@ -178,6 +195,7 @@ export const useSheets = create<SheetsState>((set, get) => {
     async open(id) {
       const same = get().opened?.sheet.id === id;
       editing = false;
+      openLoadError = null;
       set({ openId: id, error: null, revoked: null, changedElsewhere: false, opened: same ? get().opened : null,
         lastRoll: same ? get().lastRoll : null });
       await loadOpen(id, generation);
@@ -259,6 +277,8 @@ export const useSheets = create<SheetsState>((set, get) => {
     },
 
     reset() {
+      openLoadError = null;
+      listLoadError = null;
       generation += 1;
       refreshing = null;
       refreshAgain = false;

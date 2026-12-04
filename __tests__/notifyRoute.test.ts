@@ -1,4 +1,4 @@
-import { routeFor, gameFor, navMode, shouldBanner, isUnread, openRoute, opensChat } from '../src/notify/route';
+import { resumableTab, routeFor, gameFor, navMode, shouldBanner, isUnread, openRoute, opensChat } from '../src/notify/route';
 import { rememberRoute, takePendingFor, hasPendingRoute, pendingGame, clearPendingRoute, gameToResume, openAfterSignIn, toGamesList } from '../src/notify/pending';
 import type { SavedGame } from '../src/store/games';
 
@@ -61,6 +61,19 @@ describe('navMode', () => {
   it('does nothing when already there', () => {
     expect(navMode('/notifications', null, '/notifications')).toBe('none');
     expect(navMode('/chat/12', 12, '/chat/12')).toBe('none');
+  });
+  it('selects the FICHA tab like the CHAT tab', () => {
+    expect(navMode('/ficha', null, '/chat')).toBe('navigate');
+    expect(navMode('/ficha', 12, '/chat/12')).toBe('navigate');
+    expect(navMode('/ficha', null, '/ficha')).toBe('none');
+  });
+  it('resumes the CHAT and FICHA tabs only', () => {
+    expect(resumableTab('/chat')).toBe('/chat');
+    expect(resumableTab('/ficha')).toBe('/ficha');
+    expect(resumableTab('/mais')).toBeNull();
+    expect(resumableTab('/chat/12')).toBeNull();
+    expect(resumableTab('/ficha/3')).toBeNull();
+    expect(resumableTab('/')).toBeNull();
   });
   it('selects the CHAT tab and pushes the notifications screen', () => {
     expect(navMode('/chat', 12, '/chat/12')).toBe('navigate');

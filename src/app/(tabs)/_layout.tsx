@@ -5,6 +5,7 @@ import { useSession } from '../../store/session';
 import { totalUnread, useChat } from '../../store/chat';
 import * as chatApi from '../../api/chat';
 import { rememberRoute, toGamesList } from '../../notify/pending';
+import { resumableTab } from '../../notify/route';
 import { colors, font } from '../../theme';
 
 const PRESENCE_EVERY_MS = 5000;
@@ -18,24 +19,26 @@ export default function TabsLayout() {
   const handledLink = useRef<string | null>(null);
 
   // Signed out (SIGN OUT, or the service ended the session): back to the games list. Opened by a
-  // notification's lsh://chat before any session (cold start): remember the CHAT tab and its game.
+  // notification's lsh://chat or lsh://ficha before any session (cold start): remember that tab and its game.
   useEffect(() => {
     if (current) {
       hadSession.current = true;
       return;
     }
-    if (!hadSession.current && pathname === '/chat') rememberRoute('/chat', linkGame || null);
+    const tab = resumableTab(pathname);
+    if (!hadSession.current && tab) rememberRoute(tab, linkGame || null);
     hadSession.current = true;
     router.replace('/');
   }, [current, router]);
 
-  // lsh://chat?game=<other game> while signed in elsewhere: restore that game first.
+  // lsh://chat or lsh://ficha ?game=<other game> while signed in elsewhere: restore that game first.
   const currentGame = current?.game.gameId ?? null;
   useEffect(() => {
-    if (!currentGame || !linkGame || linkGame === currentGame || pathname !== '/chat') return;
+    const tab = resumableTab(pathname);
+    if (!currentGame || !linkGame || linkGame === currentGame || !tab) return;
     if (handledLink.current === linkGame) return;
     handledLink.current = linkGame;
-    rememberRoute('/chat', linkGame);
+    rememberRoute(tab, linkGame);
     toGamesList(router);
   }, [currentGame, linkGame, pathname, router]);
 

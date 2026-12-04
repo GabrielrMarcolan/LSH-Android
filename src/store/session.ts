@@ -119,7 +119,7 @@ function refusalMessage(reason: string): string {
 /** Link errors that stop the socket for good (retrying can't fix them). */
 const finalErrors: Record<string, string> = {
   PIN_MISMATCH: messages.pinMismatch,
-  HTTP_426: messages.appTooOld,
+  HTTP_426: messages.versionMismatch,
   HTTP_404: messages.unknownGame,
 };
 

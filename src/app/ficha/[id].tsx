@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useSession } from '../../store/session';
 import { useSheets } from '../../store/sheets';
 import {
-  ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS, barFraction, deleteQuestion, explainLines, ownerLine, rollKey, rollLine, visibleDice,
+  ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS, barFraction, deleteQuestion, explainLines, ownerLine, refusalAlert, rollKey, rollLine, visibleDice,
 } from '../../ficha/format';
 import { pickPin } from '../../ficha/pin';
 import { Button, Row } from '../../ui/kit';
@@ -38,6 +38,7 @@ function Bar({ label, current, max, color, onDelta, disabled }: {
 
 function SheetScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sid = Number(id);
@@ -62,9 +63,10 @@ function SheetScreen() {
   useEffect(() => {
     if (revoked !== sid || useSheets.getState().revoked !== sid || leaving.current) return;
     leaving.current = true;
-    if (error) Alert.alert('FICHA', error);
+    const text = refusalAlert(navigation.isFocused(), error);
+    if (text) Alert.alert('FICHA', text);
     router.back();
-  }, [revoked, sid, error, router]);
+  }, [revoked, sid, error, router, navigation]);
 
   const sheet = opened && opened.sheet.id === sid ? opened.sheet : null;
   const data = sheet?.data;

@@ -13,6 +13,8 @@ export default function FichaTab() {
   const list = useSheets((s) => s.list);
   const linked = useSheets((s) => s.discordLinked);
   const waiting = useSheets((s) => s.requestsWaiting);
+  const error = useSheets((s) => s.error);
+  const loaded = useSheets((s) => s.version !== null);
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -37,7 +39,12 @@ export default function FichaTab() {
         data={list}
         keyExtractor={(s) => String(s.id)}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}
-        ListEmptyComponent={<Text style={st.empty}>No fichas yet.</Text>}
+        ListEmptyComponent={!loaded && error ? (
+          <View style={st.fail}>
+            <Text style={st.empty}>{error}</Text>
+            <Button label="RETRY" onPress={() => { useSheets.getState().clearError(); void refresh(); }} />
+          </View>
+        ) : <Text style={st.empty}>No fichas yet.</Text>}
         renderItem={({ item }) => {
           const line = sheetLine(item, admin);
           return (
@@ -60,5 +67,6 @@ const st = StyleSheet.create({
   name: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 15 },
   stats: { color: colors.muted, fontFamily: font.mono, fontSize: 13, marginTop: 2 },
   down: { color: colors.error },
+  fail: { padding: spacing.lg, gap: spacing.md },
   empty: { color: colors.muted, textAlign: 'center', padding: spacing.xl },
 });

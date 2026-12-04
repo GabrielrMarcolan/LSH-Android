@@ -141,7 +141,7 @@ describe('session', () => {
 
   it.each([
     ['PIN_MISMATCH', messages.pinMismatch],
-    ['HTTP_426', messages.appTooOld],
+    ['HTTP_426', messages.versionMismatch],
     ['HTTP_404', messages.unknownGame],
   ])('a final link error (%s) shows a banner', async (code, message) => {
     await useSession.getState().signIn(mk('g1'), 'tok', user);

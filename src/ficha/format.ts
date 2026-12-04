@@ -67,6 +67,11 @@ export function explainLines(explained: Explain | null | undefined): ExplainLine
 }
 
 /** The line under the list when the user's Discord is not linked (the PC's two texts). */
+/** The refusal text a screen shows in an Alert: only the screen on top says it (the one under it just goes back). */
+export function refusalAlert(focused: boolean, error: string | null): string | null {
+  return focused && error ? error : null;
+}
+
 export function linkHint(admin: boolean): string {
   return admin
     ? "GM: you see every ficha. Link your own Discord ID in PREFERENCES, and players' Discord owners with LINK DISCORD OWNERS."

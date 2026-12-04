@@ -93,7 +93,7 @@ Run on the phone (0.3.0, Tailscale on) against a **dev Motus** game hosted on th
 |---|------|--------|
 | 1 | Open my ficha from the phone: the sheet shows the same data as the PC. | |
 | 2 | Tap +/- on VIDA and FV: the PC shows the new values. | |
-| 3 | ROLL an attribute: the result shows on the phone and in Discord. | |
+| 3 | ROLL an attribute: the result shows on the phone and in Discord. The roll reaches Discord only while the GM's LSH is open and signed in as GM, as with PC player rolls (events older than 15 minutes are dropped). | |
 | 4 | Edit the sheet as a player: it becomes a request, not a direct change. | |
 | 5 | The GM accepts the request on the PC: the phone updates and a notification arrives. | |
 | 6 | Send a NEW FICHA request: the GM sees it on the PC. | |

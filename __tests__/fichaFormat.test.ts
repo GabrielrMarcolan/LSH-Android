@@ -1,4 +1,5 @@
 import {
+  refusalAlert,
   barFraction, deleteQuestion, explainLines, linkHint, ownerLine, pinBox, pinTooBig, rollLine, rollKey, sheetLine, visibleDice, PIN_MAX_B64,
 } from '../src/ficha/format';
 
@@ -6,6 +7,14 @@ const sheet = (extra: any = {}, data: any = {}) => ({
   id: 1, name: 'Kira', owner_discord_id: '123', owner_name: 'Ana', version: 1, updated_at: 'x', updated_by: 'APP:ana',
   data: { vida: 20, vida_atual: 15, forca_vontade: 10, forca_vontade_atual: 4, atributos: {}, poderes: {}, dados: {}, ...data },
   rules: {}, ...extra,
+});
+
+describe('refusalAlert', () => {
+  it('only the screen on top says the refusal', () => {
+    expect(refusalAlert(true, 'Not yours.')).toBe('Not yours.');
+    expect(refusalAlert(false, 'Not yours.')).toBeNull();
+    expect(refusalAlert(true, null)).toBeNull();
+  });
 });
 
 describe('sheetLine', () => {

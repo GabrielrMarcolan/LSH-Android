@@ -8,6 +8,7 @@ export const messages = {
   systemUnsupported: "This game's system isn't on the phone yet: only Motus Ultimatum games work on the phone for now.",
   refused: "This game can't be opened from this LSH build.",
   appTooOld: 'Update LSH on this phone (MAIS > CHECK FOR UPDATES).',
+  versionMismatch: "The phone app and LSH on the GM's PC are different versions: update the older one (MAIS > CHECK FOR UPDATES on the phone, or LSH on the PC).",
   serviceTooOld: 'The GM must update LSH on their PC.',
   damaged: 'This phone invite is damaged or incomplete. Ask the GM to send it again.',
   pcCode: "That's an invite code for the PC app. Ask the GM for a PHONE invite (CHOOSE DATABASE > PHONES...).",

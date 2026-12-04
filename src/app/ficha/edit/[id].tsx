@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../../../notify/useRequireSession';
 import { useSession } from '../../../store/session';
 import { useSheets } from '../../../store/sheets';
-import { ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS } from '../../../ficha/format';
+import { ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS, refusalAlert } from '../../../ficha/format';
 import {
   EQUIPMENT_SLOTS, MODES, RESISTANCE_LABELS, RESISTANCE_TYPES, SLOT_LABELS, advancedText, attributeRange, collectChanges,
   formFromSheet, hasDuplicateDice, isDirty, newDie, shouldReload, savedToast, type DieForm, type EditForm,
@@ -23,6 +23,7 @@ export default function EditRoute() {
 
 function EditScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sid = Number(id);
@@ -59,9 +60,10 @@ function EditScreen() {
   useEffect(() => {
     if (revoked !== sid || useSheets.getState().revoked !== sid || leaving.current) return;
     leaving.current = true;
-    if (storeError) Alert.alert('FICHA', storeError);
+    const text = refusalAlert(navigation.isFocused(), storeError);
+    if (text) Alert.alert('FICHA', text);
     router.back();
-  }, [revoked, sid, storeError, router]);
+  }, [revoked, sid, storeError, router, navigation]);
 
   function leave() {
     leaving.current = true;
