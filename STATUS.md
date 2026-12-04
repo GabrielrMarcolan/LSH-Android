@@ -45,12 +45,14 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-04 | phone | a deleted or gone sheet stayed open and kept refreshing into errors | a 403/400 on the open sheet's fetch closes it and goes back |
 | 12-04 | phone | an old error stayed on the sheet screen after later actions worked | error cleared on success; RETRY on a failed open |
 | 12-04 | phone | the edit form kept old values when the sheet changed elsewhere and silently reverted it | form reloads when there are no unsaved edits |
+| 12-04 | phone | tapping a FICHA notification with the app closed (or in another game) didn't open that game's FICHA tab | ficha links resume like chat links |
+| 12-04 | phone | an "update LSH on this phone" message showed when the PC was the older side | neutral "different versions" message |
 
 ## Before testing stages 2 and 3
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service was restarted on the stage 2 code on 2026-12-04 05:14 (it now refuses the D&D "test" game, as it should).
+3. The dev phone service was restarted on the stage 3 code on 2026-12-04 06:24 (API level 3; it refuses the D&D "test" game, as it should). A 0.3.0 phone against an older service says the versions differ.
 4. Install `teste/LSH-Android-0.3.0.apk` over 0.1.1 (it includes stage 2) and follow the Stage 2 and Stage 3 checklists in README-DEV.
 
 ## Known, not fixed yet
@@ -68,3 +70,8 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - a very large send (4 × 8 MB) that times out on the phone may have been saved on the PC: retrying sends it twice;
   - on PostgreSQL, two messages committed in the same instant can skip one live notification (the chat itself still shows it);
   - notifications are not marked read when the chat is read (same as the PC).
+- Ficha, found by reviews and left for later (none blocks the stage 3 test):
+  - if a ficha is deleted or refused while its EDIT screen is open, the phone goes back to the list but may not say why;
+  - "Could not load the fichas." can briefly show on an open sheet when the list fails at the same moment;
+  - item equipping (INVENTÁRIO), LINK DISCORD OWNERS and attack details are PC-only for now (later stages);
+  - Discord gets a phone roll only while the GM's LSH is open (same as PC player rolls).
