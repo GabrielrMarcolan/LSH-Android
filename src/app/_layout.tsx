@@ -27,7 +27,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="chat/new" />
+      </Stack>
       <Banner />
     </SafeAreaProvider>
   );
