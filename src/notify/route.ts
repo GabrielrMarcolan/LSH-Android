@@ -15,6 +15,7 @@ export function routeFor(open: string): string | null {
   const p = parts(open);
   if (!p) return null;
   if (p.path === 'chat') return '/chat';
+  if (p.path === 'ficha') return '/ficha';
   if (p.path === 'notifications') return '/notifications';
   const m = /^chat\/(\d+)$/.exec(p.path);
   return m ? `/chat/${m[1]}` : null;
@@ -47,7 +48,7 @@ export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
  */
 export function navMode(route: string, openId: number | null, currentPath: string): NavMode {
   if (route === currentPath) return 'none';
-  if (route === '/chat') return 'navigate';
+  if (route === '/chat' || route === '/ficha') return 'navigate';
   const chat = /^\/chat\/\d+$/;
   if (openId !== null && chat.test(route) && chat.test(currentPath)) return 'replace';
   return 'push';

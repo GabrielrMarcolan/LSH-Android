@@ -7,6 +7,8 @@ describe('routeFor', () => {
     expect(routeFor('lsh://chat/12')).toBe('/chat/12');
     expect(routeFor('lsh://chat')).toBe('/chat');
     expect(routeFor('lsh://notifications')).toBe('/notifications');
+    expect(routeFor('lsh://ficha')).toBe('/ficha');
+    expect(routeFor('lsh://ficha?game=abc')).toBe('/ficha');
   });
   it('ignores the query (the game) for the route', () => {
     expect(routeFor('lsh://chat/12?game=abc')).toBe('/chat/12');
@@ -16,6 +18,7 @@ describe('routeFor', () => {
   });
   it('returns null for anything else', () => {
     expect(routeFor('')).toBeNull();
+    expect(routeFor('lsh://ficha/3')).toBeNull();
     expect(routeFor('lsh://chat/abc')).toBeNull();
     expect(routeFor('lsh://chat/12/x')).toBeNull();
     expect(routeFor('lsh://mapa')).toBeNull();

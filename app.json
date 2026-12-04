@@ -2,7 +2,7 @@
   "expo": {
     "name": "LSH",
     "slug": "lsh",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -16,7 +16,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.lsh.databank",
       "allowBackup": false,
-      "versionCode": 3,
+      "versionCode": 4,
       "permissions": [
         "POST_NOTIFICATIONS",
         "CAMERA"
