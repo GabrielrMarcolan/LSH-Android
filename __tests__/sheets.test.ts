@@ -236,9 +236,37 @@ describe('useSheets', () => {
     server['sheets/3/delete'] = () => ok({ result: { pending: true } });
     await useSheets.getState().remove(3);
     expect(useSheets.getState().openId).toBe(3);
-    server['sheets/3/delete'] = () => ok({ result: { deleted: true } });
-    await useSheets.getState().remove(3);
-    expect(useSheets.getState().openId).toBeNull();
+    // the GM's delete answers {"result": null}; the sheet is then gone for the refresh that follows
+    server['sheets/3/delete'] = () => ok({ result: null });
+    server['sheets/3'] = () => fail(400, 'invalid', 'That ficha does not exist.');
+    expect(await useSheets.getState().remove(3)).toBeNull();
+    const s = useSheets.getState();
+    expect([s.openId, s.error, s.revoked]).toEqual([null, null, null]);
+  });
+
+  it('400 on the open sheet fetch means it is gone: revoked like a 403', async () => {
+    server['sheets/3'] = () => fail(400, 'invalid', 'That ficha does not exist.');
+    await useSheets.getState().open(3);
+    let s = useSheets.getState();
+    expect([s.revoked, s.error, s.openId, s.opened]).toEqual([3, 'That ficha does not exist.', null, null]);
+    server['sheets/3'] = () => ok({ sheet: sheet(3), explain: {}, my_request: null });
+    await useSheets.getState().open(3);
+    server['sheets/3'] = () => fail(400, 'invalid', 'Gone.');
+    await useSheets.getState().onEvent({ type: 'sheets', data: {} });
+    s = useSheets.getState();
+    expect([s.revoked, s.openId, s.opened]).toEqual([3, null, null]);
+  });
+
+  it('a successful save ends editing, so its own version bump is not "changed elsewhere"', async () => {
+    await useSheets.getState().open(3);
+    useSheets.getState().setEditing(true);
+    server['sheets/3/update'] = () => {
+      server['sheets/3'] = () => ok({ sheet: sheet(3, 2), explain: {}, my_request: null });
+      return ok({ result: { pending: false } });
+    };
+    await useSheets.getState().save(3, { attributes: { vigor: 3 } });
+    expect(useSheets.getState().opened!.sheet.version).toBe(2);
+    expect(useSheets.getState().changedElsewhere).toBe(false);
   });
 
   it('close(id) ignores another sheet; reset drops late answers', async () => {

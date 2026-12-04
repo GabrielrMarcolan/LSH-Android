@@ -74,7 +74,7 @@ export async function principal(id: number): Promise<void> {
   await call('POST', `sheets/${id}/principal`);
 }
 
-export async function remove(id: number): Promise<SheetResult> {
+export async function remove(id: number): Promise<SheetResult | null> {
   return (await call('POST', `sheets/${id}/delete`)).result;
 }
 

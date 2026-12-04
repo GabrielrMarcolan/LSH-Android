@@ -35,7 +35,7 @@ type SheetsState = {
   roll(id: number, key: string): Promise<Roll>;
   save(id: number, changes: UpdateChanges): Promise<SheetResult>;
   create(values: NewSheet): Promise<SheetResult>;
-  remove(id: number): Promise<SheetResult>;
+  remove(id: number): Promise<SheetResult | null>;
   principal(id: number): Promise<void>;
   setToken(id: number, b64: string): Promise<void>;
   cancelRequest(rid: number): Promise<void>;
@@ -77,8 +77,8 @@ function withStats(sheet: Sheet, vida: number, fv: number): Sheet {
 
 export const useSheets = create<SheetsState>((set, get) => {
   /** 403: the sheet is no longer ours to read: say why and let the screen go back. 400: only say why. */
-  function refused(id: number, e: LshError): void {
-    set(e.code === 'forbidden' && get().openId === id
+  function refused(id: number, e: LshError, gone = false): void {
+    set((e.code === 'forbidden' || gone) && get().openId === id
       ? { error: e.message, openId: null, opened: null, revoked: id, changedElsewhere: false }
       : { error: e.message });
   }
@@ -95,7 +95,8 @@ export const useSheets = create<SheetsState>((set, get) => {
         changedElsewhere: s.changedElsewhere || (editing && changed),
       }));
     } catch (e) {
-      if (gen === generation && isRuleRefusal(e)) refused(id, e);
+      // 400 here: the sheet no longer exists, so it is treated like a 403
+      if (gen === generation && isRuleRefusal(e)) refused(id, e, true);
       // other failures (network): keep what we have; the next event or resync retries
     }
   }
@@ -122,7 +123,7 @@ export const useSheets = create<SheetsState>((set, get) => {
   }
 
   /** A write that the server may refuse: remember 403/400 text, rethrow; afterwards refresh. */
-  async function write<T>(id: number | null, run: () => Promise<T>): Promise<T> {
+  async function write<T>(id: number | null, run: () => Promise<T>, applied?: (result: T) => void): Promise<T> {
     const gen = generation;
     let out: T;
     try {
@@ -133,7 +134,9 @@ export const useSheets = create<SheetsState>((set, get) => {
       }
       throw e;
     }
-    if (gen === generation) await get().refresh();
+    if (gen !== generation) return out;
+    applied?.(out); // before the refresh, which must not re-read a sheet that is gone
+    await get().refresh();
     return out;
   }
 
@@ -213,14 +216,12 @@ export const useSheets = create<SheetsState>((set, get) => {
       return r;
     },
 
-    save: (id, changes) => write(id, () => api.update(id, changes)),
+    save: (id, changes) => write(id, () => api.update(id, changes), () => get().setEditing(false)),
     create: (values) => write(null, () => api.create(values)),
 
-    async remove(id) {
-      const result = await write(id, () => api.remove(id));
+    remove: (id) => write<SheetResult | null>(id, () => api.remove(id), (result) => {
       if (!result?.pending) get().close(id);
-      return result;
-    },
+    }),
 
     principal: (id) => write(id, () => api.principal(id)),
     setToken: (id, b64) => write(id, () => api.setToken(id, b64)),
