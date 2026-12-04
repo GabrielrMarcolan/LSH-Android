@@ -9,7 +9,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | # | Stage | State | Phone app | PC (ProjectConsole) |
 |---|---|---|---|---|
 | 1 | Foundation: join by QR, login, background connection, test notification | done, tested by the GM 2026-12-04 (join + test notification OK) | 0.1.1 | 11.0.20-dev |
-| 2 | Chat & notifications | in progress | 0.2.0 | 11.0.20-dev |
+| 2 | Chat & notifications | built, waiting for the GM's phone test | 0.2.0 | 11.0.20-dev |
 | 3 | Ficha (sheet, rolls, perks) | planned | | |
 | 4 | Arsenal & resources, research | planned | | |
 | 5 | Operations map & squads | planned | | |
@@ -35,6 +35,19 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-04 | PC | firewall failure text always blamed the administrator prompt | `f8abc35` |
 | 12-04 | PC | a full traceback in service.log every 30 s while the Tailscale adapter is missing | `f8abc35` (one warning line) |
 | 12-04 | PC | START WITH WINDOWS had no explanation | `f8abc35` (tooltip) |
+| 12-04 | PC | chat upload limit (40 MiB) was below 4 files of 8 MB in base64 | limit computed from the logic limits |
+| 12-04 | phone | an old chat page load finishing after a reset could clobber the new load guard | guard fix + test |
+| 12-04 | phone | chat keyboard hid the input on Android (edge-to-edge); double back after LEAVE/DELETE | keyboard padding; back guard |
+| 12-04 | phone | message times and conversation order wrong for PCs with a non-UTC offset (Brazil, Florida) | times and sort use the parsed instant |
+| 12-04 | phone | picking a big file read it all before the size check (memory); pending attachments unbounded | size check first; bounded list; big photos re-encoded |
+| 12-04 | phone | tapping a notification stacked chats (BACK popped both) and ignored which game it came from | notifications carry the game id; one chat open at a time; chat reopens on focus |
+
+## Before testing stage 2
+
+1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
+2. PHONES... > allow > APPLY, then scan the QR with the phone.
+3. The phone service must be restarted to run the new stage 2 code (the controller does that).
+4. Install `teste/LSH-Android-0.2.0.apk` over 0.1.1 and follow the Stage 2 checklist in README-DEV.
 
 ## Known, not fixed yet
 

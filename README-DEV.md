@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.1.1.apk` (or the committed test copy, `teste/LSH-Android-0.1.1.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.2.0.apk` (or the committed test copy, `teste/LSH-Android-0.2.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -45,7 +45,7 @@ cd android
 gradlew.bat assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx1536m -Pkotlin.compiler.execution.strategy=in-process -Porg.gradle.parallel=false -PreactNativeArchitectures=arm64-v8a
 ```
 
-Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.1.1.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
+Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.2.0.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
 
 ## Stage 1 checklist
 
@@ -65,3 +65,22 @@ Run on the phone with Tailscale on, against a **dev** hosted game, never the liv
 | 10 | Phone: MAIS > SIGN OUT, then sign in again > no old notification banner reappears. | |
 
 Test the PC side with the packaged dev build (installer) too, not only from source, including that uninstalling LSH stops the phone service.
+
+## Stage 2 checklist
+
+Run on the phone (0.2.0, Tailscale on) against a **dev Motus** game hosted on the PC (phones refuse D&D games), never the live one. Install over 0.1.1 (same signature, keeps the saved games). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | DM from the PC > the phone shows a banner in the app. | |
+| 2 | Same with the app closed > Android notification arrives > tapping it opens that DM. | |
+| 3 | Phone sends a message > it appears on the PC within 2 s. | |
+| 4 | Phone creates a group > the PC sees it. | |
+| 5 | Phone sends a photo > the PC shows a thumbnail and the photo opens. | |
+| 6 | PC sends a file > it opens on the phone. | |
+| 7 | Reactions both ways (phone to PC, PC to phone). | |
+| 8 | Typing indicator shows both ways. | |
+| 9 | Phone leaves a group > it disappears from the phone's list. | |
+| 10 | PC user shows the online dot on the phone; the phone user shows online on the PC. | |
+| 11 | Notifications list opens > MARK ALL READ clears it. | |
+| 12 | Phone Tailscale off, then on > the chat catches up with no duplicate messages. | |

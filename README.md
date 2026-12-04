@@ -2,12 +2,13 @@
 
 **O LSH DATA BANK no celular.** Jogue a campanha do Motus Ultimatum e converse com o grupo só pelo celular, sem computador na mesa. O jogo continua hospedado no PC do GM, e o app se conecta a ele.
 
-> **Em desenvolvimento.** A etapa 1 (base do app) está em teste. As outras telas chegam por etapas.
+> **Em desenvolvimento.** As etapas 1 (base do app) e 2 (chat) estão em teste. As outras telas chegam por etapas.
 
 ## O que ele faz
 
 - **Entrar no jogo pelo QR**: o GM mostra um QR code no PC e o celular entra no jogo. O QR não contém nenhuma senha.
 - **Login**: com o mesmo usuário e senha do LSH no PC.
+- **Chat**: conversas, grupos, fotos e arquivos, reações e notificações que abrem a conversa certa.
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -15,8 +16,8 @@
 
 | Etapa | Conteúdo | Estado |
 |---|---|---|
-| 1 | Base: entrar no jogo, login, notificações | em teste |
-| 2 | Chat e notificações de mensagens | planejada |
+| 1 | Base: entrar no jogo, login, notificações | pronta |
+| 2 | Chat e notificações de mensagens | em teste |
 | 3 | Ficha | planejada |
 | 4 | Arsenal e pesquisa | planejada |
 | 5 | Mapa e esquadrões | planejada |
@@ -27,7 +28,7 @@
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.1.1.apk](teste/LSH-Android-0.1.1.apk) (toque em *Download raw*). Ainda não foi testada num celular. Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.2.0.apk](teste/LSH-Android-0.2.0.apk) (toque em *Download raw*). Ainda não foi testada num celular. Use só com um jogo de teste.
 
 **Jogador**
 
@@ -49,5 +50,5 @@
 
 ## Documentação
 
-- [README-DEV](README-DEV.md): build, testes e lista de verificação da etapa 1.
+- [README-DEV](README-DEV.md): build, testes e listas de verificação das etapas 1 e 2.
 - [LSH DATA BANK (PC)](https://github.com/GabrielrMarcolan/ProjectConsole): o app do Windows que hospeda o jogo.
