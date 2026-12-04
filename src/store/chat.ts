@@ -4,9 +4,13 @@ import { create } from 'zustand';
 import * as api from '../api/chat';
 import type { ChatMeta, Conversation, Message, OutgoingAttachment } from '../api/chat';
 import type { LshError } from '../api/client';
+import { clearAvatars } from '../chat/avatars';
 import { useSession } from './session';
 
 const REFRESH_DEBOUNCE_MS = 300;
+/** The server's page size for `messages(cid, after)`; a full page means there may be more. */
+const PAGE_SIZE = 100;
+const MAX_PAGES = 20;
 
 type Frame = { id?: number; type: string; data?: any };
 
@@ -50,6 +54,8 @@ let generation = 0;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const running = new Map<number, Promise<void>>();
 const again = new Set<number>();
+let refreshing: Promise<void> | null = null;
+let refreshAgain = false;
 
 function codeOf(e: unknown): string | undefined {
   return (e as { code?: string } | null)?.code;
@@ -74,17 +80,31 @@ export const useChat = create<ChatState>((set, get) => {
     set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null, revoked: cid } : { error: e.message });
   }
 
+  function applyMessages(cid: number, incoming: Message[], replace: boolean): void {
+    set((s) => ({
+      messages: { ...s.messages, [cid]: replace ? merge(undefined, incoming) : merge(s.messages[cid], incoming) },
+      // the server marked the chat read
+      conversations: s.conversations.map((c) => (c.id === cid && s.openId === cid ? { ...c, unread_count: 0 } : c)),
+    }));
+  }
+
+  /** Fetches what is newer than the last known message, page by page (the server returns at most
+   *  100, oldest first, and marks the chat read up to its newest message). */
   async function fetchNewer(cid: number, gen: number): Promise<void> {
     const have = get().messages[cid];
-    const after = have && have.length ? have[have.length - 1].id : undefined;
+    let after = have && have.length ? have[have.length - 1].id : undefined;
     try {
-      const incoming = await api.messages(cid, after);
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const incoming = await api.messages(cid, after);
+        if (gen !== generation) return;
+        applyMessages(cid, incoming, false);
+        if (after === undefined || incoming.length < PAGE_SIZE) return;
+        after = incoming.reduce((m, x) => Math.max(m, x.id), after);
+      }
+      // Too far behind: drop the old list and show the latest page instead.
+      const latest = await api.messages(cid);
       if (gen !== generation) return;
-      set((s) => ({
-        messages: { ...s.messages, [cid]: merge(s.messages[cid], incoming) },
-        // the server marked the chat read
-        conversations: s.conversations.map((c) => (c.id === cid && s.openId === cid ? { ...c, unread_count: 0 } : c)),
-      }));
+      applyMessages(cid, latest, true);
     } catch (e) {
       if (gen !== generation) return;
       if (isRuleRefusal(e)) refused(cid, e);
@@ -103,24 +123,46 @@ export const useChat = create<ChatState>((set, get) => {
     }
   }
 
+  async function refreshOnce(gen: number): Promise<void> {
+    const [convs, meta, online, notes] = await Promise.allSettled([
+      api.conversations(),
+      get().meta ? Promise.resolve(get().meta as ChatMeta) : api.meta(),
+      api.presence(),
+      api.notifications(true),
+    ]);
+    if (gen !== generation) return;
+    const patch: Partial<ChatState> = {};
+    if (convs.status === 'fulfilled') patch.conversations = convs.value;
+    if (meta.status === 'fulfilled') patch.meta = meta.value;
+    if (online.status === 'fulfilled') patch.online = online.value;
+    if (notes.status === 'fulfilled') patch.unreadNotifications = notes.value.unread;
+    set(patch);
+  }
+
   return {
     ...initial,
 
-    async refresh() {
+    /** One refresh at a time; calls made meanwhile cause exactly one more pass, so an older
+     *  answer can never overwrite a newer one. */
+    refresh() {
+      if (refreshing) {
+        refreshAgain = true;
+        return refreshing;
+      }
       const gen = generation;
-      const [convs, meta, online, notes] = await Promise.allSettled([
-        api.conversations(),
-        get().meta ? Promise.resolve(get().meta as ChatMeta) : api.meta(),
-        api.presence(),
-        api.notifications(true),
-      ]);
-      if (gen !== generation) return;
-      const patch: Partial<ChatState> = {};
-      if (convs.status === 'fulfilled') patch.conversations = convs.value;
-      if (meta.status === 'fulfilled') patch.meta = meta.value;
-      if (online.status === 'fulfilled') patch.online = online.value;
-      if (notes.status === 'fulfilled') patch.unreadNotifications = notes.value.unread;
-      set(patch);
+      let p!: Promise<void>;
+      p = (async () => {
+        try {
+          do {
+            refreshAgain = false;
+            await refreshOnce(gen);
+          } while (refreshAgain && gen === generation);
+        } finally {
+          if (refreshing === p) { refreshing = null; refreshAgain = false; }
+        }
+      })();
+      refreshing = p;
+      return p;
     },
 
     async open(cid) {
@@ -209,9 +251,13 @@ export const useChat = create<ChatState>((set, get) => {
           refreshTimer = setTimeout(() => { refreshTimer = null; void get().refresh(); }, REFRESH_DEBOUNCE_MS);
           if (openId !== null && cid === openId) await get().loadNewer(cid);
           return;
-        case 'chats':
+        case 'chats': {
           await get().refresh();
+          // Removed from the open chat: the list no longer has it, so ask the server (403 -> revoked).
+          const now = get().openId;
+          if (now !== null && !get().conversations.some((c) => c.id === now)) await get().loadNewer(now);
           return;
+        }
         case 'typing': {
           const own = (useSession.getState().current?.user.display_name ?? '').toLowerCase();
           const names = (Array.isArray(data.names) ? data.names : []).filter((n: string) => String(n).toLowerCase() !== own);
@@ -232,6 +278,9 @@ export const useChat = create<ChatState>((set, get) => {
       if (refreshTimer) { clearTimeout(refreshTimer); refreshTimer = null; }
       running.clear();
       again.clear();
+      refreshing = null;
+      refreshAgain = false;
+      clearAvatars();
       set({ ...initial, messages: {}, typing: {}, conversations: [], online: [] });
     },
   };

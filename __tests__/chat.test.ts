@@ -85,7 +85,7 @@ describe('chat api', () => {
     const sendCall = request.mock.calls[2];
     expect(sendCall[2]).toBe('POST');
     expect(JSON.parse(sendCall[4])).toEqual({ text: 'oi', attachments: [] });
-    expect(sendCall[5]).toBe(120000);
+    expect(sendCall[5]).toBe(300000);
     await chat.attachment(9);
     expect(request.mock.calls[3][5]).toBe(60000);
     await chat.notifications(true);
@@ -389,6 +389,89 @@ describe('chat store', () => {
   it('totalUnread sums unread_count', () => {
     useChat.setState({ conversations: [conv(1, 2), conv(2, 0), conv(3, 5)] });
     expect(totalUnread(useChat.getState())).toBe(7);
+  });
+});
+
+describe('chat fix wave', () => {
+  const paged = () => {
+    server['chat/c/7/messages'] = (path) => {
+      const m = /after=(\d+)/.exec(path);
+      const after = m ? Number(m[1]) : 0;
+      const rows = serverMsgs.filter((x) => x.id > after);
+      return ok({ messages: m ? rows.slice(0, 100) : rows.slice(-100) });
+    };
+  };
+
+  it('pages through more than 100 new messages, in order, without duplicates', async () => {
+    paged();
+    serverMsgs = [msg(1), msg(2)];
+    await useChat.getState().open(7);
+    for (let i = 3; i <= 105; i++) serverMsgs.push(msg(i)); // 103 new
+    await useChat.getState().loadNewer(7);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual(Array.from({ length: 105 }, (_, i) => i + 1));
+  });
+
+  it('falls back to the latest page when the page cap is hit', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    let calls = 0;
+    server['chat/c/7/messages'] = (path) => {
+      calls++;
+      const m = /after=(\d+)/.exec(path);
+      if (!m) return ok({ messages: [msg(5001), msg(5002)] });
+      const after = Number(m[1]);
+      return ok({ messages: Array.from({ length: 100 }, (_, i) => msg(after + i + 1)) });
+    };
+    await useChat.getState().loadNewer(7);
+    expect(calls).toBe(21);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([5001, 5002]);
+  });
+
+  it('a chats event that removes the open chat runs the 403 path at once', async () => {
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    server['chat/conversations'] = () => ok({ conversations: [conv(8, 1)] });
+    server['chat/c/7/messages'] = () => fail(403, 'forbidden', 'You are not in this chat');
+    await useChat.getState().onEvent({ type: 'chats' });
+    expect(useChat.getState().openId).toBeNull();
+    expect(useChat.getState().revoked).toBe(7);
+    expect(useChat.getState().error).toBe('You are not in this chat');
+  });
+
+  it('an older refresh answer cannot overwrite a newer one', async () => {
+    const resolvers: ((v: any) => void)[] = [];
+    server['chat/conversations'] = () => new Promise((r) => resolvers.push(r)) as any;
+    request.mockImplementation(async (url: string, _fp: string, _m: string, _h: any, body: string | null) => route(url, body));
+    const first = useChat.getState().refresh();
+    await flush();
+    const second = useChat.getState().refresh();
+    await flush();
+    expect(resolvers).toHaveLength(1); // one in flight
+    resolvers[0](ok({ conversations: [conv(7, 5)] }));
+    await flush();
+    await flush();
+    expect(resolvers).toHaveLength(2); // exactly one more pass
+    resolvers[1](ok({ conversations: [conv(7, 0), conv(8, 0)] }));
+    await Promise.all([first, second]);
+    expect(useChat.getState().conversations.map((c) => c.id)).toEqual([7, 8]);
+  });
+
+  it('reset clears the avatar cache and the asked set', async () => {
+    jest.resetModules();
+    // hooks without a renderer: effects run at once
+    jest.doMock('react', () => ({ useState: () => [0, () => {}], useEffect: (fn: () => void) => { fn(); } }));
+    const av = require('../src/chat/avatars');
+    const apiMod = require('../src/api/chat');
+    const spy = jest.spyOn(apiMod, 'avatars').mockResolvedValue({ 2: { version: 1, image_b64: 'x' } });
+    av.useAvatars([2]);
+    await flush();
+    expect(av.avatarOf(2)).toBeDefined();
+    require('../src/store/chat').useChat.getState().reset();
+    expect(av.avatarOf(2)).toBeUndefined();
+    av.useAvatars([2]);
+    await flush();
+    expect(spy).toHaveBeenCalledTimes(2); // asked was cleared, so it asks again
+    jest.dontMock('react');
   });
 });
 

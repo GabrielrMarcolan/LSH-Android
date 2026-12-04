@@ -25,7 +25,7 @@ export type Notification = {
 export type OutgoingAttachment = { file_name: string; mime_type: string; data_b64: string; thumb_b64?: string };
 export type Avatar = { version: number; image_b64: string };
 
-const SEND_TIMEOUT_MS = 120000;
+const SEND_TIMEOUT_MS = 300000;
 const ATTACHMENT_TIMEOUT_MS = 60000;
 
 function call(method: 'GET' | 'POST', path: string, body?: unknown, timeoutMs?: number): Promise<any> {
