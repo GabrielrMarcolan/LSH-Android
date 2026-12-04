@@ -31,6 +31,9 @@ export default function RootLayout() {
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="chat/new" />
         <Stack.Screen name="ficha/[id]" />
+        <Stack.Screen name="ficha/edit/[id]" />
+        <Stack.Screen name="ficha/new" />
+        <Stack.Screen name="ficha/requests" />
         <Stack.Screen name="notifications" />
       </Stack>
       <Banner />

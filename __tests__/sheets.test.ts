@@ -304,3 +304,16 @@ describe('useSheets', () => {
     expect(useSheets.getState().openId).toBeNull();
   });
 });
+
+describe('requestsVersion', () => {
+  it('goes up on sheets, sheet_request and resync events (the requests screen re-reads), not on others', async () => {
+    const v0 = useSheets.getState().requestsVersion;
+    await useSheets.getState().onEvent({ type: 'sheet_request', data: {} });
+    expect(useSheets.getState().requestsVersion).toBe(v0 + 1);
+    await useSheets.getState().onEvent({ type: 'sheets', data: {} });
+    await useSheets.getState().onEvent({ type: 'resync' });
+    expect(useSheets.getState().requestsVersion).toBe(v0 + 3);
+    await useSheets.getState().onEvent({ type: 'chat', data: {} });
+    expect(useSheets.getState().requestsVersion).toBe(v0 + 3);
+  });
+});

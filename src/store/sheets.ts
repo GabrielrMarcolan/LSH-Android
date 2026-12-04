@@ -15,6 +15,8 @@ type SheetsState = {
   attributeLimit: number;
   discordLinked: boolean;
   requestsWaiting: number;
+  /** Goes up on every sheets / sheet_request / resync event: the requests screen re-reads when it changes. */
+  requestsVersion: number;
   openId: number | null;
   /** The open sheet (the brief's `open` data; named `opened` because `open` is the action). */
   opened: OpenSheet | null;
@@ -65,6 +67,7 @@ const initial = {
   attributeLimit: 0,
   discordLinked: true,
   requestsWaiting: 0,
+  requestsVersion: 0,
   openId: null as number | null,
   opened: null as OpenSheet | null,
   lastRoll: null as Roll | null,
@@ -249,6 +252,7 @@ export const useSheets = create<SheetsState>((set, get) => {
         case 'resync':
         case 'sheets':
         case 'sheet_request':
+          set((s) => ({ requestsVersion: s.requestsVersion + 1 }));
           await get().refresh();
           return;
       }

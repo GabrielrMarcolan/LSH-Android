@@ -21,7 +21,7 @@ export default function FichaTab() {
   }, []);
   useFocusEffect(useCallback(() => { void useSheets.getState().refresh(); }, []));
 
-  const requests = admin ? (waiting ? `REQUESTS (${waiting})` : 'REQUESTS') : 'MY REQUESTS';
+  const requests = admin ? (waiting ? `📨 REQUESTS (${waiting})` : '📨 REQUESTS') : '📨 MY REQUESTS';
 
   return (
     <View style={st.screen}>
