@@ -40,6 +40,12 @@ describe('formatTime', () => {
     const mo = String(d.getMonth() + 1).padStart(2, '0');
     expect(formatTime('2026-11-13T12:00:00Z', now)).toBe(`${dd}/${mo} ${hh}:${mm}`);
   });
+  it('treats a numeric UTC offset as an absolute instant shown in local time', () => {
+    const d = new Date(Date.UTC(2026, 10, 13, 4, 23, 45)); // 2026-11-13T01:23:45-03:00
+    const expected = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    expect(formatTime('2026-11-13T01:23:45-03:00', now)).toBe(expected);
+    expect(formatTime('2026-11-13T09:23:45+05:00', now)).toBe(expected);
+  });
   it('returns the text itself when it is not a date, empty for nothing', () => {
     expect(formatTime('nope', now)).toBe('nope');
     expect(formatTime(null, now)).toBe('');

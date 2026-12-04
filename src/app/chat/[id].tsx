@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../api/chat';
@@ -99,7 +99,7 @@ export default function ConversationScreen() {
   const canSend = text.trim().length > 0 && !sending;
 
   return (
-    <KeyboardAvoidingView style={[st.screen, { paddingTop: insets.top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[st.screen, { paddingTop: insets.top }]} behavior="padding">
       <View style={st.header}>
         <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={() => router.back()} /></View>
         <Text style={st.title} numberOfLines={1}>{title}</Text>
@@ -128,7 +128,14 @@ export default function ConversationScreen() {
         <View style={{ width: 90 }}><Button label="SEND" onPress={() => void submit()} disabled={!canSend} /></View>
       </View>
       <MembersModal visible={showMembers} cid={cid} type={conv?.type ?? ''} onClose={() => setShowMembers(false)}
-        onGone={() => { setShowMembers(false); void useChat.getState().refresh(); router.back(); }} />
+        onGone={() => {
+          // we are leaving on purpose: a late 403 must not navigate back a second time
+          wasOpen.current = false;
+          useChat.getState().close();
+          setShowMembers(false);
+          void useChat.getState().refresh();
+          router.back();
+        }} />
     </KeyboardAvoidingView>
   );
 }
