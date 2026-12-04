@@ -3,13 +3,52 @@
 /** The `notify` of an event frame: tag `chat:<cid>` / `chat` / `note:<id>`; the stage-1 notice has none. */
 export type Notify = { title?: string; body?: string; tag?: string; open?: string };
 
-/** The app route of a notification's `open` link; null when it is not one of ours. */
-export function routeFor(open: string): string | null {
+/** An lsh:// link split into its path ("chat/12") and query ("game=abc"); null when not ours. */
+function parts(open: string): { path: string; query: string } | null {
   if (typeof open !== 'string') return null;
-  if (open === 'lsh://chat') return '/chat';
-  if (open === 'lsh://notifications') return '/notifications';
-  const m = /^lsh:\/\/chat\/(\d+)$/.exec(open);
+  const m = /^lsh:\/\/([^?#]*)(?:\?([^#]*))?$/.exec(open);
+  return m ? { path: m[1], query: m[2] ?? '' } : null;
+}
+
+/** The app route of a notification's `open` link (its query ignored); null when it is not one of ours. */
+export function routeFor(open: string): string | null {
+  const p = parts(open);
+  if (!p) return null;
+  if (p.path === 'chat') return '/chat';
+  if (p.path === 'notifications') return '/notifications';
+  const m = /^chat\/(\d+)$/.exec(p.path);
   return m ? `/chat/${m[1]}` : null;
+}
+
+/** The game a link belongs to (`?game=<id>`, added by the phone for Android notifications); null without one. */
+export function gameFor(open: string): string | null {
+  const p = parts(open);
+  if (!p) return null;
+  for (const pair of p.query.split('&')) {
+    const eq = pair.indexOf('=');
+    if (eq < 0 || pair.slice(0, eq) !== 'game') continue;
+    try {
+      const game = decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, ' '));
+      return game || null;
+    } catch {
+      return null; // (malformed escape)
+    }
+  }
+  return null;
+}
+
+export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
+
+/**
+ * How to go to a routeFor() route from `currentPath` while conversation `openId` is open: the CHAT
+ * tab is selected; a conversation replaces the open one (two stacked conversations would close each
+ * other: BACK would leave both); the screen already shown is not stacked again.
+ */
+export function navMode(route: string, openId: number | null, currentPath: string): NavMode {
+  if (route === currentPath) return 'none';
+  if (route === '/chat') return 'navigate';
+  if (openId !== null && /^\/chat\/\d+$/.test(route)) return 'replace';
+  return 'push';
 }
 
 /** In-app banner: not for the conversation already on screen. */
@@ -17,10 +56,12 @@ export function shouldBanner(notify: Notify, openId: number | null): boolean {
   return !(openId !== null && notify.tag === `chat:${openId}`);
 }
 
-/** Goes to a routeFor() route: the CHAT tab is selected, the other screens are pushed. */
-export function openRoute(router: { push(href: string): void; navigate(href: string): void }, route: string): void {
-  if (route === '/chat') router.navigate(route);
-  else router.push(route);
+type Nav = { push(href: string): void; replace(href: string): void; navigate(href: string): void };
+
+/** Goes to a routeFor() route as navMode() says. */
+export function openRoute(router: Nav, route: string, openId: number | null = null, currentPath = ''): void {
+  const mode = navMode(route, openId, currentPath);
+  if (mode !== 'none') router[mode](route);
 }
 
 /** Notification categories about a chat message (their rows open the CHAT tab). */

@@ -194,17 +194,23 @@ object LinkNotifications {
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
   }
 
+  /** `open` plus `game=<game>` in its query, so the app opens it under that game's session. */
+  private fun withGame(open: String, game: String): String =
+    Uri.parse(open).buildUpon().appendQueryParameter("game", game).build().toString()
+
   /**
    * An event's `notify`. With a `tag` (chat:<cid>, chat, note:<id>) the notification is
    * (tag, tag.hashCode()), so a new one for the same tag replaces the last: one per
-   * conversation. Without one (the stage-1 test notice) each gets its own id.
+   * conversation. Without one (the stage-1 test notice) each gets its own id. `game` is the
+   * connection's key (the game id), added to an lsh:// `open` as `?game=<game>`.
    */
-  fun message(context: Context, title: String, body: String, tag: String?, open: String?) {
+  fun message(context: Context, title: String, body: String, tag: String?, open: String?, game: String) {
     ensureChannels(context)
     val manager = NotificationManagerCompat.from(context)
     if (!manager.areNotificationsEnabled()) return
     val tagged = tag?.takeIf { it.isNotEmpty() }
     val id = tagged?.hashCode() ?: nextMessageId.getAndIncrement()
+    val link = open?.takeIf { it.startsWith("lsh://") && game.isNotEmpty() }?.let { withGame(it, game) } ?: open
     val notification = NotificationCompat.Builder(context, CHANNEL_MESSAGES)
       .setSmallIcon(android.R.drawable.stat_notify_chat)
       .setContentTitle(title)
@@ -212,7 +218,7 @@ object LinkNotifications {
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
       .setAutoCancel(true)
-      .setContentIntent(if (tagged != null) openLink(context, open, id) else openApp(context))
+      .setContentIntent(if (tagged != null) openLink(context, link, id) else openApp(context))
       .build()
     try {
       manager.notify(tagged, id, notification)

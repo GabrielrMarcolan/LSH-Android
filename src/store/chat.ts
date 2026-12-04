@@ -21,7 +21,8 @@ type ChatState = {
   error: string | null;
   refresh(): Promise<void>;
   open(cid: number): Promise<void>;
-  close(): void;
+  /** `cid`: close only if that conversation is the open one (a replaced screen closes late). */
+  close(cid?: number): void;
   loadNewer(cid: number): Promise<void>;
   send(cid: number, text: string, attachments: OutgoingAttachment[]): Promise<void>;
   react(mid: number, emoji: string): Promise<void>;
@@ -124,8 +125,8 @@ export const useChat = create<ChatState>((set, get) => {
       await get().loadNewer(cid);
     },
 
-    close() {
-      set({ openId: null });
+    close(cid) {
+      if (cid === undefined || get().openId === cid) set({ openId: null });
     },
 
     /** One fetch per conversation at a time; calls made meanwhile cause exactly one more pass. */

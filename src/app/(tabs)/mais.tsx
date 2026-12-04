@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import * as link from '../../native/link';
 import { getBackgroundPreference, setBackgroundPreference, useSession } from '../../store/session';
 import { useChat } from '../../store/chat';
+import { API_LEVEL } from '../../api/client';
 import { isNewer, latestRelease, useUpdate } from '../../update/check';
 import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
@@ -112,7 +113,7 @@ export default function Mais() {
           <Muted>{`arrives in stage ${stage}`}</Muted>
         </Row>
       ))}
-      <Muted>{`LSH ${VERSION} · API 1`}</Muted>
+      <Muted>{`LSH ${VERSION} · API ${API_LEVEL}`}</Muted>
     </Screen>
   );
 }

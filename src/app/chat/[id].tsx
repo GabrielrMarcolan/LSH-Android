@@ -24,8 +24,8 @@ const NO_NAMES: string[] = [];
 
 /** Without a session (opened from a notification on a cold start) the games list comes first. */
 export default function ConversationRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const signedIn = useRequireSession(`/chat/${id}`);
+  const { id, game } = useLocalSearchParams<{ id: string; game?: string }>();
+  const signedIn = useRequireSession(`/chat/${id}`, game);
   return signedIn ? <ConversationScreen /> : null;
 }
 
@@ -59,7 +59,7 @@ function ConversationScreen() {
     void useChat.getState().open(cid);
     return () => {
       void api.setTyping(cid, false).catch(() => {});
-      useChat.getState().close();
+      useChat.getState().close(cid);
     };
   }, [cid]);
 
@@ -240,7 +240,7 @@ function ConversationScreen() {
         onGone={() => {
           // we are leaving on purpose: a late 403 must not navigate back a second time
           wasOpen.current = false;
-          useChat.getState().close();
+          useChat.getState().close(cid);
           setShowMembers(false);
           void useChat.getState().refresh();
           router.back();

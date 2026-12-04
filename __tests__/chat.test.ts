@@ -349,3 +349,16 @@ describe('session wiring', () => {
     expect(useChat.getState().conversations).toEqual([]);
   });
 });
+
+describe('close', () => {
+  it('closes only the conversation it names (a replaced chat closing late keeps the new one open)', () => {
+    useChat.setState({ openId: 13 });
+    useChat.getState().close(12);
+    expect(useChat.getState().openId).toBe(13);
+    useChat.getState().close(13);
+    expect(useChat.getState().openId).toBeNull();
+    useChat.setState({ openId: 13 });
+    useChat.getState().close();
+    expect(useChat.getState().openId).toBeNull();
+  });
+});

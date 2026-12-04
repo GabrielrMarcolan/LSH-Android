@@ -46,8 +46,11 @@ export function wsUrl(game: SavedGame): string {
   return `wss://${hostPart(game.host)}:${game.port}/api/g/${game.gameId}/ws`;
 }
 
+/** The phone service API level this app speaks (sent as X-LSH-API; the native WebSocket sends it too). */
+export const API_LEVEL = 2;
+
 function headers(token?: string, json?: boolean): Record<string, string> {
-  const h: Record<string, string> = { 'X-LSH-API': '2' };
+  const h: Record<string, string> = { 'X-LSH-API': String(API_LEVEL) };
   if (json) h['Content-Type'] = 'application/json';
   if (token) h.Authorization = `Bearer ${token}`;
   return h;

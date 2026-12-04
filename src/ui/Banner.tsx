@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { addLinkListener } from '../native/link';
 import { useLinkAlert } from '../store/session';
 import { useChat } from '../store/chat';
@@ -20,6 +20,7 @@ export function Banner() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const pathname = usePathname();
   const alert = useLinkAlert((s) => s.message);
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function Banner() {
   return (
     <Pressable onPress={() => {
       setNote(null);
-      if (note.route) openRoute(router, note.route);
+      if (note.route) openRoute(router, note.route, useChat.getState().openId, pathname);
     }} style={[st.banner, { top: insets.top + spacing.sm }]}>
       <Text style={st.title}>{note.title}</Text>
       {note.body ? <Text style={st.body}>{note.body}</Text> : null}

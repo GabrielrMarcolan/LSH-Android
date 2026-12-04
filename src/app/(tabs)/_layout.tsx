@@ -1,11 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useSession } from '../../store/session';
 import { totalUnread, useChat } from '../../store/chat';
 import * as chatApi from '../../api/chat';
-import { hasPendingRoute, takePendingRoute } from '../../notify/pending';
-import { openRoute } from '../../notify/route';
+import { rememberRoute, toGamesList } from '../../notify/pending';
 import { colors, font } from '../../theme';
 
 const PRESENCE_EVERY_MS = 5000;
@@ -13,27 +12,37 @@ const PRESENCE_EVERY_MS = 5000;
 export default function TabsLayout() {
   const router = useRouter();
   const current = useSession((s) => s.current);
+  const pathname = usePathname();
+  const { game: linkGame } = useGlobalSearchParams<{ game?: string }>();
+  const hadSession = useRef(!!current);
+  const handledLink = useRef<string | null>(null);
 
-  // Signed out (SIGN OUT, or the service ended the session): back to the games list.
+  // Signed out (SIGN OUT, or the service ended the session): back to the games list. Opened by a
+  // notification's lsh://chat before any session (cold start): remember the CHAT tab and its game.
   useEffect(() => {
-    if (!current) router.replace('/');
+    if (current) {
+      hadSession.current = true;
+      return;
+    }
+    if (!hadSession.current && pathname === '/chat') rememberRoute('/chat', linkGame || null);
+    hadSession.current = true;
+    router.replace('/');
   }, [current, router]);
+
+  // lsh://chat?game=<other game> while signed in elsewhere: restore that game first.
+  const currentGame = current?.game.gameId ?? null;
+  useEffect(() => {
+    if (!currentGame || !linkGame || linkGame === currentGame || pathname !== '/chat') return;
+    if (handledLink.current === linkGame) return;
+    handledLink.current = linkGame;
+    rememberRoute('/chat', linkGame);
+    toGamesList(router);
+  }, [currentGame, linkGame, pathname, router]);
 
   const unread = useChat(totalUnread);
 
-  // A notification tapped before the session existed: open its place once the tabs show.
-  const signedIn = !!current;
-  useEffect(() => {
-    if (!signedIn || !hasPendingRoute()) return;
-    // (taken in the timer, after the tabs mounted: an effect run twice still opens it once)
-    const timer = setTimeout(() => {
-      const route = takePendingRoute();
-      if (route) openRoute(router, route);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [signedIn]);
-
   // Presence heartbeat: every 5 s while the app is in front and a session exists.
+  const signedIn = !!current;
   useEffect(() => {
     if (!signedIn) return;
     void useChat.getState().refresh();

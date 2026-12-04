@@ -6,6 +6,7 @@ import { login, type LshError } from '../api/client';
 import { messages } from '../api/messages';
 import { useGames } from '../store/games';
 import { useSession } from '../store/session';
+import { openAfterSignIn } from '../notify/pending';
 import { Button, Field, Screen, Title } from '../ui/kit';
 import { colors, spacing } from '../theme';
 
@@ -37,7 +38,7 @@ export default function Login() {
       const { token, user } = await login(game, username.trim(), password, device);
       await useSession.getState().signIn(game, token, user);
       setPassword('');
-      router.replace('/(tabs)/chat');
+      openAfterSignIn(router, game.gameId);
     } catch (e) {
       setError((e as LshError).message || messages.unknown);
     } finally {

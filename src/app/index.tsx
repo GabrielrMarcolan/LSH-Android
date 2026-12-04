@@ -3,7 +3,7 @@ import { Alert, Pressable, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGames, type SavedGame } from '../store/games';
 import { useSession } from '../store/session';
-import { gameToResume, hasPendingRoute } from '../notify/pending';
+import { clearPendingRoute, gameToResume, hasPendingRoute, openAfterSignIn, pendingGame } from '../notify/pending';
 import type { LshError } from '../api/client';
 import { Body, Button, Muted, Screen, Title } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
@@ -21,25 +21,27 @@ export default function Index() {
 
   useEffect(() => { void useGames.getState().load(); }, []);
 
-  // A notification was tapped before any game was open: restore the game used last (the tabs
-  // then open the notification's place). Once; a failure shows the usual error and RETRY.
+  // A notification was tapped while its game was not open: restore the game its link names (the
+  // game used last when it names none or that game is not saved), then open its place. Once; a
+  // failure shows the usual error and RETRY and forgets the place (no other game may open it).
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current || !hasPendingRoute()) return;
-    const game = gameToResume(games);
+    const game = gameToResume(games, pendingGame());
     if (!game) return;
     resumed.current = true;
-    void open(game);
+    void open(game, true);
   }, [games]);
 
-  async function open(game: SavedGame) {
+  async function open(game: SavedGame, automatic = false) {
     setBusy(game.gameId);
     setError(null);
     try {
       const ok = await useSession.getState().restore(game);
-      if (ok) router.replace('/(tabs)/chat');
-      else router.push({ pathname: '/login', params: { gameId: game.gameId } });
+      if (ok) openAfterSignIn(router, game.gameId);
+      else router.push({ pathname: '/login', params: { gameId: game.gameId } }); // (SIGN IN opens the place)
     } catch (e) {
+      if (automatic) clearPendingRoute();
       setError({ game, message: (e as LshError).message || String(e) });
     } finally {
       setBusy(null);

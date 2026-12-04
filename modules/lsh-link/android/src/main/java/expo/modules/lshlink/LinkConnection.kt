@@ -16,6 +16,8 @@ import org.json.JSONObject
 private const val CLOSE_UNAUTHORIZED = 4401
 private const val CLOSE_FORBIDDEN = 4403
 private const val MAX_BACKOFF_S = 30L
+/** The phone service API level (the same as API_LEVEL in src/api/client.ts). */
+private const val API_LEVEL = "2"
 
 /**
  * One WebSocket to the phone service. Sends {"type":"resume","after":<last id>} on every open,
@@ -71,7 +73,7 @@ class LinkConnection(
       Request.Builder()
         .url(wsUrl)
         .header("Authorization", "Bearer $token")
-        .header("X-LSH-API", "1")
+        .header("X-LSH-API", API_LEVEL)
         .build()
     } catch (e: IllegalArgumentException) {
       // A malformed URL never gets better: report it and stop.
@@ -136,7 +138,7 @@ class LinkConnection(
     notify?.let { n ->
       if (!LinkHub.foreground) {
         LinkNotifications.message(context, n.optString("title", "LSH"), n.optString("body", ""),
-          n.textOrNull("tag"), n.textOrNull("open"))
+          n.textOrNull("tag"), n.textOrNull("open"), key)
       }
     }
     LinkHub.emit(key, "event", text, null)

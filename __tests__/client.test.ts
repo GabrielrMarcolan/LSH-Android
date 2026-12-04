@@ -8,7 +8,7 @@ jest.mock('expo-secure-store', () => {
   };
 });
 import * as link from '../src/native/link';
-import { hello, login, me, logout, wsUrl, LshError } from '../src/api/client';
+import { API_LEVEL, hello, login, me, logout, wsUrl, LshError } from '../src/api/client';
 import { messages } from '../src/api/messages';
 import { useGames } from '../src/store/games';
 import type { SavedGame } from '../src/store/games';
@@ -127,5 +127,11 @@ describe('login / me / logout', () => {
 
   it('wsUrl', () => {
     expect(wsUrl(game)).toBe('wss://100.1.1.1:5460/api/g/abc123/ws');
+  });
+});
+
+describe('API_LEVEL', () => {
+  it('is 2, the level the headers send', () => {
+    expect(API_LEVEL).toBe(2);
   });
 });

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../api/chat';
 import type { Notification } from '../api/chat';
@@ -14,7 +14,8 @@ import { colors, font, spacing } from '../theme';
 
 /** Without a session (opened from a notification on a cold start) the games list comes first. */
 export default function NotificationsRoute() {
-  const signedIn = useRequireSession('/notifications');
+  const { game } = useLocalSearchParams<{ game?: string }>();
+  const signedIn = useRequireSession('/notifications', game);
   return signedIn ? <NotificationsScreen /> : null;
 }
 
