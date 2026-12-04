@@ -11,6 +11,7 @@
 - **Chat**: conversas, grupos, fotos e arquivos, reações e notificações que abrem a conversa certa.
 - **Ficha**: sua ficha com VIDA e FV, rolagens que vão para o Discord, e pedidos de mudança para o mestre.
 - **Arsenal e pesquisa**: compre itens, gerencie o inventário e o depósito, e pesquise as árvores.
+- **Mapa**: o mapa de operações com os territórios, seus BP, a operação ativa e as ações (reconhecer, conquistar, defender, extrair).
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -22,7 +23,7 @@
 | 2 | Chat e notificações de mensagens | em teste |
 | 3 | Ficha | em teste |
 | 4 | Arsenal e pesquisa | em teste |
-| 5 | Mapa e esquadrões | planejada |
+| 5 | Mapa e esquadrões | em teste (esquadrões no celular: em breve) |
 | 6 | Batalha | planejada |
 | 7 | Documentos e área do GM | planejada |
 
@@ -30,7 +31,7 @@
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.4.1.apk](teste/LSH-Android-0.4.1.apk) (toque em *Download raw*). Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.5.0.apk](teste/LSH-Android-0.5.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
 
 **Jogador**
 

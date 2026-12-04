@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.4.1.apk` (or the committed test copy, `teste/LSH-Android-0.4.1.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.5.0.apk` (or the committed test copy, `teste/LSH-Android-0.5.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -129,3 +129,18 @@ Install 0.4.1 over 0.4.0 (same signature). The PC side needs ProjectConsole at `
 | 6 | Phone: sign in with a second account in the same game (ADD ANOTHER ACCOUNT) > MAIS > SWITCH ACCOUNT > tap the first account > no password asked; chats and fichas are that account's. | |
 | 7 | PC: PHONES... > REVOKE one account's session > on the phone, tapping that account asks for its password; the other account still opens without one. | |
 | 8 | Long-press an account in the picker > FORGET > it disappears; signing in again works. | |
+
+## Stage 5 checklist (0.5.0, map)
+
+Against a dev **Motus** game hosted on the PC, with a map image and some plots, an active operation, and the phone user as an attendee. Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | MAPA shows the map image and the territories in the same places as on the PC; pinch and drag move it; +/− and the centre button work. | |
+| 2 | A plot the player hasn't revealed shows nothing more than on the player's PC view. | |
+| 3 | Tap a plot > its panel shows owner/intel/mission as on the PC; tap empty map > the selection clears. | |
+| 4 | The action list shows the same costs as the PC (change CONQUER's cost in the GM's Settings > both update). | |
+| 5 | MANUAL RECON / CONQUER / DEFEND (asks if it succeeded) / EXTRACT from the phone > BP and the map change on the PC within 2 s; a conquest is posted to Discord once. | |
+| 6 | Not an attendee > REQUEST TO JOIN; the GM accepts on the PC > the phone updates. LEAVE works. | |
+| 7 | ACTION LOG matches the PC's. | |
+| 8 | Change the map image on the PC > the phone shows the new one; reopening the app doesn't download it again. | |

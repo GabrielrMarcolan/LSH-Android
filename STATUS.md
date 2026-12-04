@@ -13,7 +13,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 3 | Ficha (sheet, rolls, perks) | built and reviewed, waiting for the GM's phone test | 0.3.0 | 11.0.20-dev |
 | 4 | Arsenal & resources, research | tested by the GM 2026-12-04 ("seems about right") | 0.4.0 | 11.0.20-dev |
 | 4.1 | Polish 1 (GM feedback): read only when seen, saved accounts, icons, LSH app icon | built and reviewed, waiting for the GM's phone test | 0.4.1 | 11.0.20-dev |
-| 5 | Operations map & squads | planned | | |
+| 5 | Operations map & squads | map built and reviewed, waiting for the GM's phone test; the squads screen is not built yet (the PC side is ready: endpoints + events) | 0.5.0 | 11.0.20-dev |
 | 6 | Tactical battle | planned | | |
 | 7 | Documents & GM area | planned | | |
 
@@ -59,12 +59,12 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-04 | phone | arsenal connection errors showed in green like successes | error styling |
 | 12-04 | PC/phone | the cart showed no line totals or NOT ENOUGH (the PC computes them) | moved into the logic, the phone shows them |
 
-## Before testing stages 2, 3 and 4
+## Before testing stages 2–5
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service was restarted on the polish 1 code on 2026-12-04 15:5x (API level 4; it refuses the D&D "test" game, as it should). A 0.4.0 phone against an older service says the versions differ.
-4. Install `teste/LSH-Android-0.4.1.apk` over the old one (it includes stages 2–4) and follow the Stage 2, 3, 4 and Polish 1 checklists in README-DEV. Reopen the dev LSH on the PC to get the messenger fix.
+3. The dev phone service was restarted on the stage 5 code on 2026-12-04 evening (API level 5; it refuses the D&D "test" game, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.5.0.apk` over the old one (it includes stages 2–5 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
