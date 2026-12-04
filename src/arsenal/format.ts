@@ -106,3 +106,10 @@ export function buyForOptions(fichas: FichaOption[]): { id: number; label: strin
     { id: 0, label: 'MY STORAGE' },
   ];
 }
+
+/** What the pinned feedback bar shows: a refusal (red) wins over a result (green); nothing = no bar. */
+export function feedback(error: string | null | undefined, notice: string | null | undefined): { text: string; kind: 'error' | 'ok' } | null {
+  if (error) return { text: error, kind: 'error' };
+  if (notice) return { text: notice, kind: 'ok' };
+  return null;
+}

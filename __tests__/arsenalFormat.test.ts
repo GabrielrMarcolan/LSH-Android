@@ -1,6 +1,6 @@
 import {
   roman, priceText, moneyLine, detailLine, cartDetail, cartTotalLine, balanceLine, buyQuestion, buyResultText,
-  historyLine, standardStatus, applyStandardText, saveStandardText, slotsLine, buyForOptions,
+  historyLine, standardStatus, applyStandardText, saveStandardText, slotsLine, buyForOptions, feedback,
 } from '../src/arsenal/format';
 
 const item = (extra: any = {}) => ({
@@ -95,5 +95,14 @@ describe('history and BUY FOR', () => {
     expect(buyForOptions([{ id: 2, name: 'Ana', main: true }, { id: 3, name: 'Bo', main: false }])).toEqual([
       { id: 2, label: "★ Ana's INVENTÁRIO" }, { id: 3, label: "Bo's INVENTÁRIO" }, { id: 0, label: 'MY STORAGE' },
     ]);
+  });
+});
+
+describe('feedback', () => {
+  it('shows the refusal first, then the result, else nothing', () => {
+    expect(feedback('No.', 'BOUGHT')).toEqual({ text: 'No.', kind: 'error' });
+    expect(feedback(null, 'BOUGHT')).toEqual({ text: 'BOUGHT', kind: 'ok' });
+    expect(feedback('', '')).toBeNull();
+    expect(feedback(undefined, null)).toBeNull();
   });
 });
