@@ -74,3 +74,20 @@ describe('list helpers', () => {
     expect(initials('')).toBe('?');
   });
 });
+
+describe('sortConversations with mixed UTC offsets', () => {
+  it('orders by the instant, not by the text', () => {
+    // 14:00-03:00 is 17:00Z and 13:00-05:00 is 18:00Z, so Florida is newer; raw strings say the opposite.
+    const brazil = c({ id: 1, last_message_at: '2026-12-04 14:00:00-03:00' });
+    const florida = c({ id: 2, last_message_at: '2026-12-04 13:00:00-05:00' });
+    expect(sortConversations([brazil, florida]).map((x) => x.id)).toEqual([2, 1]);
+    expect(sortConversations([florida, brazil]).map((x) => x.id)).toEqual([2, 1]);
+  });
+  it('puts missing values last and breaks ties by id desc', () => {
+    const a = c({ id: 1, last_message_at: '2026-12-04T10:00:00+00:00' });
+    const b = c({ id: 2, last_message_at: '2026-12-04 07:00:00-03:00' });
+    const none = c({ id: 9, last_message_at: null });
+    const bad = c({ id: 8, last_message_at: 'garbage' });
+    expect(sortConversations([none, a, bad, b]).map((x) => x.id)).toEqual([2, 1, 9, 8]);
+  });
+});

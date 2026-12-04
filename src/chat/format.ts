@@ -25,11 +25,20 @@ export function formatTime(iso: string | null | undefined, now: Date = new Date(
   return today ? hm : `${two(d.getDate())}/${two(d.getMonth() + 1)} ${hm}`;
 }
 
+/** The instant of a server timestamp (it carries its writer's UTC offset); NaN when missing or unparseable. */
+function instant(iso: string | null | undefined): number {
+  return iso ? Date.parse(String(iso).replace(' ', 'T')) : NaN;
+}
+
+/** Newest message first by the real instant; chats without one (or with an unreadable one) last; ties by id desc. */
 export function sortConversations(list: Conversation[]): Conversation[] {
   return [...list].sort((a, b) => {
-    const x = a.last_message_at ?? '';
-    const y = b.last_message_at ?? '';
-    if (x !== y) return x < y ? 1 : -1;
+    const x = instant(a.last_message_at);
+    const y = instant(b.last_message_at);
+    const hx = !isNaN(x);
+    const hy = !isNaN(y);
+    if (hx && hy && x !== y) return y - x;
+    if (hx !== hy) return hx ? -1 : 1;
     return b.id - a.id;
   });
 }

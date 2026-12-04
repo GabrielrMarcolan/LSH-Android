@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as api from '../../api/chat';
-import type { Member } from '../../api/chat';
+import type { Attachment, Member, OutgoingAttachment } from '../../api/chat';
 import { useChat } from '../../store/chat';
 import { useSession } from '../../store/session';
 import { conversationTitle, typingLine } from '../../chat/format';
+import { checkOutgoing, formatSize } from '../../chat/attachmentRules';
+import type { Outgoing } from '../../chat/attachmentRules';
+import { openAttachment, pickFile, pickPhoto } from '../../chat/attachments';
 import { useAvatars } from '../../chat/avatars';
 import { Avatar } from '../../ui/Avatar';
 import { MessageBubble } from '../../ui/MessageBubble';
@@ -27,6 +30,7 @@ export default function ConversationScreen() {
   const messages = useChat((s) => s.messages[cid] ?? NO_MESSAGES);
   const typing = useChat((s) => s.typing[cid] ?? NO_NAMES);
   const maxText = useChat((s) => s.meta?.max_text) ?? 4000;
+  const meta = useChat((s) => s.meta);
   const openId = useChat((s) => s.openId);
   const error = useChat((s) => s.error);
 
@@ -34,6 +38,11 @@ export default function ConversationScreen() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [showMembers, setShowMembers] = useState(false);
+  const [pending, setPending] = useState<Outgoing[]>([]);
+  const [showAttach, setShowAttach] = useState(false);
+  const [reactTo, setReactTo] = useState<api.Message | null>(null);
+  const [busyAttachment, setBusyAttachment] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
   const lastTyping = useRef(0);
   const wasOpen = useRef(false);
 
@@ -78,25 +87,70 @@ export default function ConversationScreen() {
     }
   }
 
+  async function add(pick: () => Promise<Outgoing | null>) {
+    setShowAttach(false);
+    setSendError('');
+    try {
+      const item = await pick();
+      if (item) setPending((cur) => [...cur, item]);
+    } catch (e) {
+      setSendError((e as { message?: string }).message || 'Could not read that file.');
+    }
+  }
+
   async function submit() {
     const sent = text.trim();
-    if (!sent || sending) return;
+    const files = pending;
+    if ((!sent && files.length === 0) || sending) return;
+    const problem = meta ? checkOutgoing(files, meta) : null;
+    if (problem) {
+      setSendError(problem);
+      return;
+    }
     setSending(true);
     setSendError('');
     lastTyping.current = 0;
     void api.setTyping(cid, false).catch(() => {});
     try {
-      await useChat.getState().send(cid, sent, []);
+      const out: OutgoingAttachment[] = files.map((f) => ({
+        file_name: f.file_name, mime_type: f.mime_type, data_b64: f.data_b64, ...(f.thumb_b64 ? { thumb_b64: f.thumb_b64 } : {}),
+      }));
+      await useChat.getState().send(cid, sent, out);
       // only what was sent leaves the box: text typed meanwhile stays
       setText((cur) => (cur.trim() === sent ? '' : cur.startsWith(sent) ? cur.slice(sent.length).trimStart() : cur));
+      setPending((cur) => cur.filter((f) => !files.includes(f)));
     } catch (e) {
+      // text and pending stay, so the player can fix it and try again
       setSendError((e as { message?: string }).message || 'Could not send the message.');
     } finally {
       setSending(false);
     }
   }
 
-  const canSend = text.trim().length > 0 && !sending;
+  async function open(a: Attachment) {
+    if (busyAttachment !== null) return;
+    setBusyAttachment(a.id);
+    setNotice('');
+    try {
+      await openAttachment(a);
+    } catch (e) {
+      setNotice((e as { message?: string }).message || 'Could not open the file.');
+    } finally {
+      setBusyAttachment(null);
+    }
+  }
+
+  async function react(mid: number, emoji: string) {
+    setReactTo(null);
+    setNotice('');
+    try {
+      await useChat.getState().react(mid, emoji);
+    } catch (e) {
+      setNotice((e as { message?: string }).message || 'Could not react.');
+    }
+  }
+
+  const canSend = (text.trim().length > 0 || pending.length > 0) && !sending;
 
   return (
     <KeyboardAvoidingView style={[st.screen, { paddingTop: insets.top }]} behavior="padding">
@@ -110,12 +164,30 @@ export default function ConversationScreen() {
         inverted
         data={data}
         keyExtractor={(m) => String(m.id)}
-        renderItem={({ item }) => <MessageBubble message={item} mine={item.sender_id === me} showSender={isGroup} />}
+        renderItem={({ item }) => (
+          <MessageBubble message={item} mine={item.sender_id === me} showSender={isGroup} busyAttachmentId={busyAttachment}
+            onOpenAttachment={(a) => void open(a)} onToggleReaction={(mid, e) => void react(mid, e)} onLongPress={setReactTo} />
+        )}
         keyboardShouldPersistTaps="handled"
       />
       {typing.length ? <Text style={st.typing}>{typingLine(typing)}</Text> : null}
       {sendError ? <Text style={st.error}>{sendError}</Text> : null}
+      {notice ? <Text style={st.error}>{notice}</Text> : null}
+      {pending.length ? (
+        <View style={st.pending}>
+          {pending.map((f, i) => (
+            <View key={`${i}-${f.file_name}`} style={st.pendingItem}>
+              <Text style={st.pendingName} numberOfLines={1}>{f.file_name}</Text>
+              <Text style={st.pendingSize}>{formatSize(f.size_bytes)}</Text>
+              <Pressable onPress={() => { setPending((cur) => cur.filter((_, j) => j !== i)); setSendError(''); }} hitSlop={8} accessibilityLabel={`Remove ${f.file_name}`}>
+                <Text style={st.remove}>×</Text>
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={[st.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+        <View style={{ width: 56 }}><Button label="+" kind="plain" onPress={() => setShowAttach(true)} disabled={sending} /></View>
         <TextInput
           value={text}
           onChangeText={onChange}
@@ -127,6 +199,26 @@ export default function ConversationScreen() {
         />
         <View style={{ width: 90 }}><Button label="SEND" onPress={() => void submit()} disabled={!canSend} /></View>
       </View>
+      <Modal visible={showAttach} transparent animationType="fade" onRequestClose={() => setShowAttach(false)}>
+        <Pressable style={st.backdrop} onPress={() => setShowAttach(false)}>
+          <View style={st.sheet}>
+            <Button label="PHOTO" onPress={() => void add(pickPhoto)} />
+            <Button label="FILE" onPress={() => void add(pickFile)} />
+            <Button label="CANCEL" kind="plain" onPress={() => setShowAttach(false)} />
+          </View>
+        </Pressable>
+      </Modal>
+      <Modal visible={reactTo !== null} transparent animationType="fade" onRequestClose={() => setReactTo(null)}>
+        <Pressable style={st.backdrop} onPress={() => setReactTo(null)}>
+          <View style={[st.sheet, st.emojiRow]}>
+            {(meta?.reactions ?? []).map((e) => (
+              <Pressable key={e} onPress={() => reactTo && void react(reactTo.id, e)} style={st.emojiBtn} accessibilityLabel={`React ${e}`}>
+                <Text style={st.emoji}>{e}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
       <MembersModal visible={showMembers} cid={cid} type={conv?.type ?? ''} onClose={() => setShowMembers(false)}
         onGone={() => {
           // we are leaving on purpose: a late 403 must not navigate back a second time
@@ -193,5 +285,15 @@ const st = StyleSheet.create({
   typing: { color: colors.muted, fontFamily: font.mono, fontSize: 12, paddingHorizontal: spacing.lg, paddingVertical: 2 },
   error: { color: colors.error, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  pending: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
+  pendingItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
+  pendingName: { flexShrink: 1, color: colors.green, fontFamily: font.mono, fontSize: 13 },
+  pendingSize: { color: colors.muted, fontSize: 12 },
+  remove: { color: colors.error, fontSize: 22, paddingHorizontal: spacing.sm },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.panel, borderTopWidth: 1, borderTopColor: colors.line, padding: spacing.lg, gap: spacing.sm },
+  emojiRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  emojiBtn: { padding: spacing.sm },
+  emoji: { fontSize: 30 },
   input: { flex: 1, maxHeight: 120, backgroundColor: colors.panel, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginBottom: spacing.sm },
 });
