@@ -51,6 +51,9 @@ export default function RootLayout() {
         <Stack.Screen name="documents/[id]" />
         <Stack.Screen name="documents/new" />
         <Stack.Screen name="documents/trash" />
+        <Stack.Screen name="documents/from-template" />
+        <Stack.Screen name="documents/templates" />
+        <Stack.Screen name="documents/template-edit" />
       </Stack>
       <Banner />
     </SafeAreaProvider>

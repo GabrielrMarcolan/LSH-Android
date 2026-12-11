@@ -4,7 +4,7 @@
 // text in `error`, so its screen goes back to the list; other refusals only set `error`.
 import { create } from 'zustand';
 import * as api from '../api/documents';
-import type { DocumentEdit, DocumentForm, DocumentFull, DocumentRow, EditResult, HistoryRow, NewDocument } from '../api/documents';
+import type { FromTemplate, Template, TemplateSave, DocumentEdit, DocumentForm, DocumentFull, DocumentRow, EditResult, HistoryRow, NewDocument } from '../api/documents';
 import type { LshError } from '../api/client';
 
 type Frame = { id?: number; type: string; data?: any };
@@ -21,6 +21,14 @@ type DocumentsState = {
   history: HistoryRow[] | null;
   trash: DocumentRow[] | null;
   error: string | null;
+  /** A green result for the list screen (a document created from a template). */
+  notice: string | null;
+  templates: Template[] | null;
+  loadTemplates(): Promise<void>;
+  createFromTemplate(name: string, values: FromTemplate): Promise<number>;
+  saveTemplate(name: string, values: TemplateSave): Promise<number>;
+  removeTemplate(name: string): Promise<boolean>;
+  setNotice(text: string | null): void;
   /** The list could not be read and there is nothing to show yet. */
   loadError: string | null;
   /** The document the server refused (or that is gone) while it was open: its screen goes back. */
@@ -64,6 +72,8 @@ const initial = {
   history: null as HistoryRow[] | null,
   trash: null as DocumentRow[] | null,
   error: null as string | null,
+  notice: null as string | null,
+  templates: null as Template[] | null,
   loadError: null as string | null,
   revoked: null as number | null,
 };
@@ -189,6 +199,18 @@ export const useDocuments = create<DocumentsState>((set, get) => {
       }
     },
 
+    async loadTemplates() {
+      const gen = generation;
+      try {
+        const t = await api.templates();
+        if (gen === generation) set({ templates: t });
+      } catch (e) {
+        if (gen === generation) set({ error: (e as Error).message || 'Could not load the templates.' });
+      }
+    },
+
+    setNotice(text) { set({ notice: text }); },
+
     clearError() {
       if (get().error !== null) set({ error: null });
     },
@@ -196,6 +218,9 @@ export const useDocuments = create<DocumentsState>((set, get) => {
     create: (values) => write(null, () => api.create(values)),
     save: (id, values) => write(id, () => api.update(id, values)),
     remove: (id) => write<void>(id, () => api.remove(id), () => get().close(id)),
+    createFromTemplate: (name, values) => write(null, () => api.createFromTemplate(name, values)),
+    saveTemplate: (name, values) => write(null, () => api.saveTemplate(name, values), () => { void get().loadTemplates(); }),
+    removeTemplate: (name) => write(null, () => api.deleteTemplate(name), () => { void get().loadTemplates(); }),
     restore: (id) => write(null, () => api.restore(id)),
 
     async onEvent(frame) {

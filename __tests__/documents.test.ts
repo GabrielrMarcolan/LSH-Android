@@ -135,3 +135,43 @@ describe('documents store', () => {
     expect(del[4]).toBeNull();
   });
 });
+
+describe('document templates', () => {
+  const tform = { doc_type: 'GENERAL', divisions: ['GENERAL'], default_division: 'GENERAL', clearance_max: 3, default_clearance: 3, timestamp: 'now', fields: [] };
+
+  it('reads the list and the form, encoding a name with a space', async () => {
+    server.templates = () => ok({ templates: [{ name: 'CASE FILE', doc_type: 'GENERAL', fields: [], body_pattern: 'x' }] });
+    server['templates/CASE%20FILE/form'] = () => ok(tform);
+    await useDocuments.getState().loadTemplates();
+    expect(useDocuments.getState().templates!.map((t) => t.name)).toEqual(['CASE FILE']);
+    const api = require('../src/api/documents');
+    expect((await api.templateForm('CASE FILE')).default_clearance).toBe(3);
+    expect(calls.map((c) => c.path)).toEqual(['templates', 'templates/CASE%20FILE/form']);
+  });
+
+  it('creates from a template with the body as sent', async () => {
+    server['templates/CASE%20FILE/documents'] = () => ok({ id: 9 });
+    const body = { title: 'T', division: 'GENERAL', clearance: 2, timestamp: 'now', values: { n: '3' } };
+    expect(await useDocuments.getState().createFromTemplate('CASE FILE', body)).toBe(9);
+    expect(calls[0]).toMatchObject({ path: 'templates/CASE%20FILE/documents', method: 'POST', body });
+  });
+
+  it('keeps the server refusal of a create as the error and rethrows', async () => {
+    server['templates/CASE%20FILE/documents'] = () => fail(400, 'invalid', 'Number must be a whole number.');
+    await expect(useDocuments.getState().createFromTemplate('CASE FILE', { title: 'T', division: 'GENERAL', clearance: 1, timestamp: '', values: {} }))
+      .rejects.toMatchObject({ message: 'Number must be a whole number.' });
+    expect(useDocuments.getState().error).toBe('Number must be a whole number.');
+  });
+
+  it('saves and deletes by PUT / DELETE, refusals shown as is', async () => {
+    server['templates/CASE%20FILE'] = (_b, m) => (m === 'PUT' ? ok({ id: 1 }) : ok({ deleted: true }));
+    const values = { doc_type: 'CUSTOM', fields: [{ key: 'a', label: 'A', type: 'text', required: false, default: '', options: [], indent: 0 }], body_pattern: '{a}' };
+    await useDocuments.getState().saveTemplate('CASE FILE', values);
+    expect(calls[0]).toMatchObject({ path: 'templates/CASE%20FILE', method: 'PUT', body: values });
+    expect(await useDocuments.getState().removeTemplate('CASE FILE')).toBe(true);
+    expect(calls.find((c) => c.method === 'DELETE')!.path).toBe('templates/CASE%20FILE');
+    server['templates/CASE%20FILE'] = () => fail(403, 'forbidden', 'Only L4+ may manage templates.');
+    await expect(useDocuments.getState().removeTemplate('CASE FILE')).rejects.toMatchObject({ message: 'Only L4+ may manage templates.' });
+    expect(useDocuments.getState().error).toBe('Only L4+ may manage templates.');
+  });
+});

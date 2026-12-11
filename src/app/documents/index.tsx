@@ -25,6 +25,7 @@ function DocumentsScreen() {
   const isAdmin = useDocuments((s) => s.isAdmin);
   const typeFilter = useDocuments((s) => s.typeFilter);
   const error = useDocuments((s) => s.error);
+  const notice = useDocuments((s) => s.notice);
   const loadError = useDocuments((s) => s.loadError);
   const [q, setQ] = useState(useDocuments.getState().query);
 
@@ -33,7 +34,7 @@ function DocumentsScreen() {
     void useDocuments.getState().refresh();
     return () => useDocuments.getState().watchList(false);
   }, []));
-  useEffect(() => () => { useDocuments.getState().clearError(); }, []);
+  useEffect(() => () => { useDocuments.getState().clearError(); useDocuments.getState().setNotice(null); }, []);
 
   // search as you type, after a short pause
   useEffect(() => {
@@ -42,7 +43,7 @@ function DocumentsScreen() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const toast = <Toast error={error} onDismiss={() => useDocuments.getState().clearError()} />;
+  const toast = <Toast error={error} notice={notice} onDismiss={() => { useDocuments.getState().clearError(); useDocuments.getState().setNotice(null); }} />;
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
       <ScreenHeader title="DOCUMENTOS" onBack={() => router.back()} />

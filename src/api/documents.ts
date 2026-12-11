@@ -74,3 +74,41 @@ export async function trash(): Promise<DocumentRow[]> {
 export async function restore(id: number): Promise<boolean> {
   return (await call('POST', `docs/trash/${id}/restore`)).restored;
 }
+
+// ------------------------------------------------------------------ templates
+export type TemplateField = {
+  key: string; label: string; type: string; required: boolean; default: string | number | null;
+  options: string[]; indent: number;
+};
+export type Template = { name: string; doc_type: string; fields: Partial<TemplateField>[]; body_pattern: string; [extra: string]: any };
+export type TemplateFormSpec = TemplateField & { min: number | null; max: number | null };
+export type TemplateForm = {
+  doc_type: string; divisions: string[]; default_division: string; clearance_max: number; default_clearance: number;
+  timestamp: string; fields: TemplateFormSpec[];
+};
+export type FromTemplate = { title: string; division: string; clearance: number; timestamp: string; values: Record<string, string | number> };
+export type TemplateSave = { doc_type: string; fields: Partial<TemplateField>[]; body_pattern: string };
+
+const tpl = (name: string) => `templates/${encodeURIComponent(name)}`;
+
+export async function templates(): Promise<Template[]> {
+  return (await call('GET', 'templates')).templates;
+}
+
+export async function templateForm(name: string): Promise<TemplateForm> {
+  return call('GET', `${tpl(name)}/form`);
+}
+
+/** Returns the new document's id. */
+export async function createFromTemplate(name: string, values: FromTemplate): Promise<number> {
+  return (await call('POST', `${tpl(name)}/documents`, values)).id;
+}
+
+export async function saveTemplate(name: string, values: TemplateSave): Promise<number> {
+  return (await call('PUT', tpl(name), values)).id;
+}
+
+/** false: it was already gone. */
+export async function deleteTemplate(name: string): Promise<boolean> {
+  return (await call('DELETE', tpl(name))).deleted;
+}
