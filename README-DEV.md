@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.7.0.apk` (or the committed test copy, `teste/LSH-Android-0.7.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.8.0.apk` (or the committed test copy, `teste/LSH-Android-0.8.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -181,3 +181,22 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 10 | As a low-clearance player: a document of higher clearance or another division is not in the list, and opening, editing or deleting it by any route says "Document not found or access denied." (same text as for a missing one). | |
 | 11 | TEMPLATES shows for clearance 4+ and admins only: NEW, EDIT and DELETE work, and the PC's checks (every field) refuse bad input. | |
 | 12 | Keep DOCUMENTOS open: the PC (or another phone) creates, edits or deletes a document > the list updates within a few seconds. | |
+
+## Stage 7b-1 checklist (0.8.0, GM area: people, economy, catalogs)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 8, versionCode 10), with one admin, one clearance-4 manager (AGENT accounts below it), one plain agent, an arsenal with a few items, an item type with a bonus, a ficha, and a research tree. Install 0.8.0 over 0.7.0 (same signature). A 0.8.0 phone against an older PC service says the versions differ. Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | MAIS > GM shows for the admin and for the clearance-4 manager, not for the agent. The manager sees USERS only; the admin sees USERS, ECONOMY, ARSENAL CATALOG, ITEM TYPES and the rest. | |
+| 2 | Create a user (name, rank, clearance, grade, password) > it shows in the PC's ADMINISTRATION. A blank password and a password that is too short are refused with the PC's text and nothing is created. | |
+| 3 | Edit that user (rank, clearance, grade, a new password) > the PC shows it. As the manager, giving clearance or grade above their own, or editing an admin, is refused with the PC's message and nothing changes. | |
+| 4 | Deactivate a user who is signed in on another phone > that phone is signed out at once (its next request is refused; the live socket closes at the next session recheck). | |
+| 5 | The user's phones list shows its sessions; REVOKE one > that phone goes back to login. An already revoked or other-game session answers "That phone session is no longer available." | |
+| 6 | ECONOMY: balances match the PC's RESOURCES page. ADJUST (signed amount + reason) > the PC shows the new balance and the history line. A refusal (zero amount, no reason, out of range) shows the PC's message and changes nothing. | |
+| 7 | ARSENAL CATALOG: NEW item, EDIT and DELETE work and the PC shows them. The ACCESS RULES (tier > credit grade) and the grade x tier limits save. The suggested price shown is the PC's. | |
+| 8 | ITEM TYPES: the kind and slot chips are the server's (slot only for EQUIPAMENTO); NEW hides the kinds that need an attack or effect (ARMA, CONSUMÍVEL); the spec shows read-only with "Attack, bonus and use details are edited on the PC."; renaming an existing type keeps its bonus and attack (check on the PC). | |
+| 9 | On a player's ficha (admin): GIVE an item and REMOVE one from the inventory > the PC shows the change. | |
+| 10 | RESEARCH GM: GRANT a node that asks for a choice (the phone asks first, options from the server), REVOKE a node, EDIT a node > the PC shows each. | |
+| 11 | While an edit screen is open on the phone, the PC deletes that arsenal item or item type (or the account becomes unavailable) > SAVE goes back to the list with the PC's message, no crash. | |
+| 12 | Airplane mode (or Tailscale off) during a SAVE, ADJUST or DELETE > an error shows ("Could not reach the PC." or the PC's text); turn it back on and retry once, the change is not applied twice. | |

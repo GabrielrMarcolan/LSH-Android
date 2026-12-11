@@ -16,7 +16,9 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 5 | Operations map & squads | built and reviewed (squads in 0.5.1/0.6.0), waiting for the GM's phone test | 0.6.0 | 11.0.20-dev |
 | 6 | Tactical battle, player side | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.6.0 | 11.0.20-dev |
 | 7a | Documents | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.7.0 | 11.0.20-dev |
-| 7b | GM area (users, sessions, settings, battle GM tools, editors, approvals, map GM tools) | planned | | |
+| 7b-1 | GM area: users, phone sessions, economy, arsenal catalog, item types, give/remove, research GM | built and reviewed 2026-12-11 (final review + fix wave), waiting for the GM's phone test | 0.8.0 | 11.0.20-dev |
+| 7b-2 | GM area: battle GM tools | planned | | |
+| 7b-3 | GM area: map & campaign (plots, operations, missions, settings, webhooks, audit log) | planned | | |
 
 Nothing is released to the live game. Each stage goes live only when the GM says so.
 
@@ -70,13 +72,21 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-11 | phone | editing a document failed: the background connection sent no body for edits (PUT) | PUT sends its body |
 | 12-11 | phone | picking two templates quickly could fill the form of the first under the second's name | form follows the last pick |
 | 12-11 | phone | documents showed user numbers instead of names | names shown |
+| 12-11 | PC | creating a user with an empty password from the phone gave a server error | refused with a clear message |
+| 12-11 | phone | a manager editing an account lost the screen when the admin-only phones list reloaded | the reload is for admins only |
+| 12-11 | phone | the "account no longer available" message vanished when the screen went back | message kept on the list |
+| 12-11 | phone | the item type editor let the GM type raw JSON and free text for the slot | kinds and slots are chips from the server; attack, bonus and use details are shown read-only |
+| 12-11 | PC | renaming an item type from the phone could erase its bonuses or attack | an edit without details keeps the stored ones |
+| 12-11 | phone | a failed save, delete, adjust or grant (no connection, timeout) showed nothing | the error is shown |
+| 12-11 | phone | an item or item type deleted on the PC while its edit screen was open stayed on the form | goes back to the list with the message |
+| 12-11 | phone | giving or removing an item left its message to pop up on the next GM screen | message shown only on the ficha |
 
-## Before testing stages 2–7a
+## Before testing stages 2–7b-1
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 7a code (API level 7; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.7.0.apk` over the old one (it includes stages 2–7a and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+3. The dev phone service runs the stage 7b-1 code (API level 8; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.8.0.apk` over the old one (it includes stages 2–7b-1 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
@@ -103,9 +113,9 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - a ficha newly linked to you appears in the storage and donate pickers only after reopening the screen;
   - the same toast message shown twice in a row can vanish early;
   - a newer phone against an older PC service leaves the storage picker loading forever (ship them together);
-  - GM tools (item editors, give/remove, economy adjust, research grant/revoke) stay PC-only until stage 7.
+  - GM tools for the arsenal, give/remove, economy adjust and research grant/revoke are now on the phone (stage 7b-1, MAIS > GM).
 - Battle, found by reviews and left for later (none blocks the stage 6 test):
-  - GM battle tools (create/start/end, tiles, pins, fog, NPC attacks, resolving requests, conditions) stay PC-only until stage 7;
+  - GM battle tools (create/start/end, tiles, pins, fog, NPC attacks, resolving requests, conditions) stay PC-only until stage 7b-2;
   - the reaction prompt has no countdown (the PC sends no deadline);
   - the USAR PERK target list shows every visible pin; the PC refuses a target that doesn't fit;
   - a few buttons are shown or hidden by simple checks on the phone (the PC still decides);
@@ -115,4 +125,15 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - the "Created at" field shows the raw stored time;
   - a template's name can't be changed while editing it (the PC lets you save it under a new name, creating a copy);
   - a numeric title longer than 18 digits can't be opened by number;
-  - IMPORT LEGACY stays PC-only; the GM area (stage 7b) is still PC-only.
+  - IMPORT LEGACY stays PC-only.
+- GM area (7b-1), found by reviews and left for later (none blocks the stage 7b-1 test):
+  - an empty REASON or an empty name shows "must be text" instead of the PC's wording;
+  - a refused save or deactivate on a user (last administrator, your own account, a manager editing an admin) closes the edit screen as if the account were gone; the text is right and nothing changed;
+  - a deactivated account stays editable (as on the PC), and a second DEACTIVATE just says "Account deactivated.";
+  - ECONOMY, ARSENAL CATALOG and ITEM TYPES refresh only when you open them, not live when the PC or a player changes something;
+  - if MAIS > GM failed to load, an open account's phones list is not reloaded when someone revokes a phone on the PC;
+  - a manager demoted on the PC keeps seeing the old USERS list until they leave the screen;
+  - a research node that grants a power accepts any 1-30 character power on the PC side (older PC rule); the phone only sends the offered ones;
+  - the phones list shows raw timestamps, and the suggested price line lacks the PC's "(permanent)" wording;
+  - the open user being made unavailable is only noticed on the next save or open;
+  - DISCORD WEBHOOKS, TEST TOOLS, the audit log and LINK DISCORD OWNERS stay PC-only; battle GM tools come in stage 7b-2 and map and campaign GM tools in 7b-3.

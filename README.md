@@ -2,7 +2,7 @@
 
 **O LSH DATA BANK no celular.** Jogue a campanha do Motus Ultimatum e converse com o grupo só pelo celular, sem computador na mesa. O jogo continua hospedado no PC do GM, e o app se conecta a ele.
 
-> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 a 7a (chat, ficha, arsenal e pesquisa, mapa e esquadrões, batalha, documentos) estão em teste. As outras telas chegam por etapas.
+> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 a 7b-1 (chat, ficha, arsenal e pesquisa, mapa e esquadrões, batalha, documentos, área do GM: pessoas e economia) estão em teste. As outras telas chegam por etapas.
 
 ## O que ele faz
 
@@ -15,6 +15,7 @@
 - **Esquadrões**: veja e organize os esquadrões da operação.
 - **Batalha**: o tabuleiro da batalha com a névoa, a ordem de turno, mover, atacar, reagir, perks e rolagens. Avisa quando é a sua vez e quando você precisa reagir.
 - **Documentos**: em MAIS > DOCUMENTOS, veja e pesquise os documentos que você pode ler (pelo seu nível de acesso e sua divisão, ou os gerais), filtre por tipo, leia, crie um documento novo (geral, pessoal, experimento, missão ou relatório) ou a partir de um modelo, edite e apague (vai para a lixeira). Se alguém salvar o documento enquanto você edita, o app avisa e a versão dele fica no histórico. Quem tem nível 4+ e os administradores também gerenciam os modelos. O histórico de versões e a lixeira (com restaurar) são dos administradores. A lista se atualiza sozinha quando o PC ou outro celular muda um documento. Importar documentos antigos continua só no PC.
+- **Área do GM**: em MAIS > GM (só para o GM e para quem tem nível 4+, que vê apenas USUÁRIOS). **Usuários**: veja, crie, edite e desative contas (desativar desconecta o celular da pessoa na hora), veja os celulares de cada usuário e desconecte qualquer um. **Economia**: saldos, ajuste com motivo e histórico. **Catálogo do arsenal**: crie, edite e apague itens, defina as regras de acesso e veja o preço sugerido. **Tipos de item**: crie, edite e apague (os detalhes de ataque, bônus e uso continuam só no PC). **Itens e pesquisa**: dê e remova itens na ficha de um jogador, e conceda, revogue ou edite pesquisas. Se algo for apagado no PC enquanto você edita, o app volta para a lista e avisa. As ferramentas de batalha, mapa e campanha do GM continuam só no PC por enquanto.
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -29,13 +30,15 @@
 | 5 | Mapa e esquadrões | em teste |
 | 6 | Batalha (lado do jogador) | em teste |
 | 7a | Documentos | em teste |
-| 7b | Área do GM | planejada |
+| 7b-1 | Área do GM: usuários, economia, catálogos | em teste |
+| 7b-2 | Área do GM: ferramentas de batalha | planejada |
+| 7b-3 | Área do GM: mapa e campanha | planejada |
 
 ## Começar
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.7.0.apk](teste/LSH-Android-0.7.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.8.0.apk](teste/LSH-Android-0.7.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
 
 **Jogador**
 
