@@ -67,7 +67,7 @@ describe('chat api', () => {
     expect(url).toBe('https://100.1.1.1:5460/api/g/abc123/chat/conversations');
     expect(fp).toBe('AB:CD');
     expect(method).toBe('GET');
-    expect(headers['X-LSH-API']).toBe('7');
+    expect(headers['X-LSH-API']).toBe('8');
     expect(headers.Authorization).toBe('Bearer tok');
   });
 

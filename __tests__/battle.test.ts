@@ -61,7 +61,7 @@ describe('battle store', () => {
     await useBattle.getState().loadBattle();
     const s = useBattle.getState();
     expect(calls[0].path).toBe('battle');
-    expect(calls[0].headers['X-LSH-API']).toBe('7');
+    expect(calls[0].headers['X-LSH-API']).toBe('8');
     expect(s.battle).toEqual({ id: 3, title: 'Docks' });
     expect(s.reactions).toHaveLength(1);
     expect(s.tokens['5'].version).toBe(2);

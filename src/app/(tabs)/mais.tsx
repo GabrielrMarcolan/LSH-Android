@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import * as link from '../../native/link';
 import { getBackgroundPreference, setBackgroundPreference, useSession } from '../../store/session';
 import { useChat } from '../../store/chat';
+import { useGm } from '../../store/gm';
 import { API_LEVEL } from '../../api/client';
 import { isNewer, latestRelease, useUpdate } from '../../update/check';
 import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
@@ -17,6 +18,7 @@ export default function Mais() {
   const current = useSession((s) => s.current);
   const update = useUpdate((s) => s.available);
   const unreadNotes = useChat((s) => s.unreadNotifications);
+  const gmMenu = useGm((s) => s.menu);
   const [background, setBackground] = useState(false);
   const [note, setNote] = useState('');
   const [updateNote, setUpdateNote] = useState('');
@@ -25,6 +27,9 @@ export default function Mais() {
   useEffect(() => {
     if (gameId) void getBackgroundPreference(gameId).then(setBackground);
   }, [gameId]);
+
+  // Admins see GM at once; a clearance-4 manager is only known to the server: ask, and show it on success.
+  useEffect(() => { if (gameId) void useGm.getState().loadMenu(); }, [gameId]);
 
   if (!current) return null;
   const { game, user } = current;
@@ -84,7 +89,6 @@ export default function Mais() {
 
   const placeholders: [string, number][] = [
   ];
-  if (user.is_admin) placeholders.push(['GM', 7]);
 
   return (
     <Screen>
@@ -129,6 +133,15 @@ export default function Mais() {
           <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
         </Row>
       </Pressable>
+
+      {user.is_admin || gmMenu ? (
+        <Pressable onPress={() => router.push('/gm' as any)} accessibilityRole="button">
+          <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
+            <Text style={{ color: colors.text, fontFamily: font.mono }}>GM</Text>
+            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
+          </Row>
+        </Pressable>
+      ) : null}
 
       <Pressable onPress={() => router.push('/storage')} accessibilityRole="button">
         <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>

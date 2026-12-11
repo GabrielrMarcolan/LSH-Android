@@ -75,7 +75,7 @@ describe('map api', () => {
     await api.mapAction('recon_enemy'); await api.mapAction('defend', 3, false); await api.mapAction('conquer', 3);
     await api.mapHistory(); await api.operationJoin(2, 'hi'); await api.operationLeave();
     await api.squads(); await api.squadCreate('A', [1, 2], 1); await api.squadJoin(4, 'me'); await api.squadRequests(); await api.squadReview(9, true);
-    expect(calls[0].headers['X-LSH-API']).toBe('7');
+    expect(calls[0].headers['X-LSH-API']).toBe('8');
     expect(calls[0].headers.Authorization).toBe('Bearer tok');
     expect(calls.map((c) => `${c.method} ${c.path} ${JSON.stringify(c.body)}`)).toEqual([
       'GET map null', 'GET map?plot=7 null', 'GET map/image null', 'GET map/image?stamp=a%20b null',
