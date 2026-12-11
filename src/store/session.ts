@@ -13,6 +13,7 @@ import { useResources } from './resources';
 import { useResearch } from './research';
 import { useMap } from './map';
 import { useSquads } from './squads';
+import { useDocuments } from './documents';
 import { useBattle } from './battle';
 
 type Current = { game: SavedGame; token: string; user: User };
@@ -61,6 +62,7 @@ function resetStores(): void {
   useResearch.getState().reset();
   useMap.getState().reset();
   useSquads.getState().reset();
+  useDocuments.getState().reset();
   useBattle.getState().reset();
 }
 
@@ -195,6 +197,7 @@ link.addLinkListener((e) => {
     void useResearch.getState().onEvent(e.data);
     void useMap.getState().onEvent(e.data);
     void useSquads.getState().onEvent(e.data);
+    void useDocuments.getState().onEvent(e.data);
     void useBattle.getState().onEvent(e.data);
   } else if (e.kind === 'closed' && e.code === 4401) {
     // The token is no longer valid: that account (only) is removed from this phone.

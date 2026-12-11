@@ -83,7 +83,6 @@ export default function Mais() {
   }
 
   const placeholders: [string, number][] = [
-    ['DOCUMENTOS', 7],
   ];
   if (user.is_admin) placeholders.push(['GM', 7]);
 
@@ -120,6 +119,13 @@ export default function Mais() {
       <Pressable onPress={() => router.push('/squads')} accessibilityRole="button">
         <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
           <Text style={{ color: colors.text, fontFamily: font.mono }}>ESQUADRÕES</Text>
+          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
+        </Row>
+      </Pressable>
+
+      <Pressable onPress={() => router.push('/documents')} accessibilityRole="button">
+        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
+          <Text style={{ color: colors.text, fontFamily: font.mono }}>DOCUMENTOS</Text>
           <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
         </Row>
       </Pressable>

@@ -8,7 +8,7 @@ export type LinkErrorCode = 'UNREACHABLE' | 'TIMEOUT' | 'PIN_MISMATCH';
 export type HttpResult = { status: number; body: string };
 
 /** One HTTPS call. Rejects with an error whose `code` is a LinkErrorCode. */
-export function request(url: string, fingerprint: string, method: 'GET' | 'POST',
+export function request(url: string, fingerprint: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE',
   headers: Record<string, string>, body: string | null, timeoutMs: number): Promise<HttpResult> {
   return LshLink.request(url, fingerprint, method, headers, body, timeoutMs);
 }

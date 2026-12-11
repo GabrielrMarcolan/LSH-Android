@@ -47,6 +47,10 @@ export default function RootLayout() {
         <Stack.Screen name="storage" />
         <Stack.Screen name="research" />
         <Stack.Screen name="squads" />
+        <Stack.Screen name="documents/index" />
+        <Stack.Screen name="documents/[id]" />
+        <Stack.Screen name="documents/new" />
+        <Stack.Screen name="documents/trash" />
       </Stack>
       <Banner />
     </SafeAreaProvider>

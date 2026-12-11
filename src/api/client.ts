@@ -47,7 +47,7 @@ export function wsUrl(game: SavedGame): string {
 }
 
 /** The phone service API level this app speaks (sent as X-LSH-API; the native WebSocket sends it too). */
-export const API_LEVEL = 6;
+export const API_LEVEL = 7;
 
 function headers(token?: string, json?: boolean): Record<string, string> {
   const h: Record<string, string> = { 'X-LSH-API': String(API_LEVEL) };
@@ -79,7 +79,7 @@ function httpError(status: number, body: string): LshError {
   return new LshError(code || `http_${status}`, serverMessage || messages.unknown);
 }
 
-async function call(url: string, game: SavedGame, method: 'GET' | 'POST', hdrs: Record<string, string>,
+async function call(url: string, game: SavedGame, method: 'GET' | 'POST' | 'PUT' | 'DELETE', hdrs: Record<string, string>,
   body: string | null, timeoutMs: number): Promise<any> {
   let res: link.HttpResult;
   try {
@@ -126,7 +126,7 @@ export async function logout(game: SavedGame, token: string): Promise<void> {
 }
 
 /** A signed-in call to /api/g/{gameId}/{path} on game.host. `body` is sent as JSON (POST). */
-export async function authed(game: SavedGame, token: string, method: 'GET' | 'POST', path: string,
+export async function authed(game: SavedGame, token: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string,
   body?: unknown, timeoutMs: number = CALL_TIMEOUT_MS): Promise<any> {
   const json = body !== undefined;
   return call(`${baseUrl(game, game.host)}/${path}`, game, method, headers(token, json),

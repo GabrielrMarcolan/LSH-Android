@@ -42,7 +42,7 @@ describe('research store', () => {
   it('loads the tree with the X-LSH-API 6 header', async () => {
     await useResearch.getState().load();
     expect(useResearch.getState().state!.nodes[0].node_key).toBe('bsh_hereditario');
-    expect(calls[0].headers['X-LSH-API']).toBe('6');
+    expect(calls[0].headers['X-LSH-API']).toBe('7');
   });
 
   it('out of focus, a resources event does not re-read the tree; focus loads it again', async () => {

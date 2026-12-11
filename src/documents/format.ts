@@ -1,0 +1,15 @@
+// Wording of the DOCUMENTS screens (the PC's texts). Pure: no rule is computed here.
+import type { DocumentRow } from '../api/documents';
+
+export const deleteQuestion = (title: string): string => `Move '${title}' to trash?`;
+export const NOT_IN_TRASH = 'That document is no longer in the trash.';
+export const RESTORED = 'Document restored.';
+
+/** "MISSION · CONQUISTA · L2"; templated documents lead with "CASE #3". */
+export function rowLine(d: DocumentRow): string {
+  const tpl = d.template_name ? `${d.template_name} #${d.template_number ?? ''} · ` : '';
+  return `${tpl}${d.doc_type} · ${d.division} · L${d.clearance}`;
+}
+
+/** The ISO-ish stamp the server keeps, shortened for lists ("2026-12-11 09:30"). */
+export const stamp = (s: string | null | undefined): string => (s ?? '').replace('T', ' ').slice(0, 16);
