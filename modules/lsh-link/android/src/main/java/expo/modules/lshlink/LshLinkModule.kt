@@ -97,7 +97,7 @@ class LshLinkModule : Module() {
         .build()
       val contentType = headers.entries.firstOrNull { it.key.equals("Content-Type", ignoreCase = true) }
         ?.value?.toMediaTypeOrNull() ?: "application/json; charset=utf-8".toMediaType()
-      val requestBody = if (method == "POST") (body ?: "").toRequestBody(contentType) else null
+      val requestBody = if (method == "POST" || method == "PUT") (body ?: "").toRequestBody(contentType) else null
       val builder = Request.Builder().url(url).method(method, requestBody)
       headers.forEach { (name, value) -> builder.header(name, value) }
       client.newCall(builder.build())

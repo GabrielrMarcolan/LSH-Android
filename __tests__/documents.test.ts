@@ -123,4 +123,15 @@ describe('documents store', () => {
     server['docs/trash/3/restore'] = () => ok({ restored: false });
     expect(await useDocuments.getState().restore(3)).toBe(false);
   });
+
+  it('PUT carries its JSON body and DELETE carries none', async () => {
+    await useDocuments.getState().open(5);
+    await useDocuments.getState().save(5, { title: 'T', body: 'B', clearance: 1, created_at: null, expected_updated_at: null });
+    await useDocuments.getState().remove(5);
+    const put = request.mock.calls.find((c) => c[2] === 'PUT')!;
+    expect(JSON.parse(put[4]).title).toBe('T');
+    expect(put[3]['Content-Type']).toBe('application/json');
+    const del = request.mock.calls.find((c) => c[2] === 'DELETE')!;
+    expect(del[4]).toBeNull();
+  });
 });
