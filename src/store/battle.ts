@@ -278,7 +278,10 @@ export const useBattle = create<BattleStore>((set, get) => {
       const { aimKey, aimCell, preview } = get();
       const pin = myPinId();
       if (pin === null || !aimKey) throw new LshError('invalid', 'Pick an attack first.');
-      const r = await api.attack(pin, aimKey, aimCell, preview?.target ?? null);
+      // only the preview of the cell aimed at now (a quick second tap leaves the old one on screen)
+      const aim = preview?.aim;
+      if (!aimCell || !aim || aim[0] !== aimCell[0] || aim[1] !== aimCell[1]) throw new LshError('invalid', 'Wait for the aim to load.');
+      const r = await api.attack(pin, aimKey, aim as [number, number], preview?.target ?? null);
       overlaySeq += 1;
       set({ ...noOverlay });
       return r;

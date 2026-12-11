@@ -7,7 +7,7 @@ import type { PerkOption } from '../api/battle';
 import {
   INSTINCT_PERK, KIND_COLORS, REACTION_HELP, STATE_COLORS, STEEL_PERK, TARGET_COLORS, attackKeys, attackLabel, attributeLabel,
   conditionLines, hpBar, initiativeBadge, initials, panelButtons, perkBlocked, perkHow, perkParams, reactionButtons,
-  reactionSecondsLeft, stateText, turnCards, turnLine, vitalsLine, waitingLines, NO_PERKS_TEXT, type ReactionButton,
+  stateText, turnCards, turnLine, vitalsLine, waitingLines, NO_PERKS_TEXT, type ReactionButton,
 } from './format';
 
 type Loose = { [key: string]: any };
@@ -121,11 +121,13 @@ export function AttackPicker({ visible, pin, onPick, onClose, toast }: { toast?:
 }
 
 // ------------------------------------------------------------------ aim bar (preview + CONFIRM)
-export function AimBar({ attackKey, preview, busy, onConfirm, onCancel }: { attackKey: string; preview: Loose | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function AimBar({ attackKey, preview, aimCell, busy, onConfirm, onCancel }: { attackKey: string; preview: Loose | null; aimCell: number[] | null; busy: boolean; onConfirm: () => void; onCancel: () => void }) {
   const shot = preview?.shot;
+  const current = !!preview?.aim && !!aimCell && preview.aim[0] === aimCell[0] && preview.aim[1] === aimCell[1];
   const hits: string[] = (shot?.hits ?? []).map((h: Loose) => String(h.name));
   let text = 'Tap a cell on the board to aim.';
-  if (preview?.aim) {
+  if (preview?.aim && !current) text = 'Loading the aim…';
+  else if (preview?.aim) {
     if (!preview.can_fire) text = preview.reason || "That tile can't be aimed at.";
     else text = hits.length ? `HITS: ${hits.join(', ')}` : shot?.placement ? 'Place it here.' : 'Nothing there: a guess.';
   }
@@ -134,7 +136,7 @@ export function AimBar({ attackKey, preview, busy, onConfirm, onCancel }: { atta
       <Text style={{ color: TARGET_COLORS.valid, ...mono, fontSize: 12, fontWeight: '700' }}>🎯 AIMING // {attackKey}</Text>
       <Text style={{ color: preview?.aim && !preview.can_fire ? colors.error : colors.text, fontSize: 12 }}>{text}</Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        <Chip label="CONFIRM" onPress={onConfirm} disabled={busy || !preview?.aim || !preview.can_fire} />
+        <Chip label="CONFIRM" onPress={onConfirm} disabled={busy || !current || !preview?.can_fire} />
         <Chip label="✕ CANCEL" tone="amber" onPress={onCancel} />
       </View>
     </View>
@@ -145,28 +147,29 @@ export function AimBar({ attackKey, preview, busy, onConfirm, onCancel }: { atta
 export function ReactionModal({ item, count, busy, onReact, toast }: { toast?: React.ReactNode; item: Loose | null; count: number; busy: boolean; onReact: (requestId: number, reaction: string, counterKey: string | null, perks: string[]) => void }) {
   const [counter, setCounter] = useState<string | null>(null);
   const [ticks, setTicks] = useState<string[]>([]);
-  const [now, setNow] = useState(Date.now());
+  const [aside, setAside] = useState(false);
   const id = item?.id ?? null;
-  useEffect(() => { setCounter(item?.counter_dice?.[0] ?? null); setTicks([]); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const timed = item ? reactionSecondsLeft(item, now) !== null : false;
-  useEffect(() => {
-    if (!timed) return undefined;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [timed]);
+  useEffect(() => { setCounter(item?.counter_dice?.[0] ?? null); setTicks([]); setAside(false); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   const buttons = useMemo(() => (item ? reactionButtons(item) : []), [item]);
   if (!item) return null;
-  const left = reactionSecondsLeft(item, now);
   const perks: Loose[] = item.perks ?? [];
   const steel = perks.find((p) => p.key === STEEL_PERK);
   const others = perks.filter((p) => p.key !== STEEL_PERK);
   const send = (b: ReactionButton) => onReact(item.id, b.key, b.key === 'CONTRA' ? counter : null, ticks);
+  if (aside) {
+    return (
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.sm, backgroundColor: colors.panel, borderTopWidth: 1, borderColor: colors.amber, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text style={{ flex: 1, color: colors.amber, ...mono, fontSize: 12, fontWeight: '700' }} numberOfLines={2}>⚔ REACT! {item.attacker} → {item.target}{count > 1 ? ` (${count})` : ''}</Text>
+        <Chip label="SHOW" onPress={() => setAside(false)} />
+      </View>
+    );
+  }
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => {}}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => setAside(true)}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: spacing.lg }}>
         <View style={{ backgroundColor: colors.panel, borderRadius: 8, borderWidth: 1, borderColor: colors.amber, padding: spacing.md, maxHeight: '90%' }}>
           <ScrollView>
-            <Text style={{ color: colors.amber, ...mono, fontWeight: '700', fontSize: 15 }}>⚔ REACT!{count > 1 ? ` (${count})` : ''}{left !== null ? `  ·  ${left}s` : ''}</Text>
+            <Text style={{ color: colors.amber, ...mono, fontWeight: '700', fontSize: 15 }}>⚔ REACT!{count > 1 ? ` (${count})` : ''}</Text>
             <Text style={{ color: colors.text, marginTop: spacing.sm }}>
               <Text style={{ fontWeight: '700' }}>{item.attacker}</Text> attacks <Text style={{ fontWeight: '700' }}>{item.target}</Text> with <Text style={{ fontWeight: '700' }}>{item.label}</Text>
             </Text>
@@ -178,6 +181,7 @@ export function ReactionModal({ item, count, busy, onReact, toast }: { toast?: R
                 const on = ticks.includes(p.key);
                 return <Chip key={p.key} tone="plain" selected={on} label={`${on ? '☑' : '☐'} ${p.key === INSTINCT_PERK ? '⚡' : '🧮'} ${p.name}`} onPress={() => setTicks(on ? ticks.filter((k) => k !== p.key) : [...ticks, p.key])} />;
               })}
+              <Chip label="VIEW BOARD" tone="plain" onPress={() => setAside(true)} />
               {buttons.map((b) => <Chip key={b.key} label={b.label} disabled={busy || b.disabled} onPress={() => send(b)} tone={b.key === 'NENHUMA' ? 'plain' : 'green'} />)}
               {(item.counter_dice ?? []).length ? (
                 <View style={{ gap: spacing.xs }}>

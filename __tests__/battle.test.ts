@@ -183,6 +183,17 @@ describe('battle store', () => {
     expect(useBattle.getState().preview).toBeNull();
   });
 
+  it('CONFIRM refuses a preview that is not for the cell aimed at now', async () => {
+    await useBattle.getState().loadBattle();
+    server['battle/preview'] = () => ok({ pin_id: 11, valid: [], blocked: [], fire: [], aim: [4, 4], shot: { ok: true }, can_fire: true, reason: '', target: 12 });
+    await useBattle.getState().startAim('Garra');
+    await useBattle.getState().aimAt(4, 4);
+    useBattle.setState({ aimCell: [5, 5] });              // (a second tap whose preview has not arrived)
+    const before = calls.length;
+    await expect(useBattle.getState().confirmAttack()).rejects.toThrow();
+    expect(calls.slice(before).some((c) => c.path === 'battle/attack')).toBe(false);
+  });
+
   it('a state change re-reads the overlay the screen is showing', async () => {
     await useBattle.getState().loadBattle();
     server['battle/reach'] = () => ok({ pin_id: 11, origin: [2, 3], cells: [], budget: 0, speed: 5, on_turn: true, movable: true, shown: true, blocked: [] });

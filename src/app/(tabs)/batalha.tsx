@@ -25,6 +25,7 @@ export default function BatalhaTab() {
   const droppedFor = useBattle((s) => s.droppedFor);
   const mode = useBattle((s) => s.mode);
   const aimKey = useBattle((s) => s.aimKey);
+  const aimCell = useBattle((s) => s.aimCell);
   const reach = useBattle((s) => s.reach);
   const preview = useBattle((s) => s.preview);
   const error = useBattle((s) => s.error);
@@ -100,7 +101,7 @@ export default function BatalhaTab() {
     if (store.mode === 'move') {
       if (!moveTapAllowed(store.reach, cell)) { setNotice(''); setFail('That cell is out of reach.'); return; }
       const send = () => { void run(() => store.moveTo(cell[0], cell[1]), moveText); };
-      if (store.reach && !store.reach.on_turn) {
+      if (store.reach && !store.reach.on_turn && session.phase === 'BATTLE') {   // (while initiative is rolled the move is free)
         Alert.alert('NOT YOUR TURN', 'This move is only a request: the GM decides. Send it?', [{ text: 'CANCEL', style: 'cancel' }, { text: 'SEND', onPress: send }]);
       } else send();
     } else if (store.mode === 'aim') {
@@ -136,12 +137,12 @@ export default function BatalhaTab() {
         />
       </View>
       {mode === 'aim' && aimKey ? (
-        <AimBar attackKey={aimKey} preview={preview} busy={busy} onCancel={() => useBattle.getState().cancel()}
+        <AimBar attackKey={aimKey} preview={preview} aimCell={aimCell} busy={busy} onCancel={() => useBattle.getState().cancel()}
           onConfirm={() => { void run(() => useBattle.getState().confirmAttack(), rollText); }} />
       ) : mode === 'move' ? (
         <View style={{ padding: spacing.sm, backgroundColor: colors.panel, borderTopWidth: 1, borderColor: colors.line }}>
           <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 12, fontWeight: '700' }}>
-            👣 MOVE // {reach ? (reach.on_turn ? `tap a green cell (${reach.budget} of ${reach.speed} blocks)` : 'not your turn: tap a cell, the GM decides') : 'loading…'}
+            👣 MOVE // {reach ? (reach.on_turn ? `tap a green cell (${reach.budget} of ${reach.speed} blocks)` : session.phase === 'BATTLE' ? 'not your turn: tap a cell, the GM decides' : 'tap a cell to place your pin') : 'loading…'}
           </Text>
         </View>
       ) : null}

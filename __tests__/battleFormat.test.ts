@@ -1,6 +1,6 @@
 import {
   attackKeys, attackLabel, cellsPath, conditionTags, fogRuns, hpBar, initials, knownTokens, moveTapAllowed, orderedPins, overlaySets,
-  panelButtons, perkBlocked, perkParams, reactionButtons, reactionSecondsLeft, rollText, tileColor, tokenUri, turnCards, waitingLines,
+  panelButtons, perkBlocked, perkParams, reactionButtons, rollText, tileColor, tokenUri, turnCards, waitingLines,
   moveText, saveText, vitalsLine,
 } from '../src/battle/format';
 import { CELL, boardLimits, cellAt, fitBoard } from '../src/battle/board';
@@ -110,7 +110,7 @@ describe('which buttons the payload shows', () => {
   it('hides the live buttons outside the battle, when down, carried, or after running', () => {
     const p = pin({ actions: { standard: true, extra: {}, ran: true }, custom_dice: ['A'] });
     expect(panelButtons(state(p), p).dash).toBe(false);
-    expect(panelButtons({ ...state(p), session: { phase: 'ROLLING', status: 'BATTLE' } }, p)).toMatchObject({ move: false, attack: false, perk: false });
+    expect(panelButtons({ ...state(p), session: { phase: 'ROLLING', status: 'BATTLE' } }, p)).toMatchObject({ move: true, attack: false, perk: false });  // (the PC lets a player place the pin while initiative is rolled)
     const down = pin({ state: 'DEFEATED', custom_dice: ['A'] });
     expect(panelButtons(state(down), down)).toMatchObject({ move: false, attack: false });
     const carried = pin({ carried_by: 9 });
@@ -150,10 +150,9 @@ describe('reactions', () => {
     expect(spent.map((x) => x.disabled)).toEqual([true, true, true, false]);
     expect(reactionButtons({ ...item, counter_dice: [] })[2].disabled).toBe(true);
   });
-  it('counts down to a deadline only when the payload carries one', () => {
-    expect(reactionSecondsLeft({}, 0)).toBeNull();
-    expect(reactionSecondsLeft({ deadline: 100 }, 90_500)).toBe(10);
-    expect(reactionSecondsLeft({ deadline: 100 }, 200_000)).toBe(0);
+  it('shows "?" where the server sent no option value (no invented numbers)', () => {
+    const labels = reactionButtons({ options: {}, counter_dice: ['Garra'], spent: '' }).map((x) => x.label);
+    expect(labels).toEqual(['💨 ESQUIVA ? (?)', '🛡 BLOQUEIO ? (?)', '🔁 CONTRA-ATAQUE ?', '😶 NO REACTION']);
   });
 });
 

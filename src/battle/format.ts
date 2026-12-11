@@ -191,7 +191,7 @@ export function panelButtons(state: Loose | null, pin: Loose | null): {
   const attackKeys = Object.keys(pin.attacks ?? {});
   const dice: string[] = Array.isArray(pin.custom_dice) ? pin.custom_dice : [];
   return {
-    move: live && !down && (pin.carried_by === null || pin.carried_by === undefined),
+    move: (live || phase === 'ROLLING') && !down && (pin.carried_by === null || pin.carried_by === undefined),
     attack: live && !down && dice.length + attackKeys.length > 0,
     dash: live && !!actions && !!actions.standard && !actions.ran && !down,
     aura: live && pin.aura && typeof pin.aura === 'object' ? !!pin.aura.on : null,
@@ -306,15 +306,20 @@ export type ReactionButton = { key: 'ESQUIVA' | 'BLOQUEIO' | 'CONTRA' | 'NENHUMA
 /** The reaction buttons of one pending reaction, with the server's option values and its `spent` refusal. */
 export function reactionButtons(item: Loose): ReactionButton[] {
   const options = item.options ?? {};
-  const dodge = Number(options.ESQUIVA?.value ?? 8);
-  const block = Number(options.BLOQUEIO?.value ?? 8);
-  const counter = Number(options.CONTRA?.value ?? 8);
+  const shown = (value: unknown): { n: number; text: string } => {
+    const n = Number(value);
+    return value === null || value === undefined || !Number.isFinite(n) ? { n: NaN, text: '?' } : { n, text: String(n) };
+  };
+  const bonus = (v: { n: number; text: string }) => (Number.isNaN(v.n) ? '?' : String(v.n + TEST_BONUS));
+  const dodge = shown(options.ESQUIVA?.value);
+  const block = shown(options.BLOQUEIO?.value);
+  const counter = shown(options.CONTRA?.value);
   const spent = String(item.spent ?? '');
   const noCounter = !(item.counter_dice ?? []).length;
   return [
-    { key: 'ESQUIVA', label: `${REACTION_LABELS.ESQUIVA} ${dodge} (${dodge + TEST_BONUS})`, tip: `${dodge}, or ${dodge + TEST_BONUS} if your VIGOR test comes out 15+. Works: no damage.`, disabled: !!spent },
-    { key: 'BLOQUEIO', label: `${REACTION_LABELS.BLOQUEIO} ${block} (${block + TEST_BONUS})`, tip: `${block}, or ${block + TEST_BONUS} if your TÉCNICA test comes out 15+. Works: damage ÷ 2 − VIGOR. Fails: damage − (1 + VIGOR ÷ 2)`, disabled: !!spent },
-    { key: 'CONTRA', label: `${REACTION_LABELS.CONTRA} ${counter}`, tip: noCounter ? 'You need an attack (custom die) to strike back with' : 'You take the hit; if it works you strike back', disabled: !!spent || noCounter },
+    { key: 'ESQUIVA', label: `${REACTION_LABELS.ESQUIVA} ${dodge.text} (${bonus(dodge)})`, tip: `${dodge.text}, or ${bonus(dodge)} if your VIGOR test comes out 15+. Works: no damage.`, disabled: !!spent },
+    { key: 'BLOQUEIO', label: `${REACTION_LABELS.BLOQUEIO} ${block.text} (${bonus(block)})`, tip: `${block.text}, or ${bonus(block)} if your TÉCNICA test comes out 15+. Works: damage ÷ 2 − VIGOR. Fails: damage − (1 + VIGOR ÷ 2)`, disabled: !!spent },
+    { key: 'CONTRA', label: `${REACTION_LABELS.CONTRA} ${counter.text}`, tip: noCounter ? 'You need an attack (custom die) to strike back with' : 'You take the hit; if it works you strike back', disabled: !!spent || noCounter },
     { key: 'NENHUMA', label: REACTION_LABELS.NENHUMA, tip: 'Keep your reaction for later this round', disabled: false },
   ];
 }
@@ -324,13 +329,6 @@ export const REACTION_HELP = "ESQUIVA: no damage · BLOQUEIO: less damage, even 
 /** The reaction waiting for this viewer's pin (the first one), from the state the server gave. */
 export function pendingReaction(reactions: Loose[] | null | undefined): Loose | null {
   return reactions && reactions.length ? reactions[0] : null;
-}
-
-/** Seconds left to a reaction's deadline when the payload carries one (`deadline`: epoch seconds), else null. */
-export function reactionSecondsLeft(item: Loose, nowMs: number): number | null {
-  const d = item?.deadline;
-  if (typeof d !== 'number' || !Number.isFinite(d)) return null;
-  return Math.max(0, Math.ceil(d - nowMs / 1000));
 }
 
 // ------------------------------------------------------------------ result texts
