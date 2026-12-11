@@ -59,10 +59,10 @@ export function TurnStrip({ state, selected, onPick }: { state: Loose; selected:
 }
 
 // ------------------------------------------------------------------ my pin panel
-export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAura, onReforco, onPerk, onSave, onRoll, onCancel }: {
+export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAura, onReforco, onPerk, onSave, onRoll, onCancel, onInitiative }: {
   state: Loose; pin: Loose; busy: boolean; mode: string;
   onMove: () => void; onAttack: () => void; onDash: () => void; onAura: (on: boolean) => void; onReforco: () => void; onPerk: () => void;
-  onSave: (condition: string) => void; onRoll: (key: string) => void; onCancel: () => void;
+  onSave: (condition: string) => void; onRoll: (key: string) => void; onCancel: () => void; onInitiative: () => void;
 }) {
   const b = panelButtons(state, pin);
   const phase = state.session.phase;
@@ -74,7 +74,7 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
       {pin.actions ? <Text style={{ color: colors.green, ...mono, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
       {lines.map((l, i) => <Text key={i} style={{ color: l.startsWith('⏳') ? colors.amber : '#ffb36b', fontSize: 12 }}>{l}</Text>)}
       {!pin.sheet_id ? <Text style={{ color: colors.muted, fontSize: 12 }}>No ficha linked: only d20 rolls.</Text> : null}
-      {b.awaitingRoll ? <Text style={{ color: colors.amber, ...mono, fontSize: 12 }}>🎲 WAITING FOR YOUR INITIATIVE ROLL (the GM rolls it on the PC)</Text> : null}
+      {b.awaitingRoll ? <Chip label="🎲 ROLL INITIATIVE (1d20)" onPress={onInitiative} disabled={busy} tone="amber" /> : null}
       {mode !== 'idle' ? <Chip label="✕ CANCEL" tone="amber" onPress={onCancel} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {b.move ? <Chip label="👣 MOVE" onPress={onMove} disabled={busy} selected={mode === 'move'} /> : null}
@@ -99,7 +99,7 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
 }
 
 // ------------------------------------------------------------------ attack picker
-export function AttackPicker({ visible, pin, onPick, onClose }: { visible: boolean; pin: Loose; onPick: (key: string) => void; onClose: () => void }) {
+export function AttackPicker({ visible, pin, onPick, onClose, toast }: { toast?: React.ReactNode; visible: boolean; pin: Loose; onPick: (key: string) => void; onClose: () => void }) {
   const keys = attackKeys(pin);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -114,6 +114,7 @@ export function AttackPicker({ visible, pin, onPick, onClose }: { visible: boole
           </ScrollView>
           <View style={{ marginTop: spacing.md }}><Chip label="CLOSE" tone="plain" onPress={onClose} /></View>
         </View>
+        {toast}
       </View>
     </Modal>
   );
@@ -141,7 +142,7 @@ export function AimBar({ attackKey, preview, busy, onConfirm, onCancel }: { atta
 }
 
 // ------------------------------------------------------------------ reaction
-export function ReactionModal({ item, count, busy, onReact }: { item: Loose | null; count: number; busy: boolean; onReact: (requestId: number, reaction: string, counterKey: string | null, perks: string[]) => void }) {
+export function ReactionModal({ item, count, busy, onReact, toast }: { toast?: React.ReactNode; item: Loose | null; count: number; busy: boolean; onReact: (requestId: number, reaction: string, counterKey: string | null, perks: string[]) => void }) {
   const [counter, setCounter] = useState<string | null>(null);
   const [ticks, setTicks] = useState<string[]>([]);
   const [now, setNow] = useState(Date.now());
@@ -190,13 +191,14 @@ export function ReactionModal({ item, count, busy, onReact }: { item: Loose | nu
             <Text style={{ color: item.spent ? colors.amber : colors.muted, fontSize: 11, marginTop: spacing.md }}>{item.spent || REACTION_HELP}</Text>
           </ScrollView>
         </View>
+        {toast}
       </View>
     </Modal>
   );
 }
 
 // ------------------------------------------------------------------ USAR PERK
-export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose }: {
+export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose, toast }: { toast?: React.ReactNode;
   visible: boolean; options: PerkOption[] | null; pin: Loose; pins: Loose[]; busy: boolean;
   onUse: (key: string, note: string, extra: { target: number | null; choice: string | null; amount: number | null }) => void; onClose: () => void;
 }) {
@@ -261,6 +263,7 @@ export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose }:
           </ScrollView>
           <View style={{ marginTop: spacing.md }}><Chip label="CLOSE" tone="plain" onPress={onClose} /></View>
         </View>
+        {toast}
       </View>
     </Modal>
   );

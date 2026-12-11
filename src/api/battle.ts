@@ -62,6 +62,7 @@ export function react(requestId: number, reaction: string, counterKey?: string |
   if (counterKey) body.counter_key = counterKey;
   return call('POST', 'battle/react', body);
 }
+export const initiative = (pin: number): Promise<any> => call('POST', 'battle/initiative', { pin_id: pin });
 export const save = (pin: number, condition: string): Promise<any> => call('POST', 'battle/save', { pin_id: pin, condition });
 export const roll = (pin: number, key: string): Promise<any> => call('POST', 'battle/roll', { pin_id: pin, key });
 export async function perks(pin: number): Promise<PerkOption[]> { return (await call('GET', `battle/perks?pin=${pin}`)).perks; }

@@ -199,6 +199,9 @@ describe('battle store', () => {
     server['battle/react'] = () => ok({ texto: 'dodged', applied: true });
     await useBattle.getState().react(7, 'CONTRA', 'Garra', ['neu_instintiva']);
     expect(calls.find((c) => c.path === 'battle/react')?.body).toEqual({ request_id: 7, reaction: 'CONTRA', perks: ['neu_instintiva'], counter_key: 'Garra' });
+    server['battle/initiative'] = () => ok(14);
+    expect(await useBattle.getState().initiative()).toBe(14);
+    expect(calls.find((c) => c.path === 'battle/initiative')?.body).toEqual({ pin_id: 11 });
     await useBattle.getState().setAura(true);
     await useBattle.getState().roll('vigor');
     await useBattle.getState().save('Burning');

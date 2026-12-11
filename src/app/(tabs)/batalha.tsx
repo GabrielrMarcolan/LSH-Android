@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { RESET_CODE, useBattle } from '../../store/battle';
 import { useRequireSession } from '../../notify/useRequireSession';
@@ -99,7 +99,10 @@ export default function BatalhaTab() {
     if (!cell) { if (store.mode === 'idle') setSelected(null); return; }
     if (store.mode === 'move') {
       if (!moveTapAllowed(store.reach, cell)) { setNotice(''); setFail('That cell is out of reach.'); return; }
-      void run(() => store.moveTo(cell[0], cell[1]), moveText);
+      const send = () => { void run(() => store.moveTo(cell[0], cell[1]), moveText); };
+      if (store.reach && !store.reach.on_turn) {
+        Alert.alert('NOT YOUR TURN', 'This move is only a request: the GM decides. Send it?', [{ text: 'CANCEL', style: 'cancel' }, { text: 'SEND', onPress: send }]);
+      } else send();
     } else if (store.mode === 'aim') {
       void store.aimAt(cell[0], cell[1]);
     } else {
@@ -155,6 +158,7 @@ export default function BatalhaTab() {
               onSave={(c) => { void run(() => useBattle.getState().save(c), (r) => saveText(c, r)); }}
               onRoll={(k) => { void run(() => useBattle.getState().roll(k), rollText); }}
               onCancel={() => useBattle.getState().cancel()}
+              onInitiative={() => { void run(() => useBattle.getState().initiative(), (v) => `INITIATIVE // you rolled ${typeof v === 'number' ? v : JSON.stringify(v)}`); }}
             />
           ) : (
             <Text style={{ color: colors.muted, padding: spacing.md }}>You are watching: you have no pin in this battle.</Text>
@@ -169,14 +173,14 @@ export default function BatalhaTab() {
           </View>
         </ScrollView>
       </View>
-      {pin ? <AttackPicker visible={picker} pin={pin} onClose={() => setPicker(false)} onPick={(k) => { setPicker(false); void useBattle.getState().startAim(k); }} /> : null}
+      {pin ? <AttackPicker toast={toast} visible={picker} pin={pin} onClose={() => setPicker(false)} onPick={(k) => { setPicker(false); void useBattle.getState().startAim(k); }} /> : null}
       {pin ? (
-        <PerkModal visible={perkOpen} options={perkList} pin={pin} pins={pins} busy={busy} onClose={() => setPerkOpen(false)}
+        <PerkModal toast={toast} visible={perkOpen} options={perkList} pin={pin} pins={pins} busy={busy} onClose={() => setPerkOpen(false)}
           onUse={(key, note, extra) => { void run(() => useBattle.getState().requestPerk(key, note, extra), perkText).then((ok) => { if (ok) setPerkOpen(false); }); }} />
       ) : null}
-      <ReactionModal item={reaction} count={reactions.length} busy={busy}
+      <ReactionModal toast={toast} item={reaction} count={reactions.length} busy={busy}
         onReact={(id, r, counter, perks) => { void run(() => useBattle.getState().react(id, r, counter, perks), reactText); }} />
-      {perkOpen || reaction ? null : toast}
+      {perkOpen || reaction || picker ? null : toast}
     </View>
   );
 }

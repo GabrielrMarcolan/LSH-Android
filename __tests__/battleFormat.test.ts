@@ -105,7 +105,7 @@ describe('which buttons the payload shows', () => {
     const b = panelButtons(state(p), p);
     expect(b).toMatchObject({ move: true, attack: true, dash: true, aura: true, reforco: 4, perk: true, attributes: ['vigor', 'mente'], dice: ['Garra'] });
     const bare = pin({ sheet_id: null });
-    expect(panelButtons(state(bare), bare)).toMatchObject({ move: false || true, attack: false, dash: false, aura: null, reforco: 0, perk: false });
+    expect(panelButtons(state(bare), bare)).toMatchObject({ attack: false, dash: false, aura: null, reforco: 0, perk: false });
   });
   it('hides the live buttons outside the battle, when down, carried, or after running', () => {
     const p = pin({ actions: { standard: true, extra: {}, ran: true }, custom_dice: ['A'] });

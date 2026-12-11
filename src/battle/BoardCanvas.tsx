@@ -172,6 +172,7 @@ export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, t
     if (fitted.current !== sig) { fitted.current = sig; apply(fitBoard(box, cols, rows)); } else apply(clampBoard(live.current.view, box, limits, cols, rows));
   }, [box, cols, rows, limits, apply]);
 
+  const lastPage = useRef<Point>({ x: 0, y: 0 });
   const g = useRef({ origin: { x: 0, y: 0 }, last: null as Point | null, down: 0, moved: false, tap: { x: 0, y: 0 }, pinch: null as null | { v: BoardView; a: Point; b: Point } });
   const responder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -181,6 +182,7 @@ export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, t
       const t = e.nativeEvent;
       measure();
       const o = origin.current;
+      lastPage.current = { x: t.pageX, y: t.pageY };
       g.current = { origin: o, last: { x: t.pageX, y: t.pageY }, down: Date.now(), moved: false, tap: { x: t.pageX - o.x, y: t.pageY - o.y }, pinch: null };
     },
     onPanResponderMove: (e: GestureResponderEvent) => {
@@ -215,8 +217,13 @@ export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, t
     onPanResponderRelease: () => {
       const s = g.current;
       if (!s.moved && Date.now() - s.down < TAP_MS) {
-        const { view: v, onCell: tapped } = live.current;
-        tapped(cellAt(s.tap, v, dims.current.cols, dims.current.rows));
+        const page = lastPage.current;
+        const done = (o: Point) => {
+          const { view: v, onCell: tapped } = live.current;
+          tapped(cellAt({ x: page.x - o.x, y: page.y - o.y }, v, dims.current.cols, dims.current.rows));
+        };
+        if (holder.current) holder.current.measure((_x: number, _y: number, _w: number, _h: number, px: number, py: number) => { origin.current = { x: px, y: py }; done(origin.current); });
+        else done(s.origin);
       }
     },
   }), [apply, measure]);

@@ -48,6 +48,7 @@ type BattleStore = {
   confirmAttack(): Promise<any>;
   dash(): Promise<any>;
   react(requestId: number, reaction: string, counterKey?: string | null, perks?: string[]): Promise<any>;
+  initiative(): Promise<any>;
   save(condition: string): Promise<any>;
   roll(key: string): Promise<any>;
   perks(): Promise<api.PerkOption[]>;
@@ -285,6 +286,7 @@ export const useBattle = create<BattleStore>((set, get) => {
 
     dash: () => enqueue(async () => api.dash(need(myPinId()))),
     react: (requestId, reaction, counterKey, perks) => enqueue(() => api.react(requestId, reaction, counterKey, perks ?? [])),
+    initiative: () => enqueue(async () => api.initiative(need(myPinId()))),
     save: (condition) => enqueue(async () => api.save(need(myPinId()), condition)),
     roll: (key) => enqueue(async () => api.roll(need(myPinId()), key)),
     async perks() { return api.perks(need(myPinId())); },
