@@ -5,7 +5,7 @@
 import { create } from 'zustand';
 import * as api from '../api/gm';
 import type {
-  ArsenalCatalog, EconomyView, ItemType, ItemTypeValues, ItemValues, LedgerRow, NodeForm, UserRow,
+  ArsenalCatalog, EconomyView, ItemType, ItemTypeChoices, ItemTypeValues, ItemValues, LedgerRow, NodeForm, UserRow,
 } from '../api/gm';
 import type { ResearchState } from '../api/resources';
 import type { LshError } from '../api/client';
@@ -16,6 +16,7 @@ type CatalogState = {
   history: { userId: number; rows: LedgerRow[] } | null;
   arsenal: ArsenalCatalog | null;
   itemTypes: ItemType[] | null;
+  typeChoices: ItemTypeChoices | null;
   operators: UserRow[] | null;
   research: { userId: number; state: ResearchState } | null;
   nodeForm: NodeForm | null;
@@ -57,6 +58,7 @@ const initial = {
   history: null as CatalogState['history'],
   arsenal: null as ArsenalCatalog | null,
   itemTypes: null as ItemType[] | null,
+  typeChoices: null as ItemTypeChoices | null,
   operators: null as UserRow[] | null,
   research: null as CatalogState['research'],
   nodeForm: null as NodeForm | null,
@@ -79,19 +81,28 @@ export const useGmCatalog = create<CatalogState>((set, get) => {
     }
   }
 
-  /** A write the server may refuse: remember the text, rethrow; on success run `applied`, then `after` (a re-read). */
-  async function write<T>(run: () => Promise<T>, notice: string, after: () => Promise<void>, applied?: (r: T) => void): Promise<void> {
+  /** A write: whatever fails (a refusal, a timeout, the PC unreachable, a 500) keeps its text in `error` (unless the
+   *  session was reset meanwhile) and rethrows. `onFail` (a re-read after a refusal, e.g. the item vanished) runs
+   *  before the rethrow; on success run `applied`, then `after` (a re-read). `quiet` (GIVE / REMOVE: the ficha
+   *  screen reports its own result) leaves the store's error and notice alone. */
+  async function write<T>(
+    run: () => Promise<T>, notice: string, after: () => Promise<void>, applied?: (r: T) => void,
+    opts: { onFail?: () => Promise<void>; quiet?: boolean } = {},
+  ): Promise<void> {
     const gen = generation;
     let out: T;
     try {
       out = await run();
     } catch (e) {
-      if (gen === generation && isRuleRefusal(e)) set({ error: e.message });
+      if (gen === generation) {
+        if (!opts.quiet) set({ error: (e as { message?: string } | null)?.message || 'Could not reach the PC.' });
+        if (opts.onFail && isRuleRefusal(e)) { try { await opts.onFail(); } catch { /* the list keeps what it had */ } }
+      }
       throw e;
     }
     if (gen !== generation) return;
     applied?.(out);
-    set({ notice });
+    if (!opts.quiet) set({ notice });
     await after();
   }
 
@@ -113,16 +124,18 @@ export const useGmCatalog = create<CatalogState>((set, get) => {
     loadArsenal: () => read(api.arsenalCatalog, (arsenal) => set({ arsenal }), () => get().arsenal !== null, 'the arsenal'),
     saveItem: (id, values) => write(
       () => (id === null ? api.createArsenalItem(values) : api.updateArsenalItem(id, values)),
-      id === null ? 'Item created.' : 'Item saved.', reArsenal,
+      id === null ? 'Item created.' : 'Item saved.', reArsenal, undefined,
+      { onFail: id === null ? undefined : reArsenal },       // (a refused edit: the item may be gone: the list says so)
     ),
     deleteItem: (id) => write(() => api.deleteArsenalItem(id), 'Item deleted.', reArsenal),
     setTierGrade: (tier, grade) => write(() => api.setTierGrade(tier, grade), 'Access rule saved.', reArsenal),
     setGradeLimit: (grade, tier, max) => write(() => api.setGradeLimit(grade, tier, max), 'Limit saved.', reArsenal),
 
-    loadItemTypes: () => read(api.itemTypes, (itemTypes) => set({ itemTypes }), () => get().itemTypes !== null, 'the item catalog'),
+    loadItemTypes: () => read(api.itemTypes, (list) => set({ itemTypes: list.items, typeChoices: { kinds: list.kinds, slots: list.slots } }), () => get().itemTypes !== null, 'the item catalog'),
     saveType: (id, values) => write(
       () => (id === null ? api.createItemType(values) : api.updateItemType(id, values)),
-      id === null ? 'Item created.' : 'Item saved.', reTypes,
+      id === null ? 'Item created.' : 'Item saved.', reTypes, undefined,
+      { onFail: id === null ? undefined : reTypes },
     ),
     async deleteType(id) {
       let result = '';
@@ -132,10 +145,10 @@ export const useGmCatalog = create<CatalogState>((set, get) => {
 
     // GIVE / REMOVE act on a ficha's inventory: afterwards the player inventory view is re-read.
     giveItem: (sheetId, typeId, quantity, source) => write(
-      () => api.giveItem(sheetId, typeId, quantity, source), 'Item given.', () => useResources.getState().refresh(),
+      () => api.giveItem(sheetId, typeId, quantity, source), '', () => useResources.getState().refresh(), undefined, { quiet: true },
     ),
     removeItem: (row, quantity) => write(
-      () => api.removeItem(row, quantity), 'Item removed.', () => useResources.getState().refresh(),
+      () => api.removeItem(row, quantity), '', () => useResources.getState().refresh(), undefined, { quiet: true },
     ),
 
     loadOperators: () => read(api.users, (rows) => set({ operators: rows.filter((u) => u.active) }), () => get().operators !== null, 'the operators'),

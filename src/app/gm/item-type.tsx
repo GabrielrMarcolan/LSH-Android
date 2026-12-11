@@ -3,13 +3,10 @@ import { Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useGmCatalog } from '../../store/gmCatalog';
-import type { ItemType } from '../../api/gm';
-import { parseSpec, parseWhole, specText } from '../../gm/format';
+import type { ItemType, ItemTypeChoices } from '../../api/gm';
+import { parseWhole } from '../../gm/format';
 import { Choices, GmShell, LoadState, st } from '../../gm/Shell';
 import { Button, Field } from '../../ui/kit';
-
-// The kinds the catalog knows (the server judges what is sent: this only offers them).
-const KINDS = ['ARMA', 'EQUIPAMENTO', 'APETRECHO', 'CONSUMIVEL', 'MATERIAL'];
 
 export default function ItemTypeRoute() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -23,10 +20,11 @@ function ItemTypeScreen() {
   const typeId = id ? Number(id) : null;
   const types = useGmCatalog((s) => s.itemTypes);
   const loadError = useGmCatalog((s) => s.loadError);
+  const choices = useGmCatalog((s) => s.typeChoices);
   const leaving = useRef(false);
 
   useFocusEffect(useCallback(() => { void useGmCatalog.getState().loadItemTypes(); }, []));
-  useEffect(() => () => { useGmCatalog.getState().clearError(); }, []);
+  // (no clear-on-leave: a refusal's text stays for the list's toast)
 
   const item = typeId === null ? null : types?.find((t) => t.id === typeId) ?? null;
   useEffect(() => {
@@ -35,36 +33,36 @@ function ItemTypeScreen() {
 
   return (
     <GmShell title={typeId === null ? 'NEW ITEM' : item?.name ?? 'ITEM'}>
-      {types === null ? <LoadState loadError={loadError} retry={() => void useGmCatalog.getState().loadItemTypes()} what="THE ITEM" />
+      {types === null || choices === null ? <LoadState loadError={loadError} retry={() => void useGmCatalog.getState().loadItemTypes()} what="THE ITEM" />
         : typeId !== null && !item ? <Text style={st.muted}>LOADING THE ITEM...</Text>
-          : <TypeForm key={typeId ?? 'new'} typeId={typeId} item={item} onSaved={() => { leaving.current = true; router.back(); }} />}
+          : <TypeForm key={typeId ?? 'new'} choices={choices} typeId={typeId} item={item} onSaved={() => { leaving.current = true; router.back(); }} />}
     </GmShell>
   );
 }
 
-function TypeForm({ typeId, item, onSaved }: { typeId: number | null; item: ItemType | null; onSaved: () => void }) {
+function TypeForm({ typeId, item, choices, onSaved }: { typeId: number | null; item: ItemType | null; choices: ItemTypeChoices; onSaved: () => void }) {
+  // A NEW item cannot be a kind that needs its attack / effect (those details are edited on the PC).
+  const kinds = choices.kinds.filter((k) => typeId !== null || !k.needs_spec);
   const [name, setName] = useState(item?.name ?? '');
-  const [kind, setKind] = useState(item?.kind ?? KINDS[0]);
-  const [slot, setSlot] = useState(item?.slot ?? '');
+  const [kind, setKind] = useState(item?.kind ?? kinds[0]?.key ?? '');
+  const [slot, setSlot] = useState(item?.slot || choices.slots[0]?.key || '');
   const [description, setDescription] = useState(item?.description ?? '');
-  const [spec, setSpec] = useState(item ? specText(item) : '');
   const [rRes, setRRes] = useState(String(item?.research_resources ?? 0));
   const [rData, setRData] = useState(String(item?.research_data ?? 0));
   const [active, setActive] = useState(item ? !!item.active : true);
-  const [fail, setFail] = useState('');
   const [busy, setBusy] = useState(false);
-  const parsed = parseSpec(spec);
   const res = parseWhole(rRes);
   const dat = parseWhole(rData);
+  const summary = item?.text || '';
 
   async function save() {
-    if ('error' in parsed || res === undefined || dat === undefined) return;
+    if (res === undefined || dat === undefined) return;
     setBusy(true);
-    setFail('');
     useGmCatalog.getState().clearError();
     try {
+      // (no spec: an edit keeps the stored one on the server)
       await useGmCatalog.getState().saveType(typeId, {
-        name, kind, slot, description, spec: parsed.spec, research_resources: res, research_data: dat, active,
+        name, kind, slot: kind === 'EQUIPAMENTO' ? slot : '', description, research_resources: res, research_data: dat, active,
       });
       onSaved();
     } catch { /* the store shows the server's text */ } finally { setBusy(false); }
@@ -73,16 +71,16 @@ function TypeForm({ typeId, item, onSaved }: { typeId: number | null; item: Item
   return (
     <View>
       <Field label="NAME" value={name} onChangeText={setName} autoCapitalize="words" />
-      <Choices label="KIND" options={KINDS.map((k) => ({ value: k, label: k }))} value={kind} onPick={setKind} />
-      <Field label="SLOT (weapons and equipment)" value={slot} onChangeText={setSlot} />
+      <Choices label="KIND" options={kinds.map((k) => ({ value: k.key, label: k.label }))} value={kind} onPick={setKind} />
+      {kind === 'EQUIPAMENTO'
+        ? <Choices label="WORN ON" options={choices.slots.map((s) => ({ value: s.key, label: s.label }))} value={slot} onPick={setSlot} /> : null}
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} autoCapitalize="sentences" multiline />
-      <Field label='SPEC (JSON object, e.g. {"uso": {"vida": "1"}})' value={spec} onChangeText={setSpec} multiline />
-      {'error' in parsed ? <Text style={st.error}>{parsed.error}</Text> : null}
+      {typeId !== null ? <Text style={st.muted}>{summary ? `DETAILS: ${summary}` : 'DETAILS: none'}</Text> : null}
+      <Text style={st.muted}>Attack, bonus and use details are edited on the PC.</Text>
       <Field label="RESOURCES FOR RESEARCH" value={rRes} onChangeText={setRRes} />
       <Field label="DATA FOR RESEARCH" value={rData} onChangeText={setRData} />
       <Choices<string> label="IN THE CATALOG" options={[{ value: 'yes', label: 'ACTIVE' }, { value: 'no', label: 'INACTIVE' }]} value={active ? 'yes' : 'no'} onPick={(x) => setActive(x === 'yes')} />
-      {fail ? <Text style={st.error}>{fail}</Text> : null}
-      <Button label={typeId === null ? 'CREATE' : 'SAVE'} onPress={() => void save()} disabled={busy || 'error' in parsed || res === undefined || dat === undefined} />
+      <Button label={typeId === null ? 'CREATE' : 'SAVE'} onPress={() => void save()} disabled={busy || res === undefined || dat === undefined} />
     </View>
   );
 }

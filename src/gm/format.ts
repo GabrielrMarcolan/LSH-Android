@@ -46,19 +46,6 @@ export function parseWhole(text: string): number | undefined {
   return /^\d+$/.test(t) ? Number(t) : undefined;
 }
 
-/** The spec of an item type is a JSON object typed by the GM. */
-export function parseSpec(text: string): { spec: Record<string, any> } | { error: string } {
-  const t = text.trim();
-  if (!t) return { spec: {} };
-  try {
-    const v = JSON.parse(t);
-    if (v && typeof v === 'object' && !Array.isArray(v)) return { spec: v };
-  } catch { /* falls through */ }
-  return { error: 'The spec must be a JSON object, like {"uso": {"vida": "1"}}.' };
-}
-
-export const specText = (t: ItemType): string => (t.spec && Object.keys(t.spec).length ? JSON.stringify(t.spec) : '');
-
 /** A GRANT on a node that needs a choice asks it first (the options are the server's `choice_options`). */
 export const grantNeedsAsk = (node: ResearchNode): boolean => !!node.needs_choice;
 /** GRANT is offered on nodes not done yet; REVOKE on researched ones (the server decides what it accepts). */

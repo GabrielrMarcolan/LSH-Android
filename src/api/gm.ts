@@ -89,9 +89,14 @@ export type ItemType = {
   id: number; name: string; kind: string; kind_label?: string; slot?: string; description?: string; spec: Record<string, any>;
   research_resources: number; research_data: number; active: boolean; owned?: number; arsenal?: string[]; text?: string; [extra: string]: any;
 };
+/** What the phone sends for an item type: never the spec (attack, bonus and use details are edited on the PC; an edit
+ *  without it keeps the stored one). */
 export type ItemTypeValues = {
-  name: string; kind: string; slot: string; description: string; spec: Record<string, any>; research_resources: number; research_data: number; active: boolean;
+  name: string; kind: string; slot: string; description: string; research_resources: number; research_data: number; active: boolean;
 };
+/** The editor's choices, from the server: `needs_spec` kinds cannot be created from the phone. */
+export type ItemTypeChoices = { kinds: { key: string; label: string; needs_spec: boolean }[]; slots: { key: string; label: string }[] };
+export type ItemTypeList = ItemTypeChoices & { items: ItemType[] };
 export type NodeForm = { cost_range: [number, number]; cost_suffix: string; attr_costs: { key: string; label: string }[] };
 
 export const economy = (): Promise<EconomyView> => call('GET', 'gm/economy');
@@ -110,7 +115,7 @@ export async function setTierGrade(tier: number, grade: string): Promise<void> {
 export async function setGradeLimit(grade: string, tier: number, max: number | null): Promise<void> {
   await call('PUT', 'gm/arsenal/grade-limit', { credit_grade: grade, tier, max_items: max });
 }
-export async function itemTypes(): Promise<ItemType[]> { return (await call('GET', 'gm/item-types')).items; }
+export const itemTypes = (): Promise<ItemTypeList> => call('GET', 'gm/item-types');
 export async function createItemType(v: ItemTypeValues): Promise<number> { return (await call('POST', 'gm/item-types', v)).id; }
 export async function updateItemType(id: number, v: ItemTypeValues): Promise<number> { return (await call('PUT', `gm/item-types/${id}`, v)).id; }
 export async function deleteItemType(id: number): Promise<string> { return (await call('DELETE', `gm/item-types/${id}`)).result; }

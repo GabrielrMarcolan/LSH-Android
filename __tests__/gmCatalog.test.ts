@@ -7,7 +7,7 @@ jest.mock('expo-secure-store', () => ({
 import * as link from '../src/native/link';
 import { useSession } from '../src/store/session';
 import { useGmCatalog } from '../src/store/gmCatalog';
-import { canGrant, canRevoke, deleteItemQuestion, grantNeedsAsk, parseLimit, parseSpec, revokeQuestion, suggestedPrice } from '../src/gm/format';
+import { canGrant, canRevoke, deleteItemQuestion, grantNeedsAsk, parseLimit, revokeQuestion, suggestedPrice } from '../src/gm/format';
 import { choiceOptions } from '../src/research/format';
 import type { SavedGame } from '../src/store/games';
 
@@ -43,6 +43,8 @@ beforeEach(() => {
     'gm/economy/5/history': () => ok({ history: [{ id: 1, currency: 'DATA', amount: 7, reason: 'Loot', created_at: 'x' }] }),
     'gm/arsenal/items/9': (_b, m) => (m === 'DELETE' ? none : fail(400, 'invalid', 'That item no longer exists.')),
     'gm/arsenal': () => ok({ items: [], tier_grades: {}, tier_limits: [], grade_limits: [], credit_grades: ['RECRUTA'], form: {}, suggested_prices: { 1: [[10, 1], [12, 2]] } }),
+    'gm/item-types/7': (_b, m) => (m === 'PUT' ? fail(400, 'invalid', 'That item is no longer in the catalog.') : none),
+    'gm/item-types': () => ok({ items: [{ id: 7, name: 'Vest', kind: 'EQUIPAMENTO', slot: 'torso', active: true, spec: {}, research_resources: 0, research_data: 0 }], kinds: [{ key: 'ARMA', label: 'ARMA', needs_spec: true }, { key: 'MATERIAL', label: 'MATERIAL', needs_spec: false }], slots: [{ key: 'torso', label: 'Torso' }] }),
     'gm/research': () => ok(researchBody(hereditary)),
     'gm/research/form': () => ok({ cost_range: [0, 50], cost_suffix: ' DATA', attr_costs: [{ key: '', label: 'none' }] }),
     'gm/research/grant': (b) => {
@@ -148,13 +150,63 @@ describe('gm format', () => {
     expect(deleteItemQuestion('Medkit')).toBe("Delete 'Medkit'?");
     expect(revokeQuestion('Bio')).toBe('Remove Bio and everything researched under it from this agent? No DATA is returned.');
   });
-  it('parses limits and specs', () => {
+  it('parses limits', () => {
     expect(parseLimit('')).toBeNull();
     expect(parseLimit('4')).toBe(4);
     expect(parseLimit('x')).toBeUndefined();
-    expect(parseSpec('')).toEqual({ spec: {} });
-    expect(parseSpec('{"a":1}')).toEqual({ spec: { a: 1 } });
-    expect('error' in parseSpec('[1]')).toBe(true);
-    expect('error' in parseSpec('{bad')).toBe(true);
+  });
+
+  it('I3: a timeout or an unreachable PC on a write is shown (error), not swallowed', async () => {
+    request.mockImplementationOnce(async () => { throw Object.assign(new Error('x'), { code: 'TIMEOUT' }); });
+    await expect(useGmCatalog.getState().adjust(5, 'DATA', '7', 'Loot')).rejects.toThrow();
+    expect(useGmCatalog.getState().error).toBeTruthy();
+    useGmCatalog.getState().clearError();
+    request.mockImplementationOnce(async () => ({ status: 500, body: '' }));
+    await expect(useGmCatalog.getState().deleteItem(3)).rejects.toThrow();
+    expect(useGmCatalog.getState().error).toBeTruthy();
+  });
+
+  it('I3: a write answered after a reset leaves no error behind', async () => {
+    let release: () => void = () => {};
+    request.mockImplementationOnce(() => new Promise((_r, rej) => { release = () => rej(Object.assign(new Error('x'), { code: 'TIMEOUT' })); }));
+    const pending = useGmCatalog.getState().adjust(5, 'DATA', '7', 'Loot');
+    useGmCatalog.getState().reset();
+    release();
+    await expect(pending).rejects.toThrow();
+    expect(useGmCatalog.getState().error).toBeNull();
+  });
+
+  it('I4: a refused edit of an arsenal item / item type re-reads the list and keeps the text', async () => {
+    await useGmCatalog.getState().loadArsenal();
+    calls.length = 0;
+    await expect(useGmCatalog.getState().saveItem(9, {} as any)).rejects.toThrow();
+    expect(calls.map((c) => c.path)).toEqual(['gm/arsenal/items/9', 'gm/arsenal']);
+    expect(useGmCatalog.getState().error).toBe('That item no longer exists.');
+    await useGmCatalog.getState().loadItemTypes();
+    calls.length = 0;
+    await expect(useGmCatalog.getState().saveType(7, { name: 'V' } as any)).rejects.toThrow();
+    expect(calls.map((c) => c.path)).toEqual(['gm/item-types/7', 'gm/item-types']);
+    expect(useGmCatalog.getState().error).toBe('That item is no longer in the catalog.');
+    // a refused create is not a vanished item: no re-read
+    calls.length = 0;
+    request.mockImplementationOnce(async (url: string) => { calls.push({ path: url.split('/api/g/abc123/')[1], method: 'POST', body: null }); return fail(400, 'invalid', 'Name it.'); });
+    await expect(useGmCatalog.getState().saveItem(null, {} as any)).rejects.toThrow();
+    expect(calls.map((c) => c.path)).toEqual(['gm/arsenal/items']);
+  });
+
+  it('I1: the item types answer carries the server kinds and slots', async () => {
+    await useGmCatalog.getState().loadItemTypes();
+    const s = useGmCatalog.getState();
+    expect(s.itemTypes!.map((t) => t.id)).toEqual([7]);
+    expect(s.typeChoices!.kinds.map((k) => k.key)).toEqual(['ARMA', 'MATERIAL']);
+    expect(s.typeChoices!.slots).toEqual([{ key: 'torso', label: 'Torso' }]);
+  });
+
+  it('M2: GIVE / REMOVE leave no notice or error in the catalog store', async () => {
+    await useGmCatalog.getState().giveItem(3, 2, 4, 'Loot');
+    expect(useGmCatalog.getState().notice).toBeNull();
+    request.mockImplementationOnce(async () => fail(400, 'invalid', 'No.'));
+    await expect(useGmCatalog.getState().removeItem(8, 1)).rejects.toThrow('No.');
+    expect(useGmCatalog.getState().error).toBeNull();
   });
 });

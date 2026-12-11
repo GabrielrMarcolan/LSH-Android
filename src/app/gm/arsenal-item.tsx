@@ -24,7 +24,7 @@ function ArsenalItemScreen() {
   const leaving = useRef(false);
 
   useFocusEffect(useCallback(() => { void useGmCatalog.getState().loadArsenal(); }, []));
-  useEffect(() => () => { useGmCatalog.getState().clearError(); }, []);
+  // (no clear-on-leave: a refusal's text stays for the list's toast)
 
   const item = itemId === null ? null : arsenal?.items.find((i) => i.id === itemId) ?? null;
   // The item was deleted meanwhile (on the PC): back to the list, which shows the server's text if a save was refused.
