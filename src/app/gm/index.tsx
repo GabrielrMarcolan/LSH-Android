@@ -23,6 +23,10 @@ function entries(m: GmMenu): Entry[] {
     { label: 'USERS', route: '/gm/users', show: m.can_manage_users },
     { label: `SHEET REQUESTS (${m.pending.sheet_requests})`, route: '/ficha/requests', show: m.is_admin },
     { label: `SQUAD REQUESTS (${m.pending.squad_requests})`, route: '/squads', show: m.is_admin },
+    { label: 'ECONOMY', route: '/gm/economy', show: m.is_admin },
+    { label: 'ARSENAL CATALOG', route: '/gm/arsenal', show: m.is_admin },
+    { label: 'ITEM TYPES', route: '/gm/item-types', show: m.is_admin },
+    { label: 'RESEARCH (GM)', route: '/gm/research', show: m.is_admin },
   ];
   return list.filter((e) => e.show);
 }

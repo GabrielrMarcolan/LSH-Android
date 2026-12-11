@@ -15,6 +15,7 @@ import { useMap } from './map';
 import { useSquads } from './squads';
 import { useDocuments } from './documents';
 import { useGm } from './gm';
+import { useGmCatalog } from './gmCatalog';
 import { useBattle } from './battle';
 
 type Current = { game: SavedGame; token: string; user: User };
@@ -65,6 +66,7 @@ function resetStores(): void {
   useSquads.getState().reset();
   useDocuments.getState().reset();
   useGm.getState().reset();
+  useGmCatalog.getState().reset();
   useBattle.getState().reset();
 }
 

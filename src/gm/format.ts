@@ -1,0 +1,66 @@
+// Texts and small helpers for the GM economy / catalog / research screens. Nothing here is a rule: prices come from
+// the server's table, limits and refusals from the server; this only reads, joins words and builds the PC's questions.
+import type { ArsenalCatalog, CatalogItem, ItemType, ItemValues } from '../api/gm';
+import type { ResearchNode } from '../api/resources';
+
+export const deleteItemQuestion = (name: string): string => `Delete '${name}'?`;
+export const revokeQuestion = (name: string): string => `Remove ${name} and everything researched under it from this agent? No DATA is returned.`;
+export const deleteTypeQuestion = (name: string): string => `Delete '${name}'?`;
+export const typeResultText = (result: string): string => (result === 'retired' ? 'Item retired (it is in use).' : 'Item deleted.');
+
+/** The server's suggested price for a branch and durability (null when the table has no such row). */
+export function suggestedPrice(table: ArsenalCatalog['suggested_prices'], tier: number, durability: number): [number, number] | null {
+  const row = table[String(tier)]?.[durability];
+  return row ? [Number(row[0]), Number(row[1])] : null;
+}
+
+/** The arsenal form's starting values: the server's defaults (an existing item: its own fields). */
+export function itemFormValues(defaults: Record<string, any>, item?: CatalogItem | null): ItemValues {
+  const src: Record<string, any> = item ?? defaults;
+  return {
+    name: String(src.name ?? ''), description: String(src.description ?? ''), category: String(src.category ?? ''), tier: Number(src.tier ?? 1),
+    active: !!src.active, resource_cost: Number(src.resource_cost ?? 0), data_cost: Number(src.data_cost ?? 0),
+    durability_ops: Number(src.durability_ops ?? 0), uses: Number(src.uses ?? 0), icon: String(src.icon ?? ''),
+    item_type_id: src.item_type_id === undefined || src.item_type_id === null ? null : Number(src.item_type_id),
+  };
+}
+
+/** "0" -> the server's word for zero ("forever" / "no limit"), else the number with its suffix. */
+export function amountText(value: number, spec: { zero: string; suffix: string }): string {
+  return value === 0 ? spec.zero : `${value}${spec.suffix}`;
+}
+
+export const itemLine = (i: CatalogItem): string =>
+  `${i.category}  ·  BRANCH ${i.tier}  ·  ${i.resource_cost} RESOURCES + ${i.data_cost} DATA${i.active ? '' : '  ·  INACTIVE'}`;
+
+/** An empty field = no limit (null); anything else is sent as the number it reads (the server judges it). */
+export function parseLimit(text: string): number | null | undefined {
+  const t = text.trim();
+  if (t === '') return null;
+  return /^\d+$/.test(t) ? Number(t) : undefined;
+}
+
+/** A whole number typed by the GM; undefined when it is not one. */
+export function parseWhole(text: string): number | undefined {
+  const t = text.trim();
+  return /^\d+$/.test(t) ? Number(t) : undefined;
+}
+
+/** The spec of an item type is a JSON object typed by the GM. */
+export function parseSpec(text: string): { spec: Record<string, any> } | { error: string } {
+  const t = text.trim();
+  if (!t) return { spec: {} };
+  try {
+    const v = JSON.parse(t);
+    if (v && typeof v === 'object' && !Array.isArray(v)) return { spec: v };
+  } catch { /* falls through */ }
+  return { error: 'The spec must be a JSON object, like {"uso": {"vida": "1"}}.' };
+}
+
+export const specText = (t: ItemType): string => (t.spec && Object.keys(t.spec).length ? JSON.stringify(t.spec) : '');
+
+/** A GRANT on a node that needs a choice asks it first (the options are the server's `choice_options`). */
+export const grantNeedsAsk = (node: ResearchNode): boolean => !!node.needs_choice;
+/** GRANT is offered on nodes not done yet; REVOKE on researched ones (the server decides what it accepts). */
+export const canGrant = (node: ResearchNode): boolean => String(node.status).toUpperCase() !== 'DONE';
+export const canRevoke = (node: ResearchNode): boolean => String(node.status).toUpperCase() === 'DONE';

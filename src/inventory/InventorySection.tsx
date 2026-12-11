@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { InventoryRow } from '../api/resources';
 import { RESET_CODE, useResources } from '../store/resources';
+import { useSession } from '../store/session';
+import { useGmCatalog } from '../store/gmCatalog';
+import { GmGive } from './GmGive';
 import { Button, Row } from '../ui/kit';
 import { ItemIcon } from '../ui/ItemIcon';
 import { rowIconKey } from '../ui/icons';
@@ -12,10 +15,10 @@ import {
 } from './format';
 import { colors, font, spacing } from '../theme';
 
-type Ask = 'donate' | 'mine' | 'shared' | null;
+type Ask = 'donate' | 'mine' | 'shared' | 'remove' | null;
 
 /** The ficha's INVENTÁRIO (PC InventoryPanel): EQUIP / TAKE OFF, USE, LOAD, GIVE TO RESEARCH, and MINE / SHARED
- *  to put items in the STORAGE. GM tools (give, remove, catalog) stay on the PC. */
+ *  to put items in the STORAGE. For an administrator also GIVE ITEM (the ficha) and REMOVE (each row). */
 export function InventorySection({ sid, editable, onResult, onFail }: {
   sid: number; editable: boolean; onResult: (text: string) => void; onFail: (text: string) => void;
 }) {
@@ -24,6 +27,7 @@ export function InventorySection({ sid, editable, onResult, onFail }: {
   const revoked = useResources((s) => s.inventoryRevoked);
   const error = useResources((s) => s.error);
   const loadError = useResources((s) => s.loadErrors.inventory);
+  const admin = useSession((s) => s.current?.user.is_admin) ?? false;
 
   /** Runs one action: a refusal is in the store's `error` (the toast shows it); a reset is ignored. */
   async function act<T>(run: () => Promise<T>): Promise<T | undefined> {
@@ -62,15 +66,17 @@ export function InventorySection({ sid, editable, onResult, onFail }: {
       {head}
       {loadError ? <Text style={st.error}>{loadError}</Text> : null}
       {inventory.items.map((row) => (
-        <ItemRow key={row.id} row={row} editable={editable} act={act} onResult={onResult} />
+        <ItemRow key={row.id} row={row} editable={editable} admin={admin} act={act} onResult={onResult} onFail={onFail} />
       ))}
+      {admin ? <GmGive sid={sid} onResult={onResult} onFail={onFail} /> : null}
       <Text style={st.muted}>{inventoryNote(inventory.items, inventory.research_account)}</Text>
     </View>
   );
 }
 
-function ItemRow({ row, editable, act, onResult }: {
-  row: InventoryRow; editable: boolean; act: <T>(run: () => Promise<T>) => Promise<T | undefined>; onResult: (text: string) => void;
+function ItemRow({ row, editable, admin, act, onResult, onFail }: {
+  row: InventoryRow; editable: boolean; admin: boolean; act: <T>(run: () => Promise<T>) => Promise<T | undefined>;
+  onResult: (text: string) => void; onFail: (text: string) => void;
 }) {
   const b = rowButtons(row);
   const [picked, setPicked] = useState(() => initialLoad(row, b.loads));
@@ -109,7 +115,12 @@ function ItemRow({ row, editable, act, onResult }: {
   function confirmAsk(n: number) {
     const which = ask;
     setAsk(null);
-    if (which === 'donate') void run(() => res().donate(row.id, n), (r) => donateResultText(row.name, r));
+    if (which === 'remove') {
+      onResult('');
+      onFail('');
+      useGmCatalog.getState().clearError();
+      useGmCatalog.getState().removeItem(row.id, n).then(() => onResult('Item removed.'), (e) => onFail((e as { message?: string }).message || 'Could not remove the item.'));
+    } else if (which === 'donate') void run(() => res().donate(row.id, n), (r) => donateResultText(row.name, r));
     else if (which) void run(() => res().store(row.id, n, which === 'shared'), resultText);
   }
 
@@ -150,13 +161,14 @@ function ItemRow({ row, editable, act, onResult }: {
         <View style={{ flex: 1 }}><Button label="MINE" kind="plain" onPress={() => store(false)} disabled={!editable} /></View>
         <View style={{ flex: 1 }}><Button label="SHARED" kind="plain" onPress={() => store(true)} disabled={!editable} /></View>
       </Row>
+      {admin ? <Button label="REMOVE" kind="danger" onPress={() => setAsk('remove')} /> : null}
       {ask ? (
         <QuantityAsk
           name={row.name}
-          verb={ask === 'donate' ? '' : ask === 'shared' ? 'put in the shared storage' : 'put in your storage'}
+          verb={ask === 'donate' ? '' : ask === 'remove' ? 'remove' : ask === 'shared' ? 'put in the shared storage' : 'put in your storage'}
           max={Number(row.quantity)}
-          initial={ask === 'donate' ? 1 : Number(row.quantity)}
-          okLabel={ask === 'donate' ? 'GIVE' : 'PUT AWAY'}
+          initial={ask === 'donate' || ask === 'remove' ? 1 : Number(row.quantity)}
+          okLabel={ask === 'donate' ? 'GIVE' : ask === 'remove' ? 'REMOVE' : 'PUT AWAY'}
           onOk={confirmAsk}
           onCancel={() => setAsk(null)}
         />
