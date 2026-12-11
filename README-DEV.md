@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.6.0.apk` (or the committed test copy, `teste/LSH-Android-0.6.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.7.0.apk` (or the committed test copy, `teste/LSH-Android-0.7.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -162,3 +162,22 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 9 | GM attacks the phone's pin > "Reaja: ..." notification (a hidden attacker shows as "?") > the reaction window offers ESQUIVA / BLOQUEIO / CONTRA-ATAQUE as on the PC > the answer applies on the PC. | |
 | 10 | DASH, AURA, REFORÇO, USAR PERK, ROLL and saves work and show on the PC; a refused action shows the PC's message. | |
 | 11 | GM ends the battle (or deletes the phone's pin) while BATALHA is open > the screen says so and shows "no battle", no crash. | |
+
+## Stage 7a checklist (0.7.0, documents)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 7), with documents of several clearances and divisions, one admin user and one player of low clearance. Install 0.7.0 over 0.6.0 (same signature). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | MAIS > DOCUMENTOS opens the list; it shows the same documents the PC shows for that user. | |
+| 2 | Search by title and by text; filter by type: the list narrows and comes back when cleared. | |
+| 3 | Open one document: title, type, clearance, division and body match the PC. | |
+| 4 | NEW DOCUMENT of each typed form (GENERAL / PERSONNEL / EXPERIMENT / MISSION / REPORT) with the PC's extra fields > it shows on the PC. | |
+| 5 | FROM TEMPLATE: pick a template, fill its fields > saved. Leave a required field empty > the PC's message shows and nothing is saved. Pick two templates quickly: each form keeps its own template's fields. | |
+| 6 | EDIT a document on the phone (title, clearance up to your own, created at, body) > the PC shows the change. | |
+| 7 | EDIT on the phone while the PC saves the same document > saving on the phone gives the PC's notice, and the PC's version is in VERSION HISTORY. | |
+| 8 | DELETE a document > it leaves the list. As admin: TRASH shows it > RESTORE brings it back. A non-admin has no TRASH, and a restore for a non-admin is refused. | |
+| 9 | As admin: VERSION HISTORY of an edited document lists the old versions. | |
+| 10 | As a low-clearance player: a document of higher clearance or another division is not in the list, and opening, editing or deleting it by any route says "Document not found or access denied." (same text as for a missing one). | |
+| 11 | TEMPLATES shows for clearance 4+ and admins only: NEW, EDIT and DELETE work, and the PC's checks (every field) refuse bad input. | |
+| 12 | Keep DOCUMENTOS open: the PC (or another phone) creates, edits or deletes a document > the list updates within a few seconds. | |

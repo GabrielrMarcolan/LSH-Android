@@ -15,7 +15,8 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 4.1 | Polish 1 (GM feedback): read only when seen, saved accounts, icons, LSH app icon | built and reviewed, waiting for the GM's phone test | 0.4.1 | 11.0.20-dev |
 | 5 | Operations map & squads | built and reviewed (squads in 0.5.1/0.6.0), waiting for the GM's phone test | 0.6.0 | 11.0.20-dev |
 | 6 | Tactical battle, player side | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.6.0 | 11.0.20-dev |
-| 7 | Documents & GM area | planned | | |
+| 7a | Documents | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.7.0 | 11.0.20-dev |
+| 7b | GM area (users, sessions, settings, battle GM tools, editors, approvals, map GM tools) | planned | | |
 
 Nothing is released to the live game. Each stage goes live only when the GM says so.
 
@@ -64,13 +65,18 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-11 | PC/phone | players had no way to roll initiative on the phone | ROLL INITIATIVE (1d20), as on the PC |
 | 12-11 | phone | errors in the reaction and perk windows were hidden behind them | shown inside the window |
 | 12-11 | phone | a mis-tap out of turn sent a move request to the GM | asks first |
+| 12-11 | PC/phone | a player could tell a hidden document from a missing one by editing or deleting it from the phone | one answer: "Document not found or access denied." (also the PC console DELETE) |
+| 12-11 | PC | restore answered non-admins differently for ids not in the trash | same answer; restore needs an admin |
+| 12-11 | phone | editing a document failed: the background connection sent no body for edits (PUT) | PUT sends its body |
+| 12-11 | phone | picking two templates quickly could fill the form of the first under the second's name | form follows the last pick |
+| 12-11 | phone | documents showed user numbers instead of names | names shown |
 
-## Before testing stages 2–6
+## Before testing stages 2–7a
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 6 code (API level 6; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.6.0.apk` over the old one (it includes stages 2–6 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+3. The dev phone service runs the stage 7a code (API level 7; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.7.0.apk` over the old one (it includes stages 2–7a and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
@@ -104,3 +110,9 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - the USAR PERK target list shows every visible pin; the PC refuses a target that doesn't fit;
   - a few buttons are shown or hidden by simple checks on the phone (the PC still decides);
   - on the PC, the reaction prompt can name an attacker standing in fog (older PC behaviour; the phone notification doesn't).
+- Documents, found by reviews and left for later (none blocks the stage 7a test):
+  - the document type filter chips are a fixed list;
+  - the "Created at" field shows the raw stored time;
+  - a template's name can't be changed while editing it (the PC lets you save it under a new name, creating a copy);
+  - a numeric title longer than 18 digits can't be opened by number;
+  - IMPORT LEGACY stays PC-only; the GM area (stage 7b) is still PC-only.

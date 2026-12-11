@@ -2,7 +2,7 @@
 
 **O LSH DATA BANK no celular.** Jogue a campanha do Motus Ultimatum e converse com o grupo só pelo celular, sem computador na mesa. O jogo continua hospedado no PC do GM, e o app se conecta a ele.
 
-> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 a 6 (chat, ficha, arsenal e pesquisa, mapa e esquadrões, batalha) estão em teste. As outras telas chegam por etapas.
+> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 a 7a (chat, ficha, arsenal e pesquisa, mapa e esquadrões, batalha, documentos) estão em teste. As outras telas chegam por etapas.
 
 ## O que ele faz
 
@@ -14,6 +14,7 @@
 - **Mapa**: o mapa de operações com os territórios, seus BP, a operação ativa e as ações (reconhecer, conquistar, defender, extrair).
 - **Esquadrões**: veja e organize os esquadrões da operação.
 - **Batalha**: o tabuleiro da batalha com a névoa, a ordem de turno, mover, atacar, reagir, perks e rolagens. Avisa quando é a sua vez e quando você precisa reagir.
+- **Documentos**: em MAIS > DOCUMENTOS, veja e pesquise os documentos que você pode ler (pelo seu nível de acesso e sua divisão, ou os gerais), filtre por tipo, leia, crie um documento novo (geral, pessoal, experimento, missão ou relatório) ou a partir de um modelo, edite e apague (vai para a lixeira). Se alguém salvar o documento enquanto você edita, o app avisa e a versão dele fica no histórico. Quem tem nível 4+ e os administradores também gerenciam os modelos. O histórico de versões e a lixeira (com restaurar) são dos administradores. A lista se atualiza sozinha quando o PC ou outro celular muda um documento. Importar documentos antigos continua só no PC.
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -27,13 +28,14 @@
 | 4 | Arsenal e pesquisa | em teste |
 | 5 | Mapa e esquadrões | em teste |
 | 6 | Batalha (lado do jogador) | em teste |
-| 7 | Documentos e área do GM | planejada |
+| 7a | Documentos | em teste |
+| 7b | Área do GM | planejada |
 
 ## Começar
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.6.0.apk](teste/LSH-Android-0.6.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.7.0.apk](teste/LSH-Android-0.7.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
 
 **Jogador**
 
