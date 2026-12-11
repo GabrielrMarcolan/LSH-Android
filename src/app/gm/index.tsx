@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,7 +7,7 @@ import { useGm } from '../../store/gm';
 import type { GmMenu } from '../../api/gm';
 import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { Row } from '../../ui/kit';
+import { Button, Row } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
 
 export default function GmRoute() {
@@ -32,18 +32,23 @@ function GmScreen() {
   const insets = useSafeAreaInsets();
   const menu = useGm((s) => s.menu);
   const refused = useGm((s) => s.menuRefused);
+  const menuError = useGm((s) => s.menuError);
   const error = useGm((s) => s.error);
   const notice = useGm((s) => s.notice);
 
   useFocusEffect(useCallback(() => { void useGm.getState().loadMenu(); }, []));
-  useEffect(() => () => { useGm.getState().clearError(); useGm.getState().setNotice(null); }, []);
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
       <ScreenHeader title="GM" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl * 3 }}>
-        {refused ? <Text style={st.error}>Administrator privileges are required.</Text>
-          : menu === null ? <Text style={st.muted}>LOADING...</Text>
+        {refused ? <Text style={st.error}>{menuError || 'Administrator privileges are required.'}</Text>
+          : menu === null && menuError ? (
+            <>
+              <Text style={st.error}>{menuError}</Text>
+              <Button label="RETRY" onPress={() => void useGm.getState().loadMenu()} />
+            </>
+          ) : menu === null ? <Text style={st.muted}>LOADING...</Text>
             : entries(menu).map((e) => (
               <Pressable key={e.label} onPress={() => router.push(e.route as any)} accessibilityRole="button">
                 <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>

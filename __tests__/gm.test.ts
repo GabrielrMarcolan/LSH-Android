@@ -147,6 +147,42 @@ describe('gm store', () => {
     expect(useGm.getState().openId).toBe(5);
   });
 
+  it('a manager (not admin) with an open account gets a users event: phones are not asked and the account stays open', async () => {
+    server.gm = () => ok({ is_admin: false, can_manage_users: true, pending: { sheet_requests: 0, squad_requests: 0 } });
+    server['gm/users/5/phones'] = () => fail(403, 'forbidden', 'Administrator privileges are required.');
+    useGm.getState().watchUsers(true);
+    await useGm.getState().loadMenu();
+    await useGm.getState().open(5);
+    calls.length = 0;
+    await useGm.getState().onEvent({ type: 'users' });
+    expect(calls.some((c) => c.path.endsWith('/phones'))).toBe(false);
+    expect(useGm.getState().openId).toBe(5);
+    expect(useGm.getState().form).not.toBeNull();
+    expect(useGm.getState().revoked).toBeNull();
+  });
+
+  it('a phones refusal never closes the open account', async () => {
+    server['gm/users/5/phones'] = () => fail(403, 'forbidden', 'Administrator privileges are required.');
+    await useGm.getState().open(5);
+    await useGm.getState().loadPhones(5);
+    expect(useGm.getState().openId).toBe(5);
+    expect(useGm.getState().revoked).toBeNull();
+    expect(useGm.getState().error).toBe('Administrator privileges are required.');
+  });
+
+  it('a refused menu is not asked again on events; a connection failure keeps its text for RETRY', async () => {
+    server.gm = () => fail(403, 'forbidden', 'Manager privileges are required.');
+    await useGm.getState().loadMenu();
+    calls.length = 0;
+    await useGm.getState().onEvent({ type: 'users' });
+    expect(calls.some((c) => c.path === 'gm')).toBe(false);
+    useGm.getState().reset();
+    server.gm = () => fail(500, 'server', 'boom');
+    await useGm.getState().loadMenu();
+    expect(useGm.getState().menuRefused).toBe(false);
+    expect(useGm.getState().menuError).toBeTruthy();
+  });
+
   it('reset clears everything', async () => {
     useGm.getState().watchUsers(true);
     await useGm.getState().refresh();

@@ -39,10 +39,8 @@ function UserScreen() {
     if (leaving.current) return;
     void useGm.getState().open(uid).then(() => { if (admin) void useGm.getState().loadPhones(uid); });
   }, [uid, admin]));
-  useEffect(() => () => {
-    useGm.getState().close(uid);
-    useGm.getState().clearError();
-  }, [uid]);
+  // (leaving never clears error / notice: when the server refused this account, the list's Toast shows why)
+  useEffect(() => () => { useGm.getState().close(uid); }, [uid]);
 
   // The server refused THIS account (or it is gone): the list shows why (its Toast keeps the text); go back, once.
   useEffect(() => {

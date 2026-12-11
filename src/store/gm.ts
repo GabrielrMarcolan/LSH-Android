@@ -14,6 +14,8 @@ type GmState = {
   menu: GmMenu | null;
   /** The menu was asked and refused (not a GM): the MAIS entry stays hidden. */
   menuRefused: boolean;
+  /** Why the menu could not be read (the server's refusal or a connection text). */
+  menuError: string | null;
   users: UserRow[] | null;
   form: UserForm | null;
   openId: number | null;
@@ -30,7 +32,7 @@ type GmState = {
   /** Opens the edit form of an account (loads its choices and defaults). */
   open(id: number): Promise<void>;
   close(id?: number): void;
-  loadPhones(id: number): Promise<void>;
+  loadPhones(id: number, quiet?: boolean): Promise<void>;
   clearError(): void;
   setNotice(text: string | null): void;
   createUser(username: string, values: AccountValues): Promise<number>;
@@ -52,6 +54,7 @@ const isRuleRefusal = (e: unknown): e is LshError => codeOf(e) === 'forbidden' |
 const initial = {
   menu: null as GmMenu | null,
   menuRefused: false,
+  menuError: null as string | null,
   users: null as UserRow[] | null,
   form: null as UserForm | null,
   openId: null as number | null,
@@ -71,9 +74,10 @@ export const useGm = create<GmState>((set, get) => {
   }
 
   async function refreshOnce(gen: number): Promise<void> {
+    // (a refused non-GM has nothing to refresh in the menu: skip the call)
     const [lst, men] = await Promise.all([
       watchingUsers ? api.users().then((v) => v, (e) => e as Error) : null,
-      api.menu().then((v) => v, (e) => e as Error),
+      get().menuRefused ? null : api.menu().then((v) => v, (e) => e as Error),
     ]);
     if (gen !== generation) return;
     if (lst instanceof Error) {
@@ -81,8 +85,14 @@ export const useGm = create<GmState>((set, get) => {
     } else if (lst) {
       set({ users: lst, loadError: null });
     }
-    if (!(men instanceof Error) && men) set({ menu: men, menuRefused: false });
-    else if (men instanceof Error && codeOf(men) === 'forbidden') set({ menu: null, menuRefused: true });
+    if (men instanceof Error) menuFailed(men);
+    else if (men) set({ menu: men, menuRefused: false, menuError: null });
+  }
+
+  function menuFailed(e: Error): void {
+    const text = e.message || 'Could not load the GM menu.';
+    if (codeOf(e) === 'forbidden') set({ menu: null, menuRefused: true, menuError: text });
+    else if (get().menu === null) set({ menuError: text });
   }
 
   /** A write the server may refuse: remember the text, rethrow; afterwards refresh. */
@@ -110,9 +120,9 @@ export const useGm = create<GmState>((set, get) => {
       const gen = generation;
       try {
         const m = await api.menu();
-        if (gen === generation) set({ menu: m, menuRefused: false });
+        if (gen === generation) set({ menu: m, menuRefused: false, menuError: null });
       } catch (e) {
-        if (gen === generation && codeOf(e) === 'forbidden') set({ menu: null, menuRefused: true });
+        if (gen === generation) menuFailed(e as Error);
       }
     },
 
@@ -167,15 +177,15 @@ export const useGm = create<GmState>((set, get) => {
       if (id === undefined || get().openId === id) set({ openId: null, form: null, phones: null });
     },
 
-    async loadPhones(id) {
+    /** The phones list is admin-only: a refusal here only says why (toast unless `quiet`), it never closes the account. */
+    async loadPhones(id, quiet = false) {
       const gen = generation;
       try {
         const p = await api.phones(id);
         if (gen === generation && get().openId === id) set({ phones: p });
       } catch (e) {
         if (gen !== generation) return;
-        if (isRuleRefusal(e)) refused(id, e, true);
-        else set({ error: (e as Error).message || 'Could not load the phones.' });
+        if (!quiet) set({ error: (e as Error).message || 'Could not load the phones.' });
       }
     },
 
@@ -196,7 +206,7 @@ export const useGm = create<GmState>((set, get) => {
       } catch (e) {
         if (gen === generation && isRuleRefusal(e)) {
           set({ error: e.message });
-          await get().loadPhones(userId).catch(() => {});     // (it may already be gone: show the real list)
+          await get().loadPhones(userId, true);     // (it may already be gone: show the real list)
         }
         throw e;
       }
@@ -215,7 +225,7 @@ export const useGm = create<GmState>((set, get) => {
       if (f?.type === 'users' || f?.type === 'resync') {
         await get().refresh();
         const id = get().openId;
-        if (id !== null && f.type === 'users') await get().loadPhones(id).catch(() => {});
+        if (id !== null && f.type === 'users' && get().menu?.is_admin) await get().loadPhones(id, true);
       }
     },
 

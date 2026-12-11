@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +27,6 @@ function UsersScreen() {
     void useGm.getState().refresh();
     return () => useGm.getState().watchUsers(false);
   }, []));
-  useEffect(() => () => { useGm.getState().clearError(); useGm.getState().setNotice(null); }, []);
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
