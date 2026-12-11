@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.5.0.apk` (or the committed test copy, `teste/LSH-Android-0.5.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.6.0.apk` (or the committed test copy, `teste/LSH-Android-0.6.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -45,7 +45,7 @@ cd android
 gradlew.bat assembleRelease --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx1536m -Pkotlin.compiler.execution.strategy=in-process -Porg.gradle.parallel=false -PreactNativeArchitectures=arm64-v8a
 ```
 
-Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-0.4.0.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
+Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Output: `android/app/build/outputs/apk/release/app-release.apk`; copy it to `dist\LSH-Android-X.Y.Z.apk` (`dist/` is git-ignored). A Kotlin compile alone takes several minutes.
 
 ## Stage 1 checklist
 
@@ -144,3 +144,21 @@ Against a dev **Motus** game hosted on the PC, with a map image and some plots, 
 | 6 | Not an attendee > REQUEST TO JOIN; the GM accepts on the PC > the phone updates. LEAVE works. | |
 | 7 | ACTION LOG matches the PC's. | |
 | 8 | Change the map image on the PC > the phone shows the new one; reopening the app doesn't download it again. | |
+
+## Stage 5 squads + Stage 6 checklist (0.6.0, squads and battle)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 6), with an active operation, the phone user's ficha in it, and a battle the GM starts on the PC. Install 0.6.0 over 0.5.x (same signature). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | MAIS > ESQUADRÕES shows the operation's squads as on the PC; a change on the PC shows on the phone within 2 s. | |
+| 2 | GM starts a battle on the PC > the phone gets "BATTLE STARTED"; tapping it opens BATALHA. | |
+| 3 | BATALHA shows the board as the player's PC view: tiles, walls, doors, water, cover, fog, pins with pictures; no enemy HP numbers, no hidden pins. Pinch, drag, +/− work; a tap hits the right cell. | |
+| 4 | Turn order strip matches the PC; the active pin is highlighted. | |
+| 5 | When the turn passes to the phone's pin with the app closed > Android notification "Sua vez: <pin>"; tapping it opens BATALHA. | |
+| 6 | ROLL INITIATIVE (when the PC asks for it) > the roll shows on the PC. | |
+| 7 | MOVE > the highlighted cells match the PC's for the same pin > tap one > the pin moves on the PC. Out of turn > asks first, then the GM gets a request. | |
+| 8 | ATTACK > pick an attack > aim > the preview cells/targets match the PC's > CONFIRM > the result and the log match the PC. | |
+| 9 | GM attacks the phone's pin > "Reaja: ..." notification (a hidden attacker shows as "?") > the reaction window offers ESQUIVA / BLOQUEIO / CONTRA-ATAQUE as on the PC > the answer applies on the PC. | |
+| 10 | DASH, AURA, REFORÇO, USAR PERK, ROLL and saves work and show on the PC; a refused action shows the PC's message. | |
+| 11 | GM ends the battle (or deletes the phone's pin) while BATALHA is open > the screen says so and shows "no battle", no crash. | |

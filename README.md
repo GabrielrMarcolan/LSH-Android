@@ -2,7 +2,7 @@
 
 **O LSH DATA BANK no celular.** Jogue a campanha do Motus Ultimatum e converse com o grupo só pelo celular, sem computador na mesa. O jogo continua hospedado no PC do GM, e o app se conecta a ele.
 
-> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 (chat), 3 (ficha) e 4 (arsenal e pesquisa) estão em teste. As outras telas chegam por etapas.
+> **Em desenvolvimento.** A etapa 1 (base do app) está pronta e as etapas 2 a 6 (chat, ficha, arsenal e pesquisa, mapa e esquadrões, batalha) estão em teste. As outras telas chegam por etapas.
 
 ## O que ele faz
 
@@ -12,6 +12,8 @@
 - **Ficha**: sua ficha com VIDA e FV, rolagens que vão para o Discord, e pedidos de mudança para o mestre.
 - **Arsenal e pesquisa**: compre itens, gerencie o inventário e o depósito, e pesquise as árvores.
 - **Mapa**: o mapa de operações com os territórios, seus BP, a operação ativa e as ações (reconhecer, conquistar, defender, extrair).
+- **Esquadrões**: veja e organize os esquadrões da operação.
+- **Batalha**: o tabuleiro da batalha com a névoa, a ordem de turno, mover, atacar, reagir, perks e rolagens. Avisa quando é a sua vez e quando você precisa reagir.
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
 
@@ -23,15 +25,15 @@
 | 2 | Chat e notificações de mensagens | em teste |
 | 3 | Ficha | em teste |
 | 4 | Arsenal e pesquisa | em teste |
-| 5 | Mapa e esquadrões | em teste (esquadrões no celular: em breve) |
-| 6 | Batalha | planejada |
+| 5 | Mapa e esquadrões | em teste |
+| 6 | Batalha (lado do jogador) | em teste |
 | 7 | Documentos e área do GM | planejada |
 
 ## Começar
 
 **[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
 
-**Versão de teste**: [teste/LSH-Android-0.5.0.apk](teste/LSH-Android-0.5.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
+**Versão de teste**: [teste/LSH-Android-0.6.0.apk](teste/LSH-Android-0.6.0.apk) (toque em *Download raw*). Use só com um jogo de teste.
 
 **Jogador**
 
