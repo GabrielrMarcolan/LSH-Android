@@ -12,7 +12,7 @@ export type DocumentRow = {
   deleted_at?: string; [extra: string]: any;
 };
 /** The open document: the row plus its text and dates. */
-export type DocumentFull = DocumentRow & { body: string; created_at?: string; updated_by?: string | null };
+export type DocumentFull = DocumentRow & { body: string; created_at?: string; updated_by?: number | null; updated_by_name?: string | null };
 export type DocumentList = { documents: DocumentRow[]; can_manage_templates: boolean; is_admin: boolean };
 export type TypedField = { key: string; label: string; kind: string; default: string | number | null };
 export type DocumentForm = {
@@ -26,7 +26,7 @@ export type DocumentEdit = {
   title: string; body: string; clearance: number; created_at: string | null; expected_updated_at: string | null;
 };
 export type EditResult = { overwritten: string | null; notice: string | null };
-export type HistoryRow = { id: number; title: string; changed_by: string | null; changed_at: string };
+export type HistoryRow = { id: number; title: string; changed_by: number | null; changed_by_name?: string | null; changed_at: string };
 
 function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<any> {
   const cur = useSession.getState().current;

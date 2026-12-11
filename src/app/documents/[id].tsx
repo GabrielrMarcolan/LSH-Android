@@ -134,7 +134,7 @@ function DocumentScreen() {
           <>
             <Text style={st.docTitle}>{doc.title}</Text>
             <Text style={st.muted}>{rowLine(doc)}</Text>
-            <Text style={st.muted}>{`Created ${stamp(doc.created_at)}  ·  Updated ${stamp(doc.updated_at)}${doc.updated_by ? ` by ${doc.updated_by}` : ''}`}</Text>
+            <Text style={st.muted}>{`Created ${stamp(doc.created_at)}  ·  Updated ${stamp(doc.updated_at)}${doc.updated_by_name ? ` by ${doc.updated_by_name}` : ''}`}</Text>
             <Text style={st.body} selectable>{doc.body}</Text>
             <Button label="EDIT" onPress={startEdit} disabled={busy} />
             <Button label="DELETE" kind="danger" onPress={confirmDelete} disabled={busy} />
@@ -142,7 +142,7 @@ function DocumentScreen() {
             {history ? history.map((h) => (
               <View key={h.id} style={st.card}>
                 <Text style={st.hTitle}>{h.title}</Text>
-                <Text style={st.muted}>{`${stamp(h.changed_at)}${h.changed_by ? ` · ${h.changed_by}` : ''}${h.id < 0 ? ' · current' : ''}`}</Text>
+                <Text style={st.muted}>{`${stamp(h.changed_at)}${h.changed_by_name ? ` · ${h.changed_by_name}` : ''}${h.id < 0 ? ' · current' : ''}`}</Text>
               </View>
             )) : null}
           </>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,22 +45,27 @@ function FromTemplateScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const pickSeq = useRef(0);
+
   useEffect(() => { void useDocuments.getState().loadTemplates(); }, []);
   useEffect(() => () => { useDocuments.getState().clearError(); }, []);
 
   async function pick(n: string) {
+    const mine = ++pickSeq.current;   // only the latest tap may fill the form (an older answer can arrive last)
     setName(n);
     setForm(null);
     setError('');
     setValues({});
     try {
       const f = await api.templateForm(n);
+      if (mine !== pickSeq.current) return;
       setForm(f);
       setDivision(f.default_division);
       setClearance(f.default_clearance);
       setTimestamp(f.timestamp);
       setTitle('');
     } catch (e) {
+      if (mine !== pickSeq.current) return;
       setName(null);
       setError((e as { message?: string }).message || 'Could not load the form.');
     }

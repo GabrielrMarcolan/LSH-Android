@@ -19,7 +19,7 @@ const ok = (body: unknown) => ({ status: 200, body: JSON.stringify(body) });
 const fail = (status: number, error: string, message: string) => ({ status, body: JSON.stringify({ error, message }) });
 const NOT_FOUND = 'Document not found or access denied.';
 const row = (id: number, title = `Doc ${id}`) => ({ id, title, doc_type: 'GENERAL', division: 'GENERAL', clearance: 1, updated_at: '2026-12-11T09:00:00' });
-const full = (id: number) => ({ ...row(id), body: 'text', created_at: '2026-12-10T08:00:00', updated_by: 'ana' });
+const full = (id: number) => ({ ...row(id), body: 'text', created_at: '2026-12-10T08:00:00', updated_by: 7, updated_by_name: 'ana' });
 
 let server: Record<string, (body: any, method: string) => any>;
 let calls: { path: string; method: string; body: any }[];
