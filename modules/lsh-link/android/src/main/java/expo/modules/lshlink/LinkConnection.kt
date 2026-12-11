@@ -17,7 +17,7 @@ private const val CLOSE_UNAUTHORIZED = 4401
 private const val CLOSE_FORBIDDEN = 4403
 private const val MAX_BACKOFF_S = 30L
 /** The phone service API level (the same as API_LEVEL in src/api/client.ts). */
-private const val API_LEVEL = "5"
+private const val API_LEVEL = "6"
 
 /**
  * One WebSocket to the phone service. Sends {"type":"resume","after":<last id>} on every open,

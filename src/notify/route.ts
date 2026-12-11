@@ -16,6 +16,7 @@ export function routeFor(open: string): string | null {
   if (!p) return null;
   if (p.path === 'chat') return '/chat';
   if (p.path === 'ficha') return '/ficha';
+  if (p.path === 'batalha') return '/batalha';
   if (p.path === 'notifications') return '/notifications';
   const m = /^chat\/(\d+)$/.exec(p.path);
   return m ? `/chat/${m[1]}` : null;
@@ -38,9 +39,9 @@ export function gameFor(open: string): string | null {
   return null;
 }
 
-/** The tab routes a notification link resumes (cold start / another game): CHAT and FICHA. */
-export function resumableTab(pathname: string): '/chat' | '/ficha' | null {
-  return pathname === '/chat' || pathname === '/ficha' ? pathname : null;
+/** The tab routes a notification link resumes (cold start / another game): CHAT, FICHA and BATALHA. */
+export function resumableTab(pathname: string): '/chat' | '/ficha' | '/batalha' | null {
+  return pathname === '/chat' || pathname === '/ficha' || pathname === '/batalha' ? pathname : null;
 }
 
 export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
@@ -53,7 +54,7 @@ export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
  */
 export function navMode(route: string, openId: number | null, currentPath: string): NavMode {
   if (route === currentPath) return 'none';
-  if (route === '/chat' || route === '/ficha') return 'navigate';
+  if (route === '/chat' || route === '/ficha' || route === '/batalha') return 'navigate';
   const chat = /^\/chat\/\d+$/;
   if (openId !== null && chat.test(route) && chat.test(currentPath)) return 'replace';
   return 'push';

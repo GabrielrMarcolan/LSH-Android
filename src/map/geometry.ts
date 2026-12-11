@@ -52,15 +52,15 @@ export function toScreen(p: Point, v: View): Point {
 }
 
 /** Moves the view by (dx, dy) screen pixels. */
-export function panBy(v: View, dx: number, dy: number, box: Box, limits: Limits): View {
-  return clampView({ ...v, tx: v.tx + dx, ty: v.ty + dy }, box, limits);
+export function panBy(v: View, dx: number, dy: number, box: Box, limits: Limits, map: Box = { w: MAP_WIDTH, h: MAP_HEIGHT }): View {
+  return clampView({ ...v, tx: v.tx + dx, ty: v.ty + dy }, box, limits, map);
 }
 
 /** Zooms by `factor` keeping the map point under `focal` (a screen point) where it is. */
-export function zoomAt(v: View, factor: number, focal: Point, box: Box, limits: Limits): View {
+export function zoomAt(v: View, factor: number, focal: Point, box: Box, limits: Limits, map: Box = { w: MAP_WIDTH, h: MAP_HEIGHT }): View {
   const scale = Math.min(limits.max, Math.max(limits.min, v.scale * factor));
   const k = scale / v.scale;
-  return clampView({ scale, tx: focal.x - (focal.x - v.tx) * k, ty: focal.y - (focal.y - v.ty) * k }, box, limits);
+  return clampView({ scale, tx: focal.x - (focal.x - v.tx) * k, ty: focal.y - (focal.y - v.ty) * k }, box, limits, map);
 }
 
 const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -70,14 +70,14 @@ const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y)
  * Two fingers: `start` is the view when both went down at (a0, b0); now they are at (a1, b1). The map point that
  * was under the first midpoint ends under the new one, scaled by how the fingers' distance changed.
  */
-export function pinchView(start: View, a0: Point, b0: Point, a1: Point, b1: Point, box: Box, limits: Limits): View {
+export function pinchView(start: View, a0: Point, b0: Point, a1: Point, b1: Point, box: Box, limits: Limits, map: Box = { w: MAP_WIDTH, h: MAP_HEIGHT }): View {
   const d0 = dist(a0, b0);
   const ratio = d0 < 1 ? 1 : dist(a1, b1) / d0;
   const scale = Math.min(limits.max, Math.max(limits.min, start.scale * ratio));
   const m0 = mid(a0, b0);
   const m1 = mid(a1, b1);
   const k = scale / start.scale;
-  return clampView({ scale, tx: m1.x - (m0.x - start.tx) * k, ty: m1.y - (m0.y - start.ty) * k }, box, limits);
+  return clampView({ scale, tx: m1.x - (m0.x - start.tx) * k, ty: m1.y - (m0.y - start.ty) * k }, box, limits, map);
 }
 
 /** Ray casting, as the PC's operations.point_in_polygon. */

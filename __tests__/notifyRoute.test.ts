@@ -9,6 +9,8 @@ describe('routeFor', () => {
     expect(routeFor('lsh://notifications')).toBe('/notifications');
     expect(routeFor('lsh://ficha')).toBe('/ficha');
     expect(routeFor('lsh://ficha?game=abc')).toBe('/ficha');
+    expect(routeFor('lsh://batalha')).toBe('/batalha');
+    expect(routeFor('lsh://batalha?game=abc')).toBe('/batalha');
   });
   it('ignores the query (the game) for the route', () => {
     expect(routeFor('lsh://chat/12?game=abc')).toBe('/chat/12');
@@ -70,6 +72,7 @@ describe('navMode', () => {
   it('resumes the CHAT and FICHA tabs only', () => {
     expect(resumableTab('/chat')).toBe('/chat');
     expect(resumableTab('/ficha')).toBe('/ficha');
+    expect(resumableTab('/batalha')).toBe('/batalha');
     expect(resumableTab('/mais')).toBeNull();
     expect(resumableTab('/chat/12')).toBeNull();
     expect(resumableTab('/ficha/3')).toBeNull();

@@ -58,9 +58,9 @@ beforeEach(() => {
 });
 
 describe('resources api', () => {
-  it('sends X-LSH-API: 5 and the bearer token', async () => {
+  it('sends X-LSH-API: 6 and the bearer token', async () => {
     await api.arsenal();
-    expect(calls[0].headers['X-LSH-API']).toBe('5');
+    expect(calls[0].headers['X-LSH-API']).toBe('6');
     expect(calls[0].headers.Authorization).toBe('Bearer tok');
   });
   it('maps each call to its route and body', async () => {

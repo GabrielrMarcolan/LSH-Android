@@ -47,7 +47,7 @@ export function wsUrl(game: SavedGame): string {
 }
 
 /** The phone service API level this app speaks (sent as X-LSH-API; the native WebSocket sends it too). */
-export const API_LEVEL = 5;
+export const API_LEVEL = 6;
 
 function headers(token?: string, json?: boolean): Record<string, string> {
   const h: Record<string, string> = { 'X-LSH-API': String(API_LEVEL) };
