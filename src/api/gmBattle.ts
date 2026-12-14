@@ -28,6 +28,7 @@ export type GmBoard = {
   door_form?: DoorForm;
   fog_menu?: FogItem[];
   requests?: any[];
+  session_form?: SessionForm;
   bulk?: { enabled: boolean; accept_label: string; deny_label: string };
 };
 export type Background = { image_b64: string; opacity: number };
@@ -47,10 +48,10 @@ export async function createSession(title: string, cols: number, rows: number): 
 }
 /** Only the fields the GM touched: an omitted one keeps the stored value (read inside the save on the PC). */
 export async function updateSession(sid: number, values: { title?: string; cols?: number; rows?: number }): Promise<void> {
-  await call('PUT', `sessions/${sid}`, values);
+  await call('PUT', `${sid}`, values);
 }
 export async function deleteSession(sid: number): Promise<void> {
-  await call('DELETE', `sessions/${sid}`);
+  await call('DELETE', `${sid}`);
 }
 export async function sessionAction(sid: number, action: SessionAction): Promise<any> {
   return (await call('POST', `${sid}/${action}`, {}))?.result ?? null;

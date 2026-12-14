@@ -180,6 +180,7 @@ export const useGmBattle = create<GmBattleStore>((set, get) => {
       fogMenu: r.fog_menu ?? old.fogMenu,
       requests: r.requests ?? r.state.requests ?? old.requests,
       bulk: r.bulk ?? old.bulk,
+      sessionForm: r.session_form ?? old.sessionForm,
       selectedPin: old.selectedPin !== null && ids.has(old.selectedPin) ? old.selectedPin : null,
       loadError: null,
     });

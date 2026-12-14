@@ -207,11 +207,11 @@ describe('gm battle store', () => {
     expect(useGmBattle.getState().sessionForm!.cols.default).toBe(20);
     expect(await useGmBattle.getState().createSession('New', 10, 12)).toBe(9);
     expect(calls.find((c) => c.method === 'POST' && c.path === 'gm/battle/sessions')!.body).toEqual({ title: 'New', cols: 10, rows: 12 });
-    server['gm/battle/sessions/3'] = none;
+    server['gm/battle/3'] = none;
     await useGmBattle.getState().saveSession(3, { title: 'X' });
     expect(calls.find((c) => c.method === 'PUT')!.body).toEqual({ title: 'X' });
     await useGmBattle.getState().deleteSession(3);
-    expect(calls.some((c) => c.method === 'DELETE' && c.path === 'gm/battle/sessions/3')).toBe(true);
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === 'gm/battle/3')).toBe(true);
   });
 
   it('background upload and opacity send the PC bodies; an empty image removes it', async () => {
