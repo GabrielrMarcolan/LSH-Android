@@ -13,10 +13,10 @@ import {
 type Loose = { [key: string]: any };
 const mono = { fontFamily: font.mono } as const;
 
-export function Chip({ label, onPress, disabled, tone = 'green', selected }: { label: string; onPress: () => void; disabled?: boolean; tone?: 'green' | 'amber' | 'red' | 'plain'; selected?: boolean }) {
+export function Chip({ label, onPress, onLongPress, disabled, tone = 'green', selected }: { label: string; onPress: () => void; onLongPress?: () => void; disabled?: boolean; tone?: 'green' | 'amber' | 'red' | 'plain'; selected?: boolean }) {
   const c = tone === 'amber' ? colors.amber : tone === 'red' ? colors.error : tone === 'plain' ? colors.muted : colors.green;
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityLabel={label}
+    <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityLabel={label}
       style={({ pressed }) => ({ borderWidth: 1, borderColor: c, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: selected ? 'rgba(84,245,161,0.18)' : colors.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <Text style={{ color: c, ...mono, fontSize: 12, fontWeight: '700' }}>{label}</Text>
     </Pressable>

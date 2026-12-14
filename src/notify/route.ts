@@ -18,6 +18,8 @@ export function routeFor(open: string): string | null {
   if (p.path === 'ficha') return '/ficha';
   if (p.path === 'batalha') return '/batalha';
   if (p.path === 'notifications') return '/notifications';
+  const g = /^gm\/battle\/(\d+)$/.exec(p.path);   // a battle request for the GM: opens that session
+  if (g) return `/gm/battle/${g[1]}`;
   const m = /^chat\/(\d+)$/.exec(p.path);
   return m ? `/chat/${m[1]}` : null;
 }

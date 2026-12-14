@@ -28,6 +28,8 @@ function entries(m: GmMenu): Entry[] {
     { label: 'ITEM TYPES', route: '/gm/item-types', show: m.is_admin },
     { label: 'RESEARCH (GM)', route: '/gm/research', show: m.is_admin },
     { label: 'BATTLE', route: '/gm/battle', show: m.is_admin },
+    { label: 'TERRAIN TYPES', route: '/gm/terrain-types', show: m.is_admin },
+    { label: 'CONDITION TYPES', route: '/gm/condition-types', show: m.is_admin },
   ];
   return list.filter((e) => e.show);
 }

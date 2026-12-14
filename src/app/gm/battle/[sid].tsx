@@ -7,9 +7,11 @@ import { useGmBattle } from '../../../store/gmBattle';
 import { BoardCanvas } from '../../../battle/BoardCanvas';
 import { SessionEditor, type SessionValues } from '../../../battle/SessionEditor';
 import { pickBackground } from '../../../battle/background';
-import { emptyOverlay, TILE_LABELS } from '../../../battle/format';
+import { emptyOverlay, overlaySets, TILE_LABELS } from '../../../battle/format';
+import { PinPanel, RequestsPanel } from '../../../battle/GmPanels';
+import { AimBar } from '../../../battle/Panels';
 import {
-  DELETE_QUESTION, END_QUESTION, OPACITY_RANGE, OPACITY_STEP, brushColor, clampTo, paintBrushes, phaseOf, selectTap, sessionButtons,
+  DELETE_QUESTION, END_QUESTION, OPACITY_RANGE, OPACITY_STEP, brushColor, clampTo, fireQuestion, paintBrushes, phaseOf, selectTap, sessionButtons,
 } from '../../../battle/gm';
 import type { Cell } from '../../../battle/board';
 import { Toast } from '../../../ui/Toast';
@@ -51,6 +53,11 @@ function GmBattleScreen() {
   const sessionForm = useGmBattle((s) => s.sessionForm);
   const background = useGmBattle((s) => s.background);
   const selectedPin = useGmBattle((s) => s.selectedPin);
+  const requests = useGmBattle((s) => s.requests);
+  const bulk = useGmBattle((s) => s.bulk);
+  const aim = useGmBattle((s) => s.aim);
+  const aimCell = useGmBattle((s) => s.aimCell);
+  const preview = useGmBattle((s) => s.preview);
   const gone = useGmBattle((s) => s.gone);
   const loadError = useGmBattle((s) => s.loadError);
   const error = useGmBattle((s) => s.error);
@@ -61,9 +68,10 @@ function GmBattleScreen() {
   const [doorSize, setDoorSize] = useState<number | null>(null);
   const [vertical, setVertical] = useState(false);
   const [panel, setPanel] = useState<'' | 'session' | 'edit' | 'background'>('');
+  const [bottom, setBottom] = useState<'pin' | 'requests'>('pin');
   const [busy, setBusy] = useState(false);
   const leaving = useRef(false);
-  const overlay = useMemo(() => emptyOverlay(), []);
+  const overlay = useMemo(() => (aim ? overlaySets(null, preview) : emptyOverlay()), [aim, preview]);
 
   useFocusEffect(useCallback(() => {
     if (leaving.current) return;
@@ -101,6 +109,7 @@ function GmBattleScreen() {
     if (!cell || !state || !session) return;
     const [x, y] = cell;
     const s = store();
+    if (s.aim) { void s.aimAt(x, y); return; }
     if (mode === 'select') {
       const act = selectTap(state, selectedPin, x, y);
       if (act.kind === 'select') s.select(selectedPin === act.pin ? null : act.pin);
@@ -116,6 +125,13 @@ function GmBattleScreen() {
     }
   };
 
+  function confirmFire() {
+    const hits: string[] = (preview?.shot?.hits ?? []).map((h: any) => String(h.name));
+    Alert.alert('ATTACK', fireQuestion(aim?.label ?? '', hits), [
+      { text: 'CANCEL', style: 'cancel' },
+      { text: 'FIRE', onPress: () => { void run(() => store().fireAim()); } },
+    ]);
+  }
   function confirmEnd() {
     Alert.alert('END BATTLE', END_QUESTION, [
       { text: 'CANCEL', style: 'cancel' },
@@ -237,20 +253,29 @@ function GmBattleScreen() {
               tokens={tokens} overlay={overlay} onCell={onCell} background={background} fogOpacity={GM_FOG_OPACITY}
             />
           </View>
-          {/* The pin panel (Task 4) goes here: the selected pin's tools. */}
+          {aim ? (
+            <AimBar attackKey={aim.label} preview={preview} aimCell={aimCell} busy={busy} onCancel={() => store().cancelAim()} onConfirm={confirmFire} />
+          ) : null}
           <View style={[st.pinPanel, { paddingBottom: insets.bottom + spacing.sm }]}>
-            {sel ? (
-              <Row style={{ justifyContent: 'space-between' }}>
-                <Text style={st.name} numberOfLines={1}>{String(sel.name)}{sel.hidden ? '  (hidden)' : ''}</Text>
-                <Chip label="DESELECT" onPress={() => store().select(null)} />
-              </Row>
-            ) : (
-              <Text style={st.muted}>
-                {mode === 'select' ? 'Tap a pin to select it; tap a free cell to move it; tap a door to open / close it.'
-                  : mode === 'paint' ? `Each tap paints one cell (${TILE_LABELS[brush] ?? brush}).`
-                    : mode === 'fog' ? `Each tap ${reveal ? 'reveals' : 'covers'} one cell.` : 'Each tap places a door.'}
-              </Text>
-            )}
+            <Row style={{ gap: spacing.sm, flexWrap: 'wrap' }}>
+              <Chip label={sel ? 'PIN' : 'PINS'} on={bottom === 'pin'} onPress={() => setBottom('pin')} />
+              <Chip label={`REQUESTS & REACTIONS (${requests.length})`} on={bottom === 'requests'} onPress={() => setBottom('requests')} />
+              <Chip label="+ ADD PIN" onPress={() => router.push('/gm/battle/add-pin' as any)} />
+              {sel ? <Chip label="DESELECT" onPress={() => store().select(null)} /> : null}
+            </Row>
+            <ScrollView style={{ maxHeight: 280, marginTop: spacing.sm }} keyboardShouldPersistTaps="handled">
+              {bottom === 'requests' ? (
+                <RequestsPanel rows={requests} bulk={bulk} busy={busy} run={run} />
+              ) : sel ? (
+                <PinPanel state={state} pin={sel} busy={busy} run={run} />
+              ) : (
+                <Text style={st.muted}>
+                  {mode === 'select' ? 'Tap a pin to select it; tap a free cell to move it; tap a door to open / close it.'
+                    : mode === 'paint' ? `Each tap paints one cell (${TILE_LABELS[brush] ?? brush}).`
+                      : mode === 'fog' ? `Each tap ${reveal ? 'reveals' : 'covers'} one cell.` : 'Each tap places a door.'}
+                </Text>
+              )}
+            </ScrollView>
           </View>
         </>
       )}
