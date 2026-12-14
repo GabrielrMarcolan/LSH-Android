@@ -191,8 +191,8 @@ export const useGmMap = create<GmMapStore>((set, get) => {
     setNotice(text) { set({ notice: text }); },
 
     createPlot: (points) => write(() => api.createPlot(points).then((r) => r.id), undefined, 'Territory added.'),
-    saveBoundary: (id, points) => write<void>(() => api.saveBoundary(id, points).then((r) => remember(id, 'boundary', r.snapshot)), undefined, 'Boundary saved.'),
-    saveStyle: (id, values) => write<void>(() => api.saveStyle(id, values).then((r) => remember(id, 'name / colour', r.snapshot)), undefined, 'Territory saved.'),
+    saveBoundary: (id, points) => write(() => api.saveBoundary(id, points), (r) => remember(id, 'boundary', r.snapshot), 'Boundary saved.').then(() => undefined),
+    saveStyle: (id, values) => write(() => api.saveStyle(id, values), (r) => remember(id, 'name / colour', r.snapshot), 'Territory saved.').then(() => undefined),
     setOwner: (id, owner, announce) => write(() => api.setOwner(id, owner, announce), (r) => remember(id, 'owner', r.snapshot),
       (r) => (r.announced ? 'Owner set. The capture was posted to Discord.' : 'Owner set.')),
     // (the server's neighbour snapshot has nothing the undo could restore, and a deleted plot cannot come back: neither is kept)

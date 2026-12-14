@@ -38,6 +38,7 @@ function OperationsScreen() {
     setBusy(true);
     try { after?.(await call()); return true; } catch { return false; } finally { setBusy(false); }
   }
+  useEffect(() => { if (op?.form.blocker) setStarting(false); }, [op?.form.blocker]);
   const running = op?.operation && op.operation.status === 'ACTIVE';
   const active = op?.operation ? { ...op.operation, present: true } : null;
   const lines = briefingLines(active);

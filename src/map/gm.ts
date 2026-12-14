@@ -3,7 +3,7 @@
 import type { MenuEntry } from '../api/gmMap';
 import type { MapPlot } from '../api/map';
 
-/** The prompt before a capture is posted. Only asked when LSH is on one side of the change (the server decides, and posts only then). */
+/** The prompt before a capture is posted. Only asked when the server's menu entry says the change posts one. */
 export const ANNOUNCE_QUESTION = 'Post the capture to Discord?';
 export const DELETE_QUESTION = (name: string): string => `Delete ${name}?`;
 export const CLOSE_QUESTION = 'Close the operation?';
@@ -12,13 +12,6 @@ export const MAP_IMAGE_TOO_BIG = 'That image is too large (max 8 MB after compre
 export const MAP_IMAGE_MAX_BYTES = 7 * 1024 * 1024 + 512 * 1024;
 export const MAP_IMAGE_MAX_SIDE = 2400;
 export const MAP_IMAGE_QUALITIES = [0.9, 0.8, 0.6, 0.4];
-
-/** Whether the "Post the capture?" question is worth asking: the plot is LSH's before or becomes LSH's. */
-export function captureMayApply(before: string | null | undefined, owner: string): boolean {
-  const was = String(before ?? '').toUpperCase();
-  const now = owner.toUpperCase();
-  return was !== now && (was === 'LSH' || now === 'LSH');
-}
 
 /** FIND: plots whose name contains the text (case-insensitive), in name order. */
 export function findPlots<T extends MapPlot>(plots: T[], query: string): T[] {

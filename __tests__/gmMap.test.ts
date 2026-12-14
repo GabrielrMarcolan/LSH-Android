@@ -236,14 +236,8 @@ describe('gm map store', () => {
   });
 });
 
-import { captureMayApply, findPlots, menuGroups, actionCode, ownerOfKey, toggleId, addPoint } from '../src/map/gm';
+import { findPlots, menuGroups, actionCode, ownerOfKey, toggleId, addPoint } from '../src/map/gm';
 describe('gm map helpers', () => {
-  it('asks about the Discord post only when LSH is on one side of the change', () => {
-    expect(captureMayApply('ENEMY', 'LSH')).toBe(true);
-    expect(captureMayApply('lsh', 'NEUTRAL')).toBe(true);
-    expect(captureMayApply('ENEMY', 'NEUTRAL')).toBe(false);
-    expect(captureMayApply('LSH', 'LSH')).toBe(false);
-  });
   it('FIND filters the loaded plots by name; groups the menu; parses keys; toggles ids; rounds tapped points', () => {
     expect(findPlots(plots(), 'dock').map((p) => p.id)).toEqual([5]);
     expect(findPlots(plots(), '  ')).toEqual([]);

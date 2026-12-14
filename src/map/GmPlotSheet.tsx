@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useGmMap } from '../store/gmMap';
 import type { GmPlot, MenuEntry, PlotDetail } from '../api/gmMap';
-import { ANNOUNCE_QUESTION, CHOOSE_WHO_ACTS, COLOR_RE, DELETE_QUESTION, actionCode, captureMayApply, menuGroups, ownerOfKey, toggleId } from './gm';
+import { ANNOUNCE_QUESTION, CHOOSE_WHO_ACTS, COLOR_RE, DELETE_QUESTION, actionCode, menuGroups, ownerOfKey, toggleId } from './gm';
 import { plotOwner } from './format';
 import { Button, Row } from '../ui/kit';
 import { colors, font, spacing } from '../theme';
@@ -30,10 +30,10 @@ export function GmPlotSheet({ detail, allPlots, busy, run, onClose, onEditBounda
   const store = useGmMap.getState;
   const back = () => setPanel({ kind: 'menu' });
 
-  function setOwner(owner: string) {
+  function setOwner(e: MenuEntry, owner: string) {
     const before = String(plot.actual_owner ?? plot.owner ?? '');
     const send = (announce: boolean) => { void run(() => store().setOwner(plot.id, owner, announce)); };
-    if (!captureMayApply(before, owner)) { send(false); return; }
+    if (!e.announce_applies) { send(false); return; }   // (the server says whether this change posts a capture)
     Alert.alert(ANNOUNCE_QUESTION, `${plot.name}: ${before.toUpperCase()} → ${owner}`, [
       { text: 'CANCEL', style: 'cancel' },
       { text: 'NO', onPress: () => send(false) },
@@ -44,7 +44,7 @@ export function GmPlotSheet({ detail, allPlots, busy, run, onClose, onEditBounda
     const code = actionCode(e.key);
     const owner = ownerOfKey(e.key);
     if (code) setPanel({ kind: 'action', entry: e, code });
-    else if (owner) setOwner(owner);
+    else if (owner) setOwner(e, owner);
     else if (e.key === 'battle_map') { void run(() => store().battleFromMission(plot.id), (sid) => onBattle(sid)); }
     else if (e.key === 'rename') setPanel({ kind: 'rename' });
     else if (e.key === 'boundary') onEditBoundary(plot.id);
@@ -177,8 +177,8 @@ function ActionPanel({ detail, entry, code, busy, run, onDone }: { detail: PlotD
   const [success, setSuccess] = useState(true);
   const [announce, setAnnounce] = useState(false);
   const store = useGmMap.getState;
-  const needsNpc = detail.gm_action_needs_npc && code !== 'complete_mission';
-  const showNpc = detail.gm_action_needs_npc || code === 'complete_mission';
+  const needsNpc = !!entry.needs_npc;
+  const showNpc = !!entry.choose_npc;
   function perform() {
     const body: any = { action: code };
     if (npc !== null) body.npc_id = npc;

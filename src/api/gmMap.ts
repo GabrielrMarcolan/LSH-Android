@@ -21,7 +21,11 @@ export type GmMapState = {
   owner_colors: Record<string, string>;
 };
 export type PlayerView = { plots: MapPlot[]; viewer: string; viewer_id: number };
-export type MenuEntry = { key: string; label: string; enabled: boolean; reason: string | null; group: string | null; checked: boolean };
+/** `announce_applies` (owner entries): setting it posts a capture. `needs_npc` / `choose_npc` (action entries): an NPC must / may act. All from the server. */
+export type MenuEntry = {
+  key: string; label: string; enabled: boolean; reason: string | null; group: string | null; checked: boolean;
+  announce_applies?: boolean; needs_npc?: boolean; choose_npc?: boolean;
+};
 export type PaletteColor = { id: number; name: string; hex_color: string };
 export type StyleForm = { name: string; color: string; default_color: string; palette: PaletteColor[]; color_editable: boolean; note: string | null };
 export type Npc = { id: number; name: string; balance: number };

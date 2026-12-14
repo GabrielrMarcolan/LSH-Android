@@ -36,7 +36,7 @@ export function GmMapScreen() {
   useFocusEffect(useCallback(() => {
     void useGmMap.getState().loadMap();
     void useMap.getState().loadMap();
-    return () => { useGmMap.getState().watchMap(false); useMap.getState().release(['map', 'history']); };
+    return () => { useGmMap.getState().watchMap(false); void useGmMap.getState().openPlot(null); useMap.getState().release(['map', 'history']); };
   }, []));
 
   // The store's write() keeps every failure in `error` (the Toast); the screen only stops the busy state.
@@ -80,7 +80,7 @@ export function GmMapScreen() {
       <ScrollView horizontal style={st.bar} contentContainerStyle={{ gap: spacing.sm, padding: spacing.sm }} keyboardShouldPersistTaps="handled">
         <Chip label="GM VIEW" on={view === 'gm'} onPress={() => { void store().setView('gm'); }} />
         <Chip label="VIEW AS PLAYER" on={view === 'player'} onPress={() => { void store().setView('player'); }} />
-        <Chip label="FIND" on={find !== null} onPress={() => setFind(find === null ? '' : null)} />
+        <Chip label="FIND" on={find !== null} disabled={view !== 'gm'} onPress={() => setFind(find === null ? '' : null)} />
         <Chip label="DRAW" on={draw?.plotId === null} disabled={busy || view !== 'gm'} onPress={() => { void store().openPlot(null); setDraw({ plotId: null, points: [] }); }} />
         <Chip label={undoLabel(undo[0]).slice(0, 34)} disabled={busy || undo.length === 0} onPress={() => { void run(() => store().undoLast()); }} />
         <Chip label="MAP IMAGE" disabled={busy} onPress={() => { void pickImage(); }} />
