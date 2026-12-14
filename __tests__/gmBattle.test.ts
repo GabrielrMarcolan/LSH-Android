@@ -68,7 +68,7 @@ beforeEach(() => {
 const boardCalls = () => calls.filter((c) => /^gm\/battle\/3(\?|$)/.test(c.path) && c.method === 'GET');
 
 describe('gm battle store', () => {
-  it('opens a session: board, pictures, brushes and forms, with the API 9 header', async () => {
+  it('opens a session: board, pictures, brushes and forms, with the API 10 header', async () => {
     await useGmBattle.getState().openSession(3);
     const s = useGmBattle.getState();
     expect(s.state!.session.title).toBe('Docks');
@@ -76,7 +76,7 @@ describe('gm battle store', () => {
     expect(s.brushes.map((b) => b.label)).toContain('PAINT WALL');
     expect(s.doorForm!.default_size).toBe(2);
     expect(s.terrainTypes[0].name).toBe('MUD');
-    expect(calls[0].headers['X-LSH-API']).toBe('9');
+    expect(calls[0].headers['X-LSH-API']).toBe('10');
   });
 
   it('re-reads by version: an unchanged answer keeps the board, a new version replaces it', async () => {

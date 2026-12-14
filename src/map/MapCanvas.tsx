@@ -4,11 +4,11 @@
 // helpers in geometry.ts.
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, PanResponder, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
-import Svg, { Polygon } from 'react-native-svg';
+import Svg, { Circle, Polygon, Polyline } from 'react-native-svg';
 import type { MapPlot } from '../api/map';
 import { colors, font, spacing } from '../theme';
 import {
-  MAP_HEIGHT, MAP_WIDTH, clampView, fitView, hitPlot, limitsFor, panBy, pinchView, polygonAnchor, toScreen, zoomAt,
+  MAP_HEIGHT, MAP_WIDTH, clampView, fitView, hitPlot, limitsFor, panBy, pinchView, polygonAnchor, toImage, toScreen, zoomAt,
   type Box, type Point, type View as MapView,
 } from './geometry';
 import { ACCENT, labelTag, legendRows, mixWhite, pingColor, pingKind, plotColor, showsLabel, type PingKind } from './format';
@@ -39,6 +39,19 @@ const Polygons = memo(function Polygons({ plots, selected, scale }: { plots: Map
   );
 });
 
+/** The boundary being drawn (map space): the line so far, closed once it has 3 points, and a dot per vertex. */
+const Draft = memo(function Draft({ points, scale }: { points: number[][]; scale: number }) {
+  const px = (n: number) => n / scale;
+  const list = points.map(([x, y]) => `${x},${y}`).join(' ');
+  return (
+    <Svg width={MAP_WIDTH} height={MAP_HEIGHT} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+      {points.length >= 3 ? <Polygon points={list} fill={ACCENT} fillOpacity={0.25} stroke={ACCENT} strokeWidth={px(2.5)} strokeLinejoin="round" /> : null}
+      {points.length === 2 ? <Polyline points={list} fill="none" stroke={ACCENT} strokeWidth={px(2.5)} /> : null}
+      {points.map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={px(i === points.length - 1 ? 7 : 5)} fill={i === 0 ? '#ffffff' : ACCENT} stroke="#000" strokeWidth={px(1.5)} />)}
+    </Svg>
+  );
+});
+
 const GLYPH: Record<PingKind, string> = { auto: '+', ping: '?', manual: '◆', mission: '◆', done: '✓' };
 
 function Ping({ at, mission }: { at: Point; mission: any }) {
@@ -63,14 +76,17 @@ function Plate({ at, plot, selected, below, compact }: { at: Point; plot: MapPlo
   );
 }
 
-export function MapCanvas({ plots, imageUri, selected, onSelect }: {
+/** `onMapTap` (drawing): a tap is reported as a MAP-space point (the same transform that draws the polygons) instead
+ *  of selecting a plot; `draft` is the boundary being drawn, in map space. */
+export function MapCanvas({ plots, imageUri, selected, onSelect, onMapTap, draft }: {
   plots: MapPlot[]; imageUri: string | null; selected: number | null; onSelect: (id: number | null) => void;
+  onMapTap?: (point: Point) => void; draft?: number[][];
 }) {
   const [box, setBox] = useState<Box>({ w: 0, h: 0 });
   const [view, setView] = useState<MapView>({ scale: 1, tx: 0, ty: 0 });
   const [keyOpen, setKeyOpen] = useState(true);
-  const live = useRef({ box, view, plots, onSelect });
-  live.current = { box, view, plots, onSelect };
+  const live = useRef({ box, view, plots, onSelect, onMapTap });
+  live.current = { box, view, plots, onSelect, onMapTap };
   const fitted = useRef(false);
   const holder = useRef<React.ComponentRef<typeof View>>(null);
   const origin = useRef<Point>({ x: 0, y: 0 }); // the container's page position (same space as the touches' pageX/pageY)
@@ -129,8 +145,9 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
     onPanResponderRelease: () => {
       const s = g.current;
       if (!s.moved && Date.now() - s.down < TAP_MS) {
-        const { plots: ps, view: v, onSelect: pick } = live.current;
-        pick(hitPlot(s.tap, ps, v));
+        const { plots: ps, view: v, onSelect: pick, onMapTap: tapMap } = live.current;
+        if (tapMap) tapMap(toImage(s.tap, v));
+        else pick(hitPlot(s.tap, ps, v));
       }
     },
   }), [apply, measure]);
@@ -144,6 +161,7 @@ export function MapCanvas({ plots, imageUri, selected, onSelect }: {
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: MAP_WIDTH, height: MAP_HEIGHT, transformOrigin: 'top left', transform: [{ translateX: view.tx }, { translateY: view.ty }, { scale: view.scale }] }}>
         {imageUri ? <Image source={{ uri: imageUri }} style={{ position: 'absolute', width: MAP_WIDTH, height: MAP_HEIGHT }} resizeMode="contain" /> : null}
         <Polygons plots={plots} selected={selected} scale={Math.round(view.scale * 50) / 50} />
+        {draft && draft.length ? <Draft points={draft} scale={Math.round(view.scale * 50) / 50} /> : null}
       </View>
       {marks.map(({ plot, anchor }) => {
         const mission = plot.mission;

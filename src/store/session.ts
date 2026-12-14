@@ -18,6 +18,7 @@ import { useGm } from './gm';
 import { useGmCatalog } from './gmCatalog';
 import { useBattle } from './battle';
 import { useGmBattle } from './gmBattle';
+import { useGmMap } from './gmMap';
 
 type Current = { game: SavedGame; token: string; user: User };
 
@@ -70,6 +71,7 @@ function resetStores(): void {
   useGmCatalog.getState().reset();
   useBattle.getState().reset();
   useGmBattle.getState().reset();
+  useGmMap.getState().reset();
 }
 
 /** Best-effort end of a session: stores cleared, background off, socket closed; `forget` also
@@ -207,6 +209,7 @@ link.addLinkListener((e) => {
     void useGm.getState().onEvent(e.data);
     void useBattle.getState().onEvent(e.data);
     void useGmBattle.getState().onEvent(e.data);
+    void useGmMap.getState().onEvent(e.data);
   } else if (e.kind === 'closed' && e.code === 4401) {
     // The token is no longer valid: that account (only) is removed from this phone.
     void useSession.getState().signOut();

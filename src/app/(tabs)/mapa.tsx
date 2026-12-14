@@ -7,6 +7,7 @@ import { useRequireSession } from '../../notify/useRequireSession';
 import { MapCanvas } from '../../map/MapCanvas';
 import { PlotPanel } from '../../map/PlotPanel';
 import { OperationPanel } from '../../map/OperationPanel';
+import { GmMapScreen } from '../../map/GmMapScreen';
 import { balanceLine, onlineCount, operationLine, resultText } from '../../map/format';
 import { Button, Title } from '../../ui/kit';
 import { Toast } from '../../ui/Toast';
@@ -15,6 +16,12 @@ import { colors, font, spacing } from '../../theme';
 
 export default function MapaTab() {
   const signedIn = useRequireSession('/mapa');
+  const isAdmin = useSession((s) => !!s.current?.user.is_admin);
+  if (!signedIn) return null;
+  return isAdmin ? <GmMapScreen /> : <PlayerMap />;
+}
+
+function PlayerMap() {
   const userId = useSession((s) => s.current?.user.id) ?? -1;
   const map = useMap((s) => s.map);
   const imageUri = useMap((s) => s.imageUri);
@@ -53,7 +60,6 @@ export default function MapaTab() {
     }
   }
 
-  if (!signedIn) return null;
   const plots = map?.plots ?? [];
   const selected = plots.find((p) => p.id === selectedId) ?? null;
   const toast = <Toast error={fail || error} notice={notice} onDismiss={dismiss} />;
