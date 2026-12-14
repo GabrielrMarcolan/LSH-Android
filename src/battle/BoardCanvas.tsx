@@ -18,7 +18,9 @@ const TAP_MS = 500;
 
 type Loose = { [key: string]: any };
 
-const Ground = memo(function Ground({ cols, rows, tiles, terrains, fog }: { cols: number; rows: number; tiles: Record<string, string>; terrains: { name: string; color: string }[]; fog: { on: boolean; revealed: string[] } }) {
+type Background = { image_b64: string; opacity: number };
+
+const Ground = memo(function Ground({ cols, rows, tiles, terrains, fog, fogOpacity, background }: { cols: number; rows: number; tiles: Record<string, string>; terrains: { name: string; color: string }[]; fog: { on: boolean; revealed: string[] }; fogOpacity: number; background: Background | null }) {
   const w = cols * CELL, h = rows * CELL;
   const lines = useMemo(() => {
     const p: string[] = [];
@@ -34,6 +36,9 @@ const Ground = memo(function Ground({ cols, rows, tiles, terrains, fog }: { cols
   return (
     <G>
       <Rect x={0} y={0} width={w} height={h} fill={FLOOR} />
+      {background ? ( // (stretched over the board and drawn under the tiles, as the PC)
+        <SvgImage x={0} y={0} width={w} height={h} href={{ uri: tokenUri(background.image_b64) }} preserveAspectRatio="none" opacity={Math.max(0.1, Math.min(1, Number(background.opacity || 70) / 100))} />
+      ) : null}
       {entries.map(([key, tile]) => {
         const [x, y] = key.split(',').map(Number);
         const color = tileColor(tile, terrains);
@@ -44,7 +49,7 @@ const Ground = memo(function Ground({ cols, rows, tiles, terrains, fog }: { cols
         );
       })}
       <Path d={lines} stroke={GRID_LINE} strokeWidth={1} fill="none" />
-      {fogPath ? <Path d={fogPath} fill="#030504" fillOpacity={0.97} /> : null}
+      {fogPath ? <Path d={fogPath} fill="#030504" fillOpacity={fogOpacity} /> : null}
     </G>
   );
 });
@@ -102,7 +107,7 @@ function Token({ pin, current, selected, picture }: { pin: Loose; current: boole
   const tags = conditionTags(pin);
   const clip = `clip-${pin.id}`;
   return (
-    <G opacity={down ? 0.6 : 1}>
+    <G opacity={down ? 0.6 : pin.hidden ? 0.55 : 1}>
       {current ? <Circle cx={cx} cy={cy} r={R + 5} fill="none" stroke={ACCENT} strokeOpacity={0.5} strokeWidth={6} /> : null}
       {selected ? <Circle cx={cx} cy={cy} r={R + 3} fill="none" stroke="#ffffff" strokeWidth={1.5} strokeDasharray="4 3" /> : null}
       <Circle cx={cx} cy={cy} r={R} fill={down ? '#3a3f3a' : kind} fillOpacity={down ? 1 : 0.65} />
@@ -146,10 +151,12 @@ const Pins = memo(function Pins({ pins, turnPin, selectedPin, pictures }: { pins
   );
 });
 
-export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, turnPin, selectedPin, tokens, overlay, onCell }: {
+export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, turnPin, selectedPin, tokens, overlay, onCell, background = null, fogOpacity = 0.97 }: {
   cols: number; rows: number; tiles: Record<string, string>; terrains: { name: string; color: string }[];
   fog: { on: boolean; revealed: string[] }; effects: Loose[]; pins: Loose[]; turnPin: number | null; selectedPin: number | null;
   tokens: Record<string, { version: number; image: string }>; overlay: Overlay; onCell: (cell: Cell | null) => void;
+  /** The battle's background picture, and how dark the fog is (the GM sees through it). */
+  background?: Background | null; fogOpacity?: number;
 }) {
   const [box, setBox] = useState<Box>({ w: 0, h: 0 });
   const [view, setView] = useState<BoardView>({ scale: 1, tx: 0, ty: 0 });
@@ -240,7 +247,7 @@ export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, t
       {box.w > 0 ? (
         <Svg width={box.w} height={box.h} pointerEvents="none">
           <G transform={`translate(${view.tx} ${view.ty}) scale(${view.scale})`}>
-            <Ground cols={cols} rows={rows} tiles={tiles} terrains={terrains} fog={fog} />
+            <Ground cols={cols} rows={rows} tiles={tiles} terrains={terrains} fog={fog} fogOpacity={fogOpacity} background={background} />
             <Effects effects={effects} />
             <Overlays o={overlay} />
             <Pins pins={pins} turnPin={turnPin} selectedPin={selectedPin} pictures={pictures} />

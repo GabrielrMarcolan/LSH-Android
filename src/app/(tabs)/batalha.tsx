@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useSession } from '../../store/session';
 import { RESET_CODE, useBattle } from '../../store/battle';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { BoardCanvas } from '../../battle/BoardCanvas';
@@ -17,10 +18,13 @@ import { colors, font, spacing } from '../../theme';
 
 export default function BatalhaTab() {
   const signedIn = useRequireSession('/batalha');
+  const router = useRouter();
+  const admin = useSession((s) => s.current?.user.is_admin) ?? false;
   const battle = useBattle((s) => s.battle);
   const state = useBattle((s) => s.state);
   const reactions = useBattle((s) => s.reactions);
   const tokens = useBattle((s) => s.tokens);
+  const background = useBattle((s) => s.background);
   const message = useBattle((s) => s.message);
   const droppedFor = useBattle((s) => s.droppedFor);
   const mode = useBattle((s) => s.mode);
@@ -68,12 +72,14 @@ export default function BatalhaTab() {
 
   const overlay = useMemo(() => overlaySets(reach, preview), [reach, preview]);
   if (!signedIn) return null;
+  const gmButton = admin ? <View style={{ marginBottom: spacing.sm }}><Button label="OPEN GM BATTLE" onPress={() => router.push('/gm/battle' as any)} /></View> : null;
   const toast = <Toast error={fail || error} notice={notice} onDismiss={dismiss} />;
   const live = battle !== null && state !== null && droppedFor !== battle.id;
 
   if (!live) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg }}>
+        {gmButton}
         <Title>BATALHA</Title>
         <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.md }}>NO BATTLE RIGHT NOW</Text>
         <Text style={{ color: colors.muted, marginTop: spacing.sm }}>{message || (loadError ? '' : NO_BATTLE_TEXT)}</Text>
@@ -123,6 +129,7 @@ export default function BatalhaTab() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs }}>
+        {gmButton}
         <Title>BATALHA</Title>
         <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 12 }} numberOfLines={1}>
           {battle.title}  //  {session.phase === 'ROLLING' ? 'ROLLING INITIATIVE' : `ROUND ${round}`}
@@ -133,7 +140,7 @@ export default function BatalhaTab() {
         <BoardCanvas
           cols={Number(session.grid_cols)} rows={Number(session.grid_rows)} tiles={session.tiles ?? {}} terrains={session.terrains ?? []}
           fog={session.fog ?? { on: false, revealed: [] }} effects={session.effects ?? []} pins={pins} turnPin={turnPin} selectedPin={selected}
-          tokens={tokens} overlay={overlay} onCell={onCell}
+          tokens={tokens} overlay={overlay} onCell={onCell} background={background}
         />
       </View>
       {mode === 'aim' && aimKey ? (

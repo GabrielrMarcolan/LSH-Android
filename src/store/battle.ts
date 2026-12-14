@@ -23,6 +23,8 @@ type BattleStore = {
   requests: any[];
   tokens: Record<string, TokenPicture>;
   terrainTypes: { id: number; name: string; color: string }[];
+  /** The battle's background picture (read again when the session's `background_version` changes). */
+  background: { image_b64: string; opacity: number } | null;
   /** Why the screen is in the "no battle" state (the server's text); null while a battle shows. */
   message: string | null;
   /** The battle id my pin left (the screen stays in "no battle" for it until my pin is back). */
@@ -66,6 +68,8 @@ let queue: Promise<unknown> = Promise.resolve();
 let queued = 0;
 let overlaySeq = 0;
 let wanted = false;
+/** The battle id and `background_version` whose picture the phone holds. */
+let bgSeen = '';
 
 const codeOf = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
 const isRuleRefusal = (e: unknown): e is LshError => codeOf(e) === 'forbidden' || codeOf(e) === 'invalid';
@@ -78,6 +82,7 @@ const initial = {
   requests: [] as any[],
   tokens: {} as Record<string, TokenPicture>,
   terrainTypes: [] as { id: number; name: string; color: string }[],
+  background: null as { image_b64: string; opacity: number } | null,
   message: null as string | null,
   droppedFor: null as number | null,
   pinSeenFor: null as number | null,
@@ -95,7 +100,8 @@ export const useBattle = create<BattleStore>((set, get) => {
   /** The screen goes to the "no battle" state with the server's text. */
   function toNone(message: string | null): void {
     overlaySeq += 1;
-    set({ battle: null, state: null, version: '', reactions: [], requests: [], message, ...noOverlay });
+    bgSeen = '';
+    set({ battle: null, state: null, version: '', reactions: [], requests: [], background: null, message, ...noOverlay });
   }
 
   function myPinId(): number | null {
@@ -156,11 +162,21 @@ export const useBattle = create<BattleStore>((set, get) => {
       battle: r.battle, state: r.state, version: r.version ?? '',
       reactions: r.pending?.reactions ?? r.state.reactions ?? [], requests: r.pending?.requests ?? r.state.requests ?? [],
       tokens, terrainTypes: r.terrain_types ?? old.terrainTypes,
+      background: sameBattle ? old.background : null,
       droppedFor, pinSeenFor, loadError: null,
       message: droppedFor === id ? (message ?? old.message ?? PIN_GONE_TEXT) : null,
       ...(droppedFor === id ? noOverlay : {}),
     });
     if (droppedFor !== id) void refetchOverlay(gen);
+    const bgKey = `${id}:${(r.state.session as any).background_version ?? 0}`;
+    if (bgKey !== bgSeen) void readBackground(gen, id, bgKey);
+  }
+
+  async function readBackground(gen: number, id: number, key: string): Promise<void> {
+    try {
+      const bg = await api.background();
+      if (gen === generation && get().battle?.id === id) { bgSeen = key; set({ background: bg }); }
+    } catch { /* the picture stays as it was; the next change reads again */ }
   }
 
   function enqueue<T>(run: () => Promise<T>): Promise<T> {
@@ -315,6 +331,7 @@ export const useBattle = create<BattleStore>((set, get) => {
       queue = Promise.resolve();
       queued = 0;
       wanted = false;
+      bgSeen = '';
       set({ ...initial });
     },
   };

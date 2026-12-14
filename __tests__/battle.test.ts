@@ -61,12 +61,32 @@ describe('battle store', () => {
     await useBattle.getState().loadBattle();
     const s = useBattle.getState();
     expect(calls[0].path).toBe('battle');
-    expect(calls[0].headers['X-LSH-API']).toBe('8');
+    expect(calls[0].headers['X-LSH-API']).toBe('9');
     expect(s.battle).toEqual({ id: 3, title: 'Docks' });
     expect(s.reactions).toHaveLength(1);
     expect(s.tokens['5'].version).toBe(2);
     await useBattle.getState().refresh();
-    expect(calls[1].path).toBe('battle?version=v1&known=5%3A2');
+    expect(calls.filter((c) => c.path !== 'battle/background')[1].path).toBe('battle?version=v1&known=5%3A2');
+  });
+
+  it('reads the background once per background_version, and drops it with the battle', async () => {
+    const withBg = (n: number) => { const b = fullBody(); (b.state.session as any).background_version = n; return b; };
+    let n = 1;
+    server.battle = () => ok(withBg(n));
+    server['battle/background'] = () => ok({ background: { image_b64: '/9j/AAAA', opacity: 55 } });
+    await useBattle.getState().loadBattle();
+    await flush();
+    expect(useBattle.getState().background).toEqual({ image_b64: '/9j/AAAA', opacity: 55 });
+    await useBattle.getState().refresh();
+    await flush();
+    expect(calls.filter((c) => c.path === 'battle/background')).toHaveLength(1);
+    n = 2;
+    version = 'v2';
+    server['battle/background'] = () => ok({ background: null });
+    await useBattle.getState().refresh();
+    await flush();
+    expect(calls.filter((c) => c.path === 'battle/background')).toHaveLength(2);
+    expect(useBattle.getState().background).toBeNull();
   });
 
   it('keeps the state AND the pending reactions when the server answers unchanged', async () => {

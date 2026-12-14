@@ -44,6 +44,10 @@ export function battle(version: string, known: string): Promise<BattleAnswer> {
   if (known) q.push(`known=${encodeURIComponent(known)}`);
   return call('GET', q.length ? `battle?${q.join('&')}` : 'battle');
 }
+/** The background picture of the viewer's live battle (null: none). A 400 says there is no live battle for the viewer. */
+export async function background(): Promise<{ image_b64: string; opacity: number } | null> {
+  return (await call('GET', 'battle/background'))?.background ?? null;
+}
 export const reach = (pin: number): Promise<Reach> => call('GET', `battle/reach?pin=${pin}`);
 export function preview(pin: number, key: string, aim?: [number, number] | null): Promise<Preview> {
   const q = `pin=${pin}&key=${encodeURIComponent(key)}` + (aim ? `&x=${aim[0]}&y=${aim[1]}` : '');
