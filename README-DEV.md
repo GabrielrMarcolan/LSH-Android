@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.8.0.apk` (or the committed test copy, `teste/LSH-Android-0.8.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.9.0.apk` (or the committed test copy, `teste/LSH-Android-0.9.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -200,3 +200,35 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 10 | RESEARCH GM: GRANT a node that asks for a choice (the phone asks first, options from the server), REVOKE a node, EDIT a node > the PC shows each. | |
 | 11 | While an edit screen is open on the phone, the PC deletes that arsenal item or item type (or the account becomes unavailable) > SAVE goes back to the list with the PC's message, no crash. | |
 | 12 | Airplane mode (or Tailscale off) during a SAVE, ADJUST or DELETE > an error shows ("Could not reach the PC." or the PC's text); turn it back on and retry once, the change is not applied twice. | |
+
+## Stage 7b-2 checklist (0.9.0, GM battle on the phone)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 9, versionCode 11), with one admin, one plain player with a ficha, a second phone (or the PC) for the player view, and a few NPC pins. Install 0.9.0 over 0.8.0 (same signature). A 0.9.0 phone against an older PC service says the versions differ. MAIS > GM > BATTLE. Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | SESSIONS: NEW SESSION (title, columns, rows; the PC's limits apply) > it shows on the PC. RENAME and RESIZE > the PC shows it. DELETE (asks first) > it leaves the list and the PC. Opening a session from the notification still lets you RENAME/RESIZE. | |
+| 2 | START BATTLE, NEXT TURN, ROLL MISSING (initiative), END BATTLE (asks first): each button works only in the phase the PC allows, and the PC shows the same state. | |
+| 3 | PAINT: pick brushes (terrain and the GM's terrains) and tap cells > the PC board shows them. | |
+| 4 | FOG: turn it on and off, REVEAL/COVER all, REVEAL/COVER cells > the PC and the player's phone follow. | |
+| 5 | DOOR: place a door (size and orientation), tap it to open and close > the PC shows it. | |
+| 6 | BACKGROUND: PICK IMAGE (a big photo works), opacity - and +, REMOVE > the PC shows it. | |
+| 7 | + ADD PIN: NPC (kind, copies, numbering) and a pin linked to a ficha (HP and owner come from the ficha) > the PC shows them. | |
+| 8 | EDIT a pin (name, kind, HP, move speed, hidden) > only the fields you changed are saved. A pin with a ficha does not send HP. | |
+| 9 | Quick HP and FV +/-1 on a pin > the PC shows it. | |
+| 10 | CONDITIONS: ADD CONDITION (choice, rounds, origin none / a pin / text), ROLL SAVE, REMOVE, then SAVE > the PC shows the same list. | |
+| 11 | HIDE and REVEAL a pin > the player's phone loses and gets the pin. | |
+| 12 | FOLLOW / CARRY WITH another pin: pick pin A selected, B in the chip row > "A follows B" and "A carries B" act on A (not on B). Then A: stop following and A: put down work on A. | |
+| 13 | MOVE a pin (select it, tap a cell) > the PC shows it. A door tap with a pin selected moves the pin. | |
+| 14 | DELETE a pin (asks first) > it leaves the map; any open panel or form for it closes. | |
+| 15 | NPC ATTACKS on a pin without a ficha: NEW ATTACK, EDIT, DUPLICATE (long press), DELETE > the PC shows each. The shape is not editable ("Edit the shape on the PC."). | |
+| 16 | Edit an attack on the phone while the PC changes the same attack > the phone says "That attack changed on the PC. Reopen the pin." and nothing is overwritten. | |
+| 17 | AIM: tap an attack, tap a cell > HITS shows the targets (a single-target attack: check the target is the pin you tapped); CONFIRM > FIRE; the PC shows the result. | |
+| 18 | ROLLS for a pin with a ficha: ROLL attributes, ROLL D20 and ATTACK (aim) > the roll goes to Discord as on the PC. | |
+| 19 | REQUESTS & REACTIONS: a player asks for an action. ACCEPT with an amount, DENY, then several requests: ACCEPT ALL and DENY ALL (a request already answered is skipped). | |
+| 20 | REACTION PICKER: a player is attacked by an NPC (or an ally) > pick the option, dice, strike-back amount and perks ticks as on the PC. | |
+| 21 | A request with no total yet (not rolled) does not break the requests panel. | |
+| 22 | TERRAIN TYPES: NEW, EDIT (name, colour swatches), DELETE > the PC brush list shows them. CONDITION TYPES: NEW, EDIT, DELETE > the condition choices change. | |
+| 23 | A new request or reaction sends the admin a notification (in Portuguese); tapping it opens the session on the PIN tab (REQUESTS shows the count). | |
+| 24 | A player's BATALHA tab shows the battle background (under the tiles, same opacity). A player and a clearance-4 manager have no BATTLE entry; their routes answer 403. | |
+| 25 | While the phone has a session open, the PC changes pins, tiles and requests > the phone board refreshes live; open session deleted on the PC > the phone goes back and says why. | |

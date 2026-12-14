@@ -17,7 +17,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 6 | Tactical battle, player side | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.6.0 | 11.0.20-dev |
 | 7a | Documents | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.7.0 | 11.0.20-dev |
 | 7b-1 | GM area: users, phone sessions, economy, arsenal catalog, item types, give/remove, research GM | built and reviewed 2026-12-11 (final review + fix wave), waiting for the GM's phone test | 0.8.0 | 11.0.20-dev |
-| 7b-2 | GM area: battle GM tools | planned | | |
+| 7b-2 | GM area: battle GM tools (sessions, board, pins, NPC attacks, requests, terrain and condition types, battle background) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.9.0 | 11.0.20-dev |
 | 7b-3 | GM area: map & campaign (plots, operations, missions, settings, webhooks, audit log) | planned | | |
 
 Nothing is released to the live game. Each stage goes live only when the GM says so.
@@ -80,13 +80,21 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-11 | phone | a failed save, delete, adjust or grant (no connection, timeout) showed nothing | the error is shown |
 | 12-11 | phone | an item or item type deleted on the PC while its edit screen was open stayed on the form | goes back to the list with the message |
 | 12-11 | phone | giving or removing an item left its message to pop up on the next GM screen | message shown only on the ficha |
+| 12-14 | phone | RENAME/RESIZE and DELETE of a battle session went to the wrong address and always failed | the phone uses the PC's address; test fixed |
+| 12-14 | PC/phone | follow or carry with two pins moved the wrong pin (the PC overwrote the mover with the open pin) | the PC keeps the pin named in the menu entry |
+| 12-14 | phone | the GM board did not refresh live (the new store was not wired into the live updates and the sign-out reset) | wired in |
+| 12-14 | PC/phone | an attack edited on the phone while the PC changed it could overwrite another attack | the attack is found by place and name inside the save; if it changed, "That attack changed on the PC. Reopen the pin." |
+| 12-14 | PC | a pending request with no total (not rolled yet) broke the requests panel and the whole GM board read | a missing total counts as 0 |
+| 12-14 | phone | the attack form could save against the wrong attack after a board refresh | the form keeps the attack it opened with |
+| 12-14 | phone | RENAME/RESIZE was disabled when the session opened from a notification | the board answer carries the session form |
+| 12-14 | PC | the admin notification for a new request was in English | Portuguese text |
 
-## Before testing stages 2–7b-1
+## Before testing stages 2–7b-2
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 7b-1 code (API level 8; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.8.0.apk` over the old one (it includes stages 2–7b-1 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+3. The dev phone service runs the stage 7b-2 code (API level 9; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.9.0.apk` over the old one (it includes stages 2–7b-2 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
@@ -115,7 +123,7 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - a newer phone against an older PC service leaves the storage picker loading forever (ship them together);
   - GM tools for the arsenal, give/remove, economy adjust and research grant/revoke are now on the phone (stage 7b-1, MAIS > GM).
 - Battle, found by reviews and left for later (none blocks the stage 6 test):
-  - GM battle tools (create/start/end, tiles, pins, fog, NPC attacks, resolving requests, conditions) stay PC-only until stage 7b-2;
+  - the GM battle tools are now on the phone (stage 7b-2, MAIS > GM > BATTLE), except editing the shape of an attack, which stays on the PC;
   - the reaction prompt has no countdown (the PC sends no deadline);
   - the USAR PERK target list shows every visible pin; the PC refuses a target that doesn't fit;
   - a few buttons are shown or hidden by simple checks on the phone (the PC still decides);
@@ -136,4 +144,21 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - a research node that grants a power accepts any 1-30 character power on the PC side (older PC rule); the phone only sends the offered ones;
   - the phones list shows raw timestamps, and the suggested price line lacks the PC's "(permanent)" wording;
   - the open user being made unavailable is only noticed on the next save or open;
-  - DISCORD WEBHOOKS, TEST TOOLS, the audit log and LINK DISCORD OWNERS stay PC-only; battle GM tools come in stage 7b-2 and map and campaign GM tools in 7b-3.
+  - DISCORD WEBHOOKS, TEST TOOLS, the audit log and LINK DISCORD OWNERS stay PC-only; map and campaign GM tools come in 7b-3.
+- GM battle (7b-2), found by reviews and left for later (none blocks the stage 7b-2 test):
+  - a door tap with a pin selected moves the pin instead of toggling the door;
+  - paint and fog taps share one busy flag, so overlapping taps can be dropped;
+  - a failed refresh after the board has loaded shows nothing;
+  - two players opening the background at once can download it twice, and a failed background read is silent;
+  - the pin menu and attack list are read again on every board change, so a busy battle can show repeated error toasts;
+  - the REQUESTS tab does not open by itself when you tap a notification (it opens the PIN tab; the REQUESTS chip shows the count);
+  - if the PC changes an attack while its edit form is open, the form is replaced by the "changed on the PC" message and your unsaved edits are lost (nothing wrong is sent);
+  - the phone holds a few PC rules for enabling buttons and fields (which buttons per phase, the NENHUM and CONTRA picker keys); the PC still refuses what is not allowed;
+  - terrain colours are a fixed list of 12 on the phone (the PC allows any colour);
+  - a save of a pin with two reads is not one single step, so a partial save is possible if the PC changes the pin in between;
+  - changing a terrain or condition type reads the stored one just before saving, so an edit made on the PC in the same instant can be mixed;
+  - an admin phone can name a pin from another session in a drop or stop-follow action (the follow and carry rules still refuse it);
+  - answering a request with a picker reads the request just before the answer, so the picker can be stale for one tap;
+  - with the sessions list open, every session's battle change also re-reads the open board (cheap);
+  - TERRAIN TYPES and CONDITION TYPES saves, and fire on a pin without an index, have only server-side tests (no screen tests);
+  - editing the shape of an attack, Discord posting of GM actions and the D&D panel stay PC-only; battle from a mission comes with the 7b-3 map actions.
