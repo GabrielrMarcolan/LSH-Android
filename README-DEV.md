@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.9.0.apk` (or the committed test copy, `teste/LSH-Android-0.9.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.10.0.apk` (or the committed test copy, `teste/LSH-Android-0.10.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -232,3 +232,33 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 23 | A new request or reaction sends the admin a notification (in Portuguese); tapping it opens the session on the PIN tab (REQUESTS shows the count). | |
 | 24 | A player's BATALHA tab shows the battle background (under the tiles, same opacity). A player and a clearance-4 manager have no BATTLE entry; their routes answer 403. | |
 | 25 | While the phone has a session open, the PC changes pins, tiles and requests > the phone board refreshes live; open session deleted on the PC > the phone goes back and says why. | |
+
+## Stage 7b-3 checklist (0.10.0, GM map, operations, campaign and audit log on the phone)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 10, versionCode 12), with one admin, a clearance-3 user, a clearance-2 user, one plain player in the operation, and a second phone (or the PC) for the player view. Install 0.10.0 over 0.9.0 (same signature). A 0.10.0 phone against an older PC service says the versions differ. Map: MAPA tab as admin. Operations, campaign: MAIS > GM. Audit log: MAIS. Phone routes added: `gm/map*`, `gm/operation*`, `gm/campaign/*`, `GET audit` (palette delete is `DELETE gm/map/colors/{id}`, not `{color}` as the plan said). Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | MAPA as admin: GM VIEW shows every plot with the real owners and unrevealed plots. VIEW AS PLAYER shows what the PC's player view shows (first attendee by name). A plain player sees the normal map. | |
+| 2 | Tap a plot: the sheet lists the PC's entries. SET OWNER to LSH > the phone asks "Post the capture to Discord?" > the PC shows the owner, and Discord gets the post only if you said yes. Setting the same owner again does not post twice. | |
+| 3 | RENAME, COLOUR (palette chips, `#RRGGBB`, ADD TO PALETTE, remove a swatch): the PC shows them. A colour on a plot not owned by LSH is refused with the PC's note. | |
+| 4 | NEIGHBOURS: tick and untick other plots > the PC shows the manual neighbours. | |
+| 5 | DELETE a plot (asks first) > it leaves the map and the PC. Another phone with that plot open goes back and says why. | |
+| 6 | BATTLE MAP on a plot with a mission > a battle session appears in MAIS > GM > BATTLE. Plots without a mission have no entry. | |
+| 7 | GM ACTIONS (conquer, defend, extract, manual recon) as yourself and as an NPC (the NPC chips show even while you attend the operation). A conquest of LSH is announced on Discord without a toggle. | |
+| 8 | COMPLETE MISSION on a mission plot with a new territory name (the button stays disabled with an empty name; the PC would keep the current name). The PC shows the result. | |
+| 9 | DRAW: tap 3 or more vertices on the map, UNDO POINT, CLEAR, SAVE > a new plot with the next free name. Fewer than 3 points cannot be saved. | |
+| 10 | EDIT BOUNDARY on a plot (starts empty; redraw it all) > the PC shows the new shape. A bad shape shows the server's text. | |
+| 11 | UNDO after a rename, a colour, an owner change and a boundary edit puts each back. UNDO after a GM action (conquer, complete mission) has nothing to undo (BP stays spent, as on the PC). Neighbours and delete are not undoable. | |
+| 12 | While the phone has an edit open, change the same plot on the PC > the phone's UNDO does not overwrite the PC's newer change. | |
+| 13 | MAP IMAGE: pick a big photo (re-encoded under the limit) > the PC and the players' map show it. | |
+| 14 | FIND: type part of a plot name > the list narrows; tap a result to open it. | |
+| 15 | OPERATIONS: with a blocker (an operation already active) START OPERATION shows the PC's blocker text first and cannot start. Without one, fill the form (leader, members, settings), START > the PC shows it and the briefing reaches Discord. A failed briefing says so but the operation stays started. Refresh the form (a user is activated on the PC) before tapping START > the leader that starts is the one shown. | |
+| 16 | CLOSE OPERATION (asks "Close the operation?") > the PC shows it closed. JOIN REQUESTS: a player asks, APPROVE and REJECT > the player's phone and the PC follow. | |
+| 17 | CAMPAIGN: change settings, SAVE (only changed ones are sent; an empty field is refused with "<label> must be a whole number."). NPC POINTS: SET a balance. GOVERNMENT INTERVENTION asks first. VIEW ACTIVE PLACEMENTS answers at once ("No active placements." when empty). | |
+| 18 | MISSION BANK: NEW (BASICS, DETAILS, ENEMIES & REWARDS), EDIT (enemies preselected), DELETE ("Remove this mission from the bank?") > the PC bank agrees. | |
+| 19 | ENEMY REGISTER: NEW, EDIT, DELETE ("Delete this registry entry?") > the PC register agrees. | |
+| 20 | AUDIT LOG in MAIS: as admin it shows the log, newest first (empty: "No audit entries."). As the clearance-3 user it shows the same, with the PC's masking. As the clearance-2 user the entry is hidden. | |
+| 21 | A plain player and a clearance-4 manager: every `gm/map*`, `gm/operation*` and `gm/campaign/*` route answers 403, and the entries are not shown. | |
+| 22 | Airplane mode during a SAVE or SET OWNER > an error shows; retry once when back, nothing is applied or posted twice. | |
+

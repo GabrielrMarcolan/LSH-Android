@@ -18,7 +18,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 7a | Documents | built and reviewed (final review + fix wave 2026-12-11), waiting for the GM's phone test | 0.7.0 | 11.0.20-dev |
 | 7b-1 | GM area: users, phone sessions, economy, arsenal catalog, item types, give/remove, research GM | built and reviewed 2026-12-11 (final review + fix wave), waiting for the GM's phone test | 0.8.0 | 11.0.20-dev |
 | 7b-2 | GM area: battle GM tools (sessions, board, pins, NPC attacks, requests, terrain and condition types, battle background) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.9.0 | 11.0.20-dev |
-| 7b-3 | GM area: map & campaign (plots, operations, missions, settings, webhooks, audit log) | planned | | |
+| 7b-3 | GM area: map & campaign (plots, operations, missions, settings, NPC points, mission bank, enemy register, audit log) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.10.0 | 11.0.20-dev |
 
 Nothing is released to the live game. Each stage goes live only when the GM says so.
 
@@ -87,14 +87,22 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-14 | PC | a pending request with no total (not rolled yet) broke the requests panel and the whole GM board read | a missing total counts as 0 |
 | 12-14 | phone | the attack form could save against the wrong attack after a board refresh | the form keeps the attack it opened with |
 | 12-14 | phone | RENAME/RESIZE was disabled when the session opened from a notification | the board answer carries the session form |
-| 12-14 | PC | the admin notification for a new request was in English | Portuguese text |
+| 12-14 | PC | the mission bank list crashed on SQLite games | fixed in the bank list query |
+| 12-14 | PC | editing a bank mission on the PC did not preselect its enemies | enemies preselected by name |
+| 12-14 | PC/phone | a plot rename from the phone could undo a PC edit made at the same moment | undo and restore compare the stored plot under the lock |
+| 12-14 | PC/phone | a GM conquest from the phone was not announced on Discord unless a toggle was ticked (the PC always posts) | a conquest always posts, no toggle |
+| 12-14 | phone | UNDO after a GM action (conquer, complete mission) put the owner back but left the BP spent | actions are not on the undo stack, as on the PC |
+| 12-14 | PC/phone | the GM could not pick an NPC to act while attending the operation | the NPC choice is always offered to the GM |
+| 12-14 | phone | START OPERATION could start with another leader after the form refreshed (the leader was kept by list position) | the leader is kept by kind and id; member ticks are not reset |
+| 12-14 | phone | MISSION BANK and ENEMY REGISTER delete asked with different words than the PC | the PC's texts |
+| 12-14 | phone | an empty campaign setting was saved as 0, and VIEW ACTIVE PLACEMENTS asked an extra question | an empty field is refused; the extra question is gone |
 
-## Before testing stages 2–7b-2
+## Before testing stages 2–7b-3
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 7b-2 code (API level 9; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.9.0.apk` over the old one (it includes stages 2–7b-2 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+3. The dev phone service runs the stage 7b-3 code (API level 10; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.10.0.apk` over the old one (it includes stages 2–7b-3 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
@@ -144,7 +152,7 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - a research node that grants a power accepts any 1-30 character power on the PC side (older PC rule); the phone only sends the offered ones;
   - the phones list shows raw timestamps, and the suggested price line lacks the PC's "(permanent)" wording;
   - the open user being made unavailable is only noticed on the next save or open;
-  - DISCORD WEBHOOKS, TEST TOOLS, the audit log and LINK DISCORD OWNERS stay PC-only; map and campaign GM tools come in 7b-3.
+  - DISCORD WEBHOOKS, TEST TOOLS and LINK DISCORD OWNERS stay PC-only; the map, campaign tools and audit log are on the phone since 7b-3.
 - GM battle (7b-2), found by reviews and left for later (none blocks the stage 7b-2 test):
   - a door tap with a pin selected moves the pin instead of toggling the door;
   - paint and fog taps share one busy flag, so overlapping taps can be dropped;
@@ -162,3 +170,19 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - with the sessions list open, every session's battle change also re-reads the open board (cheap);
   - TERRAIN TYPES and CONDITION TYPES saves, and fire on a pin without an index, have only server-side tests (no screen tests);
   - editing the shape of an attack, Discord posting of GM actions and the D&D panel stay PC-only; battle from a mission comes with the 7b-3 map actions.
+- GM map & campaign (7b-3), found by reviews and left for later (none blocks the stage 7b-3 test):
+  - drawing is by tapping vertices (no dragging); EDIT BOUNDARY starts from an empty shape, so fixing one corner means redrawing the boundary; the colour is a palette plus #RRGGBB, not the PC's free colour dialog;
+  - neighbour edits and deletes cannot be undone (as on the PC), and GM actions are not undoable;
+  - the draw and edit-boundary screens have no render tests and have not run on a device yet;
+  - a colour change on a plot not owned by LSH shows the PC's note "You can still manage the palette below." with nothing below it;
+  - an empty audit log says "No audit entries." where the PC says "No audit records found.", and the phone can ask for up to 500 lines where the PC shows 100;
+  - NPC POINTS edits existing NPCs only (the PC can also add one);
+  - the settings form loads its allowed keys with a small database read on the service;
+  - saving a plot's colour reads and then writes in two steps, and the undo snapshot is read in a separate step (the restore itself still checks under the lock);
+  - the PC says "MISSION WEBHOOK IS NOT CONFIGURED" after any failed briefing post (older PC text; the real error shows first);
+  - the palette and NPC points have no uniform "gone" text, a mission or enemy deleted at the same moment gets the logic's text; deleting an enemy checks it exists in a separate step;
+  - an action other than a conquest ignores the Discord option, as on the PC;
+  - a re-read can reset campaign settings fields while you type; after a refused bank EDIT the form stays open on the old mission;
+  - the audit lines are not re-read on a resync, and an audit refusal on load has no test;
+  - the settings, bank and enemy lists refresh when you open them, not live;
+  - DISCORD WEBHOOKS, TEST tools and the map snapshot stay PC-only.
