@@ -200,7 +200,7 @@ export const useGmMap = create<GmMapStore>((set, get) => {
     deletePlot: (id) => write<void>(() => api.deletePlot(id).then(() => undefined), () => {
       set({ ...(get().detailId === id ? { detailId: null, detail: null } : {}), undo: get().undo.filter((u) => u.plotId !== id) });
     }, 'Territory deleted.'),
-    runAction: (id, body) => write(() => api.plotAction(id, body), (r) => remember(id, 'action', r.snapshot), (r) => (r.announced ? 'Done. The capture was posted to Discord.' : 'Done.')),
+    runAction: (id, body) => write(() => api.plotAction(id, body), undefined, (r) => (r.announced ? 'Done. The capture was posted to Discord.' : 'Done.')),
 
     async undoLast() {
       const top = get().undo[0];

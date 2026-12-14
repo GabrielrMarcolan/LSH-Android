@@ -40,7 +40,7 @@ function BankScreen() {
   }
   function close() { setEditing(null); useGmCampaign.getState().clearBankForm(); }
   function confirmDelete(r: BankRow) {
-    Alert.alert('DELETE MISSION', `Delete '${r.title}'?`, [
+    Alert.alert('DELETE MISSION', 'Remove this mission from the bank?', [
       { text: 'CANCEL', style: 'cancel' },
       { text: 'DELETE', style: 'destructive', onPress: () => { void useGmCampaign.getState().deleteBank(r.id).catch(() => {}); } },
     ]);

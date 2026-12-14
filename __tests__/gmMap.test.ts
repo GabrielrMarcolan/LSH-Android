@@ -197,6 +197,7 @@ describe('gm map store', () => {
     server['gm/map/plots/5/action'] = () => ok({ snapshot: snap(), result: {}, announced: false });
     await useGmMap.getState().runAction(5, { action: 'complete_mission', npc_id: 3, territory_name: 'Port', announce: false });
     expect(calls.find((c) => c.path === 'gm/map/plots/5/action')!.body).toEqual({ action: 'complete_mission', npc_id: 3, territory_name: 'Port', announce: false });
+    expect(useGmMap.getState().undo).toEqual([]); // (a game action is not undoable, as on the PC)
   });
 
   it('operations: loads the form, starts wrapped in values, shows a failed briefing as a notice, closes, answers requests', async () => {

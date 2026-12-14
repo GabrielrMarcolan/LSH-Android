@@ -105,11 +105,10 @@ function StartFormView({ form, busy, onStart, onCancel }: { form: StartForm; bus
   const [title, setTitle] = useState('');
   const [users, setUsers] = useState<number[]>(() => form.users.filter((u) => u.checked).map((u) => u.id));
   const [squads, setSquads] = useState<number[]>(() => form.squads.filter((u) => u.checked).map((u) => u.id));
-  const [leader, setLeader] = useState(0);
+  const [leaderKey, setLeaderKey] = useState<{ kind: string; id: number | null } | null>(null);
   const [auto, setAuto] = useState<number | null>(null);
   const [manual, setManual] = useState<number | null>(null);
-  useEffect(() => { setUsers(form.users.filter((u) => u.checked).map((u) => u.id)); }, [form.users.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const lead = form.leaders[leader] ?? form.leaders[0];
+  const lead = form.leaders.find((l) => leaderKey !== null && l.kind === leaderKey.kind && l.id === leaderKey.id) ?? form.leaders[0];
   const check = (label: string, on: boolean, press: () => void) => (
     <Pressable key={label} onPress={press} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ paddingVertical: spacing.xs }}>
       <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono }}>{on ? '☑ ' : '☐ '}{label}</Text>
@@ -129,7 +128,7 @@ function StartFormView({ form, busy, onStart, onCancel }: { form: StartForm; bus
       {form.squads.length ? <Text style={[st.head, { marginTop: spacing.md }]}>SQUADS</Text> : null}
       {form.squads.map((s) => check(s.label, squads.includes(s.id), () => setSquads(toggleId(squads, s.id))))}
       <Text style={[st.head, { marginTop: spacing.md }]}>LEADER</Text>
-      {form.leaders.map((l, i) => pick(l.label, leader === i, () => setLeader(i)))}
+      {form.leaders.map((l) => pick(l.label, lead === l, () => setLeaderKey({ kind: l.kind, id: l.id })))}
       <Text style={[st.head, { marginTop: spacing.md }]}>AUTOMATIC MISSION</Text>
       {form.missions.map((m) => pick(m.label, auto === m.id, () => setAuto(m.id)))}
       <Text style={[st.head, { marginTop: spacing.md }]}>MANUAL MISSION</Text>

@@ -54,7 +54,7 @@ function Register({ data }: { data: EnemyData }) {
   }
   function confirmDelete() {
     if (!current) return;
-    Alert.alert('DELETE ENEMY', `Delete '${current.name}'?`, [
+    Alert.alert('DELETE ENEMY', 'Delete this registry entry?', [
       { text: 'CANCEL', style: 'cancel' },
       { text: 'DELETE', style: 'destructive', onPress: () => { void useGmCampaign.getState().deleteEnemy(current.id).then(() => choose(null), () => choose(null)); } },
     ]);

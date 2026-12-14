@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useGmCampaign } from '../../store/gmCampaign';
@@ -46,8 +46,9 @@ function Tools({ data }: { data: CampaignData }) {
   const numbers = (): Record<string, number> | null => {
     const out: Record<string, number> = {};
     for (const r of data.settings) {
-      const n = Number(values[r.key]);
-      if (!Number.isInteger(n) || n < r.min || n > r.max) return null;
+      const raw = (values[r.key] ?? '').trim();
+      const n = Number(raw);
+      if (raw === '' || !Number.isInteger(n) || n < r.min || n > r.max) return null;
       out[r.key] = n;
     }
     return out;
@@ -62,6 +63,7 @@ function Tools({ data }: { data: CampaignData }) {
         <Field key={r.key} label={`${r.label.toUpperCase()} (${r.min}-${r.max})`} value={values[r.key] ?? ''}
           onChangeText={(v) => setValues({ ...values, [r.key]: v.replace(/[^0-9-]/g, '') })} />
       ))}
+      {data.settings.filter((r) => !/^-?\d+$/.test((values[r.key] ?? '').trim())).map((r) => <Text key={r.key} style={st.muted}>{`${r.label} must be a whole number.`}</Text>)}
       <Button label="SAVE SETTINGS" disabled={busy || !parsed} onPress={() => { if (parsed) void run(() => store().saveSettings(parsed)); }} />
 
       <Text style={st.head}>NPC POINTS</Text>
@@ -89,10 +91,7 @@ function Tools({ data }: { data: CampaignData }) {
       <Text style={st.head}>GOVERNMENT INTERVENTION</Text>
       <Text style={st.muted}>{GOVERNMENT_NOTE}</Text>
       <Button label="VIEW ACTIVE PLACEMENTS" disabled={busy} onPress={() => {
-        Alert.alert('GOVERNMENT INTERVENTION', GOVERNMENT_NOTE, [
-          { text: 'CANCEL', style: 'cancel' },
-          { text: 'VIEW', onPress: () => { setBusy(true); store().government().then((p) => setPlacements(p.map((x) => `${x.name} // #${x.id}`)), () => {}).finally(() => setBusy(false)); } },
-        ]);
+        setBusy(true); store().government().then((p) => setPlacements(p.map((x) => `${x.name} // #${x.id}`)), () => {}).finally(() => setBusy(false));
       }} />
       {placements ? (placements.length ? placements : ['No active placements.']).map((l) => <Text key={l} style={st.muted}>{l}</Text>) : null}
     </View>

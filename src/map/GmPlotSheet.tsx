@@ -175,7 +175,6 @@ function ActionPanel({ detail, entry, code, busy, run, onDone }: { detail: PlotD
   const [npc, setNpc] = useState<number | null>(null);
   const [name, setName] = useState(detail.conquest_name_default);
   const [success, setSuccess] = useState(true);
-  const [announce, setAnnounce] = useState(false);
   const store = useGmMap.getState;
   const needsNpc = !!entry.needs_npc;
   const showNpc = !!entry.choose_npc;
@@ -184,7 +183,7 @@ function ActionPanel({ detail, entry, code, busy, run, onDone }: { detail: PlotD
     if (npc !== null) body.npc_id = npc;
     if (code === 'defend') body.success = success;
     if (code === 'complete_mission') body.territory_name = name.trim();
-    if (code === 'conquer') body.announce = announce;
+    if (code === 'conquer') body.announce = true;
     void run(() => store().runAction(detail.plot.id, body), onDone);
   }
   return (
@@ -211,7 +210,6 @@ function ActionPanel({ detail, entry, code, busy, run, onDone }: { detail: PlotD
           <Chip label="DEFENSE FAILED" on={!success} onPress={() => setSuccess(false)} />
         </Row>
       ) : null}
-      {code === 'conquer' ? <Chip label={announce ? '☑ POST THE CAPTURE TO DISCORD' : '☐ POST THE CAPTURE TO DISCORD'} on={announce} onPress={() => setAnnounce(!announce)} /> : null}
       <Row style={{ gap: spacing.sm, marginTop: spacing.md }}>
         <View style={{ flex: 1 }}><Button label="PERFORM ACTION" onPress={perform} disabled={busy || (needsNpc && npc === null) || (code === 'complete_mission' && !name.trim())} /></View>
         <View style={{ flex: 1 }}><Button label="CANCEL" kind="plain" onPress={onDone} /></View>
