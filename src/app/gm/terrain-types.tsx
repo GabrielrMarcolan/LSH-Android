@@ -56,7 +56,7 @@ function Editor({ types, form }: { types: TerrainType[]; form: TerrainForm }) {
   }
   function confirmDelete() {
     if (!current) return;
-    Alert.alert('DELETE TERRAIN', `Delete ${current.name}? ${form.tips.delete}`, [
+    Alert.alert('DELETE TERRAIN', `Delete ${current.name}? ${form.tips?.delete ?? ''}`, [
       { text: 'CANCEL', style: 'cancel' },
       { text: 'DELETE', style: 'destructive', onPress: () => { void useGmBattle.getState().deleteTerrain(current.id).then(() => choose(null), () => {}); } },
     ]);

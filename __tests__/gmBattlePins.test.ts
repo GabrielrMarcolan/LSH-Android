@@ -67,7 +67,7 @@ beforeEach(() => {
 });
 
 
-import { pinEditBase, touchedPin, requestBody, bulkAmounts, pickSheet, addPinStart, addPinEnabled, fieldEnabled, touchedValues, menuActions, attackEntry, fireQuestion } from '../src/battle/gm';
+import { attackFormStart, pinEditBase, touchedPin, requestBody, bulkAmounts, pickSheet, addPinStart, addPinEnabled, fieldEnabled, touchedValues, menuActions, attackEntry, fireQuestion } from '../src/battle/gm';
 import { routeFor } from '../src/notify/route';
 
 const rowA = { id: 21, kind: 'DAMAGE', lines: ['Raiva → Thug'], amount: 4, amount_editable: true, accept_label: 'ACCEPT', deny_label: 'DENY', bulk: true, picker: null };
@@ -302,5 +302,28 @@ describe('gm battle form rules (pure)', () => {
     expect(routeFor('lsh://gm/battle/7?game=abc')).toBe('/gm/battle/7');
     expect(routeFor('lsh://gm/battle/x')).toBeNull();
     expect(routeFor('lsh://gm/battle')).toBeNull();
+  });
+});
+
+describe('gm battle review fixes', () => {
+  it('the pin menu request carries the other pin as `selected`', async () => {
+    await useGmBattle.getState().openSession(3);
+    server['gm/battle/pins/12/menu'] = () => ok({ items: [] });
+    await useGmBattle.getState().pinMenu(12, 11);
+    await useGmBattle.getState().pinMenu(12);
+    const menus = calls.filter((c) => c.path.startsWith('gm/battle/pins/12/menu'));
+    expect(menus[0].path).toBe('gm/battle/pins/12/menu?selected=11');
+    expect(menus[1].path).toBe('gm/battle/pins/12/menu');
+  });
+  it('an attack form keeps the name it opened with; a board that changed meanwhile sends the old name and the server refuses', async () => {
+    const opened = { nome: 'Garra', acerto: '1d20', dano: '1d6', categoria: 'fisico' };
+    expect(attackFormStart(opened, 'Garra')).toBe(opened);
+    expect(attackFormStart({ ...opened, nome: 'Mordida' }, 'Garra')).toBeNull();     // (reordered / renamed on the PC: no form)
+    await useGmBattle.getState().openSession(3);
+    const expected = String(opened.nome);                                          // (captured at open)
+    server['gm/battle/pins/12/attacks'] = (_b, _p, m) => (m === 'GET' ? ok({ attacks: [], form: { max_attacks: 8 }, live: true, empty_text: '' }) : ok({ attacks: [] }));
+    server['gm/battle/pins/12/attacks/0'] = (b) => (b.expected_name === 'Mordida' ? ok({ attacks: [] }) : fail(400, 'invalid', 'That attack changed on the PC. Reopen the pin.'));
+    await expect(useGmBattle.getState().editAttack(12, 0, attackEntry({ name: 'Garra', acerto: '', dano: '', categoria: 'fisico', on_hit: '' }), expected, false)).rejects.toThrow('changed on the PC');
+    expect(call('gm/battle/pins/12/attacks/0', 'PUT')[0].body.expected_name).toBe('Garra');
   });
 });

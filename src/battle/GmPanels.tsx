@@ -32,6 +32,7 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [other, setOther] = useState<number | null>(null);    // (the pin follow / carry is done with)
   const store = useGmBattle.getState;
   const pid = Number(pin.id);
   const phase = state.session?.phase ?? '';
@@ -45,11 +46,11 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
   // The menu (and the attacks) follow the board: a new version of the state reads them again; a failure shows in the Toast.
   useEffect(() => {
     let live = true;
-    store().pinMenu(pid).then((items) => { if (live) setMenu(items); }, () => { /* in the toast */ });
+    store().pinMenu(pid, other).then((items) => { if (live) setMenu(items); }, () => { /* in the toast */ });
     if (!hasSheet) store().loadAttacks(pid).catch(() => { /* in the toast */ });
     return () => { live = false; };
-  }, [pid, version, hasSheet]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setOpen(null); setAdding(false); }, [pid]);
+  }, [pid, version, hasSheet, other]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setOpen(null); setAdding(false); setOther(null); }, [pid]);
 
   const actions = menuActions(menu);
   const act = (item: MenuItem) => { if (item.key) void run(() => store().pinAction(pid, item.key as string, item.args)); };
@@ -84,6 +85,16 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
         </View>
       ))}
 
+      {(state.pins ?? []).length > 1 ? (
+        <>
+          <Text style={label}>FOLLOW / CARRY WITH</Text>
+          <View style={wrap}>
+            {(state.pins as Loose[]).filter((p) => p.id !== pin.id).map((p) => (
+              <Chip key={p.id} label={String(p.name)} tone="plain" selected={other === p.id} onPress={() => setOther(other === p.id ? null : p.id)} />
+            ))}
+          </View>
+        </>
+      ) : null}
       <View style={wrap}>
         {actions.map((item, i) => (item.items !== undefined
           ? <Chip key={`m${i}`} label={`${item.label.replace(/^[^\p{L}\p{N}]+/u, '')} ${open === item.label ? '−' : '+'}`} tone="plain" disabled={busy || !item.enabled} selected={open === item.label} onPress={() => setOpen(open === item.label ? null : item.label)} />
@@ -232,8 +243,8 @@ function NpcAttacks({ pid, busy, run, list }: {
               <Text style={{ color: colors.muted, fontSize: 11 }}>{a.tip}</Text>
               {menu === a.index ? (
                 <View style={wrap}>
-                  <Chip label="EDIT" onPress={() => router.push(`/gm/battle/attack?pin=${pid}&index=${a.index}` as any)} />
-                  <Chip label="DUPLICATE" onPress={() => router.push(`/gm/battle/attack?pin=${pid}&index=${a.index}&copy=1` as any)} />
+                  <Chip label="EDIT" onPress={() => router.push(`/gm/battle/attack?pin=${pid}&index=${a.index}&name=${encodeURIComponent(a.name)}` as any)} />
+                  <Chip label="DUPLICATE" onPress={() => router.push(`/gm/battle/attack?pin=${pid}&index=${a.index}&copy=1&name=${encodeURIComponent(a.name)}` as any)} />
                   <Chip label="DELETE" tone="red" disabled={busy} onPress={() => confirmDelete(a.index, a.name)} />
                   <Chip label="CLOSE" tone="plain" onPress={() => setMenu(null)} />
                 </View>

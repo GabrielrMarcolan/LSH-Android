@@ -202,3 +202,8 @@ export function touchedValues(fields: CondField[], base: CondValues, edited: Con
   for (const f of fields) if (f.key !== 'name' && edited[f.key] !== base[f.key]) out[f.key] = edited[f.key];
   return out;
 }
+
+/** The attack a form opens on: the stored entry only if it is still the one the GM tapped (same name at that index); null = it changed on the PC. Captured once when the form opens. */
+export function attackFormStart(stored: any | null, tappedName: string | null): any | null {
+  return stored && String(stored.nome ?? '') === tappedName ? stored : null;
+}

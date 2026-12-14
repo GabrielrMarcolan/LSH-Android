@@ -4,20 +4,20 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRequireSession } from '../../../notify/useRequireSession';
 import { useGmBattle } from '../../../store/gmBattle';
 import type { AttackForm } from '../../../api/gmBattle';
-import { attackEntry, attackFields, duplicateName } from '../../../battle/gm';
+import { attackEntry, attackFields, attackFormStart, duplicateName } from '../../../battle/gm';
 import { GmBattleShell } from '../../../battle/GmBattleShell';
 import { Choices, LoadState, st } from '../../../gm/Shell';
 import { Button, Field } from '../../../ui/kit';
 
 export default function AttackRoute() {
-  const { pin, index, copy } = useLocalSearchParams<{ pin: string; index?: string; copy?: string }>();
-  const signedIn = useRequireSession(`/gm/battle/attack?pin=${pin}${index ? `&index=${index}` : ''}${copy ? '&copy=1' : ''}`);
+  const { pin, index, copy, name } = useLocalSearchParams<{ pin: string; index?: string; copy?: string; name?: string }>();
+  const signedIn = useRequireSession(`/gm/battle/attack?pin=${pin}${index ? `&index=${index}` : ''}${copy ? '&copy=1' : ''}${name ? `&name=${encodeURIComponent(name)}` : ''}`);
   return signedIn ? <AttackScreen /> : null;
 }
 
 function AttackScreen() {
   const router = useRouter();
-  const { pin: pinParam, index: indexParam, copy: copyParam } = useLocalSearchParams<{ pin: string; index?: string; copy?: string }>();
+  const { pin: pinParam, index: indexParam, copy: copyParam, name: nameParam } = useLocalSearchParams<{ pin: string; index?: string; copy?: string; name?: string }>();
   const pid = Number(pinParam);
   const index = indexParam === undefined ? null : Number(indexParam);
   const copy = copyParam === '1';
@@ -35,7 +35,8 @@ function AttackScreen() {
     if (!leaving.current && (state === null || !pin)) { leaving.current = true; router.back(); }
   }, [state, pin, router]);
 
-  const stored = index === null ? null : pin?.npc_attacks?.[index] ?? null;
+  // (the attack must still be the one the GM tapped: same name at that index, else it changed on the PC)
+  const stored = index === null ? null : attackFormStart(pin?.npc_attacks?.[index] ?? null, nameParam ?? null);
   const row = index === null ? null : list?.pid === pid ? list.attacks.find((a) => a.index === index) ?? null : null;
   return (
     <GmBattleShell title={index === null ? 'NEW ATTACK' : copy ? 'DUPLICATE ATTACK' : 'EDIT ATTACK'}>
@@ -50,10 +51,11 @@ function AttackScreen() {
 function Form({ pid, index, copy, form, stored, shape, onDone }: {
   pid: number; index: number | null; copy: boolean; form: AttackForm; stored: any | null; shape: string | null; onDone: () => void;
 }) {
-  const start = attackFields(stored, { categoria: form.categoria.default });
-  if (copy) start.name = duplicateName(start.name);
-  const expected = String(stored?.nome ?? '');           // (the name the attack had when this form opened)
-  const [v, setV] = useState(start);
+  // (captured once when the form opens: a later change of the board never moves the name sent as `expected_name`)
+  const opened = useRef(stored).current;
+  const start = useRef((() => { const f = attackFields(opened, { categoria: form.categoria.default }); if (copy) f.name = duplicateName(f.name); return f; })()).current;
+  const expected = useRef(String(opened?.nome ?? '')).current;
+  const [v, setV] = useState({ ...start });
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
 

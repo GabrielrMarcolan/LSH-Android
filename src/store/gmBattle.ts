@@ -80,7 +80,7 @@ type GmBattleStore = BoardData & {
   movePin(pid: number, x: number, y: number): Promise<any>;
   loadPinForm(): Promise<PinForm>;
   addPins(values: AddPinValues): Promise<number[]>;
-  pinMenu(pid: number): Promise<MenuItem[]>;
+  pinMenu(pid: number, selected?: number | null): Promise<MenuItem[]>;
   pinAction(pid: number, key: string, args: Record<string, any>): Promise<any>;
   editPin(pid: number, sent: PinEdit): Promise<any>;
   deletePin(pid: number): Promise<void>;
@@ -309,7 +309,7 @@ export const useGmBattle = create<GmBattleStore>((set, get) => {
       return form;
     },
     addPins: (values) => write(() => api.addPins(need(get().sid), values), (ids) => { if (ids.length) set({ selectedPin: ids[0] }); }, (ids) => (ids.length > 1 ? `${ids.length} pins added.` : 'Pin added.')),
-    pinMenu: (pid) => readOut(() => api.pinMenu(pid)),
+    pinMenu: (pid, selected) => readOut(() => api.pinMenu(pid, undefined, selected)),
     pinAction: (pid, key, args) => write(() => api.pinAction(pid, key, args)),
     editPin: (pid, sent) => write(() => api.editPin(pid, sent), undefined, 'Pin saved.'),
     deletePin: (pid) => write<void>(() => api.deletePin(pid), () => {
