@@ -68,7 +68,8 @@ function GmBattleScreen() {
   useFocusEffect(useCallback(() => {
     if (leaving.current) return;
     useGmBattle.getState().watchList(false);
-    void useGmBattle.getState().openSession(sid);
+    if (useGmBattle.getState().sid === sid) void useGmBattle.getState().refresh();   // (back from a child screen: keep the board)
+    else void useGmBattle.getState().openSession(sid);
   }, [sid]));
   // (leaving never clears error / notice: when the PC refused this session the list's Toast shows why)
   useEffect(() => () => { useGmBattle.getState().closeSession(sid); }, [sid]);
@@ -134,7 +135,7 @@ function GmBattleScreen() {
       if (b64) await store().setBackground(b64);
     } catch (e) {
       // (a store write already put its text in `error`; a picker / re-encode failure has none yet)
-      if (!store().error) useGmBattle.setState({ error: (e as Error)?.message || 'Could not read that image.' });
+      if (!store().error || !(e as { code?: string })?.code) useGmBattle.setState({ error: (e as Error)?.message || 'Could not read that image.' });
     } finally { setBusy(false); }
   }
   async function saveSession(values: Partial<SessionValues>) {

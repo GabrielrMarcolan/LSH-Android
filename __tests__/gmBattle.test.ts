@@ -225,3 +225,17 @@ describe('gm battle store', () => {
     expect(puts).toEqual([{ image_b64: '/9j/QQ==' }, { opacity: 40 }, { image_b64: '' }]);
   });
 });
+
+describe('gm battle store wiring (session store)', () => {
+  it('a link battle event reaches the store through the session fan-out; sign-out resets it', async () => {
+    await useGmBattle.getState().openSession(3);
+    calls.length = 0;
+    (link as any).emit({ kind: 'event', key: 'abc123', data: JSON.stringify({ type: 'battle', data: { session_id: 3 } }) } as any);
+    await flush();
+    expect(boardCalls()).toHaveLength(1);
+    await useSession.getState().signOut();
+    expect(useGmBattle.getState().state).toBeNull();
+    expect(useGmBattle.getState().sid).toBeNull();
+    expect(useGmBattle.getState().tokens).toEqual({});
+  });
+});
