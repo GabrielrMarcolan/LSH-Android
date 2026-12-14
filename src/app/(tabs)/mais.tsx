@@ -6,6 +6,7 @@ import * as link from '../../native/link';
 import { getBackgroundPreference, setBackgroundPreference, useSession } from '../../store/session';
 import { useChat } from '../../store/chat';
 import { useGm } from '../../store/gm';
+import { useGmCampaign } from '../../store/gmCampaign';
 import { API_LEVEL } from '../../api/client';
 import { isNewer, latestRelease, useUpdate } from '../../update/check';
 import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
@@ -19,6 +20,7 @@ export default function Mais() {
   const update = useUpdate((s) => s.available);
   const unreadNotes = useChat((s) => s.unreadNotifications);
   const gmMenu = useGm((s) => s.menu);
+  const auditAllowed = useGmCampaign((s) => s.auditAllowed);
   const [background, setBackground] = useState(false);
   const [note, setNote] = useState('');
   const [updateNote, setUpdateNote] = useState('');
@@ -30,6 +32,9 @@ export default function Mais() {
 
   // Admins see GM at once; a clearance-4 manager is only known to the server: ask, and show it on success.
   useEffect(() => { if (gameId) void useGm.getState().loadMenu(); }, [gameId]);
+
+  // The audit log is open to admins and clearance 3+: only the server knows, so ask; a 403 keeps it hidden.
+  useEffect(() => { if (gameId) void useGmCampaign.getState().probeAudit(); }, [gameId]);
 
   if (!current) return null;
   const { game, user } = current;
@@ -138,6 +143,15 @@ export default function Mais() {
         <Pressable onPress={() => router.push('/gm' as any)} accessibilityRole="button">
           <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
             <Text style={{ color: colors.text, fontFamily: font.mono }}>GM</Text>
+            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
+          </Row>
+        </Pressable>
+      ) : null}
+
+      {auditAllowed ? (
+        <Pressable onPress={() => router.push('/audit' as any)} accessibilityRole="button">
+          <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
+            <Text style={{ color: colors.text, fontFamily: font.mono }}>AUDIT LOG</Text>
             <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
           </Row>
         </Pressable>

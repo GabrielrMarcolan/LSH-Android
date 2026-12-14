@@ -31,6 +31,9 @@ function entries(m: GmMenu): Entry[] {
     { label: 'TERRAIN TYPES', route: '/gm/terrain-types', show: m.is_admin },
     { label: 'CONDITION TYPES', route: '/gm/condition-types', show: m.is_admin },
     { label: 'OPERATIONS', route: '/gm/operations', show: m.is_admin },
+    { label: 'CAMPAIGN', route: '/gm/campaign', show: m.is_admin },
+    { label: 'MISSION BANK', route: '/gm/bank', show: m.is_admin },
+    { label: 'ENEMY REGISTER', route: '/gm/enemies', show: m.is_admin },
   ];
   return list.filter((e) => e.show);
 }
