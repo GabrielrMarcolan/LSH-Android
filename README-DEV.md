@@ -50,6 +50,7 @@ Use `/E`, not `/MIR`: `/MIR` would delete the generated `android/` folder. Outpu
 ## Releasing
 
 - **Stable** (every phone updates by itself): build the APK (above) so `teste\LSH-Android-X.Y.Z.apk` exists, X.Y.Z being `expo.version` in `app.json`; optionally write `release-notes.txt` here (short, in Portuguese, for players); commit AND push to GitHub first (the script tags the remote `main` with `--target main`); run `tools\publish-release.bat`. It checks the version format, that the APK's own package is `com.lsh.databank` and versionName equals X.Y.Z (aapt2 from the Android SDK build-tools), and that the tag does not exist yet, asks Y/N, then runs `gh release create vX.Y.Z --latest` on `GabrielrMarcolan/LSH-Android` with the APK as `LSH-Android-X.Y.Z.apk`. The app reads releases/latest, so only a `--latest` release is ever offered. Set `LSH_RELEASE_DRY_RUN=1` to print the `gh` command and create nothing.
+- **Order**: if the phone release needs a newer LSH on the GM's PC (a higher API level), publish the PC release first; a phone that updates before the PC retries every 10 minutes (HTTP 426) and recovers by itself once the PC is updated.
 - **Test build**: never through the script. `gh release create vX.Y.Z-test1 teste\LSH-Android-X.Y.Z.apk --repo GabrielrMarcolan/LSH-Android --prerelease`; no update check sees a prerelease.
 
 ## Stage 1 checklist

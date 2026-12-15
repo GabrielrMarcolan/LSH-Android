@@ -64,6 +64,8 @@ echo.
 echo LSH Android %VERSION% goes to https://github.com/%REPO%/releases
 echo   %APK%
 echo Every phone's LSH app offers it by itself the next time it opens.
+echo.
+echo REMINDER: Publish the PC release first if this one needs a newer LSH on the GM's PC.
 choice /c YN /m "Publish it"
 if errorlevel 2 (
     echo Not published.

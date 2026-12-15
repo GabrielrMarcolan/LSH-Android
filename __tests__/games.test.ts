@@ -150,7 +150,6 @@ describe('session', () => {
 
   it.each([
     ['PIN_MISMATCH', messages.pinMismatch],
-    ['HTTP_426', messages.versionMismatch],
     ['HTTP_404', messages.unknownGame],
   ])('a final link error (%s) shows a banner', async (code, message) => {
     await useSession.getState().signIn(mk('g1'), 'tok', user);
@@ -159,6 +158,18 @@ describe('session', () => {
     expect(useSession.getState().current).not.toBeNull();
     useLinkAlert.getState().clear();
     expect(useLinkAlert.getState().message).toBeNull();
+  });
+
+  it('HTTP_426 shows the banner once, again after the socket opens', async () => {
+    await useSession.getState().signIn(mk('g1'), 'tok', user);
+    (link as any).emit({ key: 'g1', kind: 'error', data: 'HTTP_426' });
+    expect(useLinkAlert.getState().message).toBe(messages.versionMismatch);
+    useLinkAlert.getState().clear();
+    (link as any).emit({ key: 'g1', kind: 'error', data: 'HTTP_426' });
+    expect(useLinkAlert.getState().message).toBeNull();
+    (link as any).emit({ key: 'g1', kind: 'open', data: '' });
+    (link as any).emit({ key: 'g1', kind: 'error', data: 'HTTP_426' });
+    expect(useLinkAlert.getState().message).toBe(messages.versionMismatch);
   });
 
   it('retried errors and other games stay quiet', async () => {

@@ -199,12 +199,15 @@ function refusalMessage(reason: string): string {
 /** Link errors that stop the socket for good (retrying can't fix them). */
 const finalErrors: Record<string, string> = {
   PIN_MISMATCH: messages.pinMismatch,
-  HTTP_426: messages.versionMismatch,
   HTTP_404: messages.unknownGame,
 };
 
+/** HTTP 426 retries every 10 minutes natively: say it once, until the socket opens again. */
+let versionMismatchShown = false;
+
 link.addLinkListener((e) => {
   if (useSession.getState().current?.game.gameId !== e.key) return;
+  if (e.kind === 'open') versionMismatchShown = false;
   if (e.kind === 'event') {
     void useChat.getState().onEvent(e.data);
     void useSheets.getState().onEvent(e.data);
@@ -227,6 +230,9 @@ link.addLinkListener((e) => {
     // The game is gone / refused here: say why and go back to the games list.
     useLinkAlert.getState().show(refusalMessage(e.data));
     void useSession.getState().signOut();
+  } else if (e.kind === 'error' && e.data === 'HTTP_426') {
+    if (!versionMismatchShown) useLinkAlert.getState().show(messages.versionMismatch);
+    versionMismatchShown = true;
   } else if (e.kind === 'error' && finalErrors[e.data]) {
     useLinkAlert.getState().show(finalErrors[e.data]);
   }

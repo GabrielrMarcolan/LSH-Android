@@ -18,6 +18,9 @@ private const val CLOSE_FORBIDDEN = 4403
 private const val MAX_BACKOFF_S = 30L
 /** HTTP 403 (this network is not allowed right now): wait longer, 30 -> 60 -> 120 -> 300 s. */
 private val FORBIDDEN_BACKOFF_S = longArrayOf(30L, 60L, 120L, 300L)
+/** HTTP 426 (the phone and the GM's PC have different API levels): the GM may update the PC
+ *  later, so ask again every 10 minutes instead of giving up. */
+private const val TOO_NEW_RETRY_S = 600L
 /** The phone service API level (the same as API_LEVEL in src/api/client.ts). */
 private const val API_LEVEL = "11"
 
@@ -43,7 +46,7 @@ class LinkConnection(
     /** Stop, and turn background mode off: 4401 / HTTP 401 (signed out), 4403 (game refused). */
     REVOKED,
     /** Stop retrying but keep background mode on: an app update or a new invite fixes these
-     *  (HTTP 426 / 404, PIN_MISMATCH). */
+     *  (HTTP 404, PIN_MISMATCH); HTTP 426 retries every 10 minutes. */
     HALTED,
   }
 
@@ -56,6 +59,7 @@ class LinkConnection(
   private var stopped = false
   private var attempt = 0
   private var forbiddenCount = 0
+  private var tooNew = false
   private var retry: ScheduledFuture<*>? = null
 
   fun sameTarget(wsUrl: String, fingerprint: String, token: String): Boolean =
@@ -98,7 +102,9 @@ class LinkConnection(
   }
 
   private fun scheduleRetry() {
-    val delay = if (forbiddenCount > 0) {
+    val delay = if (tooNew) {
+      TOO_NEW_RETRY_S
+    } else if (forbiddenCount > 0) {
       FORBIDDEN_BACKOFF_S[minOf(forbiddenCount - 1, FORBIDDEN_BACKOFF_S.size - 1)]
     } else {
       minOf(MAX_BACKOFF_S, 1L shl minOf(attempt, 5))
@@ -118,6 +124,7 @@ class LinkConnection(
       open = false
       // (only a refused upgrade with 403 counts; any other loss goes back to the normal back-off)
       if (data == "HTTP_403" && code == null) forbiddenCount++ else forbiddenCount = 0
+      tooNew = data == "HTTP_426" && code == null
       if (outcome == Outcome.RETRY) scheduleRetry() else stopped = true
     }
     if (code != null) LinkHub.emit(key, "closed", data, code) else LinkHub.emit(key, "error", data, null)
@@ -163,6 +170,7 @@ class LinkConnection(
         open = true
         attempt = 0
         forbiddenCount = 0
+        tooNew = false
         webSocket.send(JSONObject().put("type", "resume").put("after", lastId).toString())
       }
       LinkHub.emit(key, "open", "", null)
@@ -192,7 +200,9 @@ class LinkConnection(
         // A bad / expired token is refused at the upgrade: the same as the in-socket 4401.
         401 -> lost(webSocket, CLOSE_UNAUTHORIZED, "HTTP_401", Outcome.REVOKED)
         // App too old / service too old, or no such route: retrying can't fix these.
-        404, 426 -> lost(webSocket, null, "HTTP_$status", Outcome.HALTED)
+        404 -> lost(webSocket, null, "HTTP_$status", Outcome.HALTED)
+        // (426: the GM's PC may be updated later; a slow retry brings the phone back by itself)
+        426 -> lost(webSocket, null, "HTTP_426", Outcome.RETRY)
         // (403 forbidden_network: this network isn't allowed right now; it may be later)
         else -> lost(webSocket, null, "HTTP_$status", Outcome.RETRY)
       }

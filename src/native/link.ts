@@ -104,9 +104,10 @@ export function requestIgnoreBatteryOptimizations(): Promise<void> {
  *   (e.g. 1013, data 'game_offline') reconnects with back-off. disconnect() of the background
  *   game also stops the background service.
  * kind 'error': the connection failed, data = 'UNREACHABLE' | 'TIMEOUT' | 'PIN_MISMATCH' or
- *   'HTTP_<status>' for a refused upgrade. 'PIN_MISMATCH', 'HTTP_404' and 'HTTP_426' are final
+ *   'HTTP_<status>' for a refused upgrade. 'PIN_MISMATCH' and 'HTTP_404' are final
  *   (background mode stays enabled; an app update or a new invite fixes them, then connect()
- *   again); the rest, 'HTTP_403' included, reconnect with back-off (HTTP_403 waits 30, 60, 120, then 300 s).
+ *   again); 'HTTP_426' (API level differs) retries every 10 minutes, so a GM who updates the
+ *   PC later gets the phone back by itself; the rest, 'HTTP_403' included, reconnect with back-off (HTTP_403 waits 30, 60, 120, then 300 s).
  */
 export type LinkEvent = { key: string; kind: 'open' | 'event' | 'closed' | 'error'; data: string; code?: number };
 
