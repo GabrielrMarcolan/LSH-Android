@@ -20,7 +20,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 7b-2 | GM area: battle GM tools (sessions, board, pins, NPC attacks, requests, terrain and condition types, battle background) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.9.0 | 11.0.20-dev |
 | 7b-3 | GM area: map & campaign (plots, operations, missions, settings, NPC points, mission bank, enemy register, audit log) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.10.0 | 11.0.20-dev |
 | 7c | Bug sweep and last tools (attack shape editor, Discord webhooks, LINK DISCORD, ADD NPC, template save-as, live campaign screens) | built and reviewed 2026-12-15 (final review + fix wave) | 0.11.0 | 11.0.20-dev |
-| 7d | In-app auto-update (download + Android's install prompt), last bug batch, first stable release | built and reviewed 2026-12-15 (final review + fix wave); released as the first stable: PC 11.1.0 + phone 0.12.0 | 0.12.0 | 11.1.0 |
+| 7d | In-app auto-update (download + Android's install prompt), last bug batch, first stable release | built and reviewed 2026-12-15 (final review + fix wave); released as the first stable: PC 11.1.0 + phone 0.12.0; then a review fix release PC 11.1.1 + phone 0.12.1 | 0.12.1 | 11.1.1 |
 
 2026-12-15: the GM asked for a stable release. PC 11.1.0 and phone 0.12.0 are the first stable builds with phones (GitHub Releases, `--latest`): published PCs update themselves on start (Yes/No), and phones from 0.12.0 on update themselves (UPDATE + Android's install prompt). Players install 0.12.0 once by hand. Test builds stay prereleases.
 
@@ -135,6 +135,9 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 12-15 | phone | the NPC attack screen showed the ATTACK label twice | once |
 | 12-15 | phone | a battle background read asked for during another read was dropped | queued |
 | 12-15 | PC | PHONES... froze up to 8 s while it checked the firewall rule; "BRIEFING POST FAILED: unknown error" | checked in the background; no "unknown error" |
+| 12-15 | PC | stopping the phone service took 1–2 minutes while a phone was connected, so an LSH update could hit "file in use" or leave no phone service | the service closes the phone connections at once (11.1.1); the setup also waits for an 11.1.0 service to stop, and skips that for older versions |
+| 12-15 | phone | after an in-app update, closed-app notifications stopped until LSH was opened again | the background connection restarts after an update (0.12.1) |
+| 12-15 | phone | a phone newer than the GM's LSH stopped trying for good; it came back only when the app was reopened | it retries every 10 minutes; publish the PC release first |
 
 ## Before testing stages 2–7c
 
