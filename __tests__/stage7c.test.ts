@@ -109,6 +109,22 @@ describe('DISCORD WEBHOOKS', () => {
     expect(useDiscord.getState().error).toContain('Enter a Discord webhook URL');
     expect(JSON.stringify(useDiscord.getState())).not.toContain('SECRETTOKEN');
   });
+  it('a refused save, code or unlink reads the PC again before the error shows', async () => {
+    const refuse = { status: 400, body: JSON.stringify({ error: 'invalid', message: 'No.' }) };
+    server['gm/discord'] = (b, m) => (m === 'PUT' ? refuse : ok({ missions: false, developer: false, battle: true, captures: true }));
+    await expect(useDiscord.getState().saveWebhooks({ battle: 'x' }, false)).rejects.toBeTruthy();
+    expect(calls.filter((c) => c.path === 'gm/discord' && c.method === 'GET')).toHaveLength(1);
+    expect(useDiscord.getState().webhooks).toEqual({ missions: false, developer: false, battle: true, captures: true });
+    expect(useDiscord.getState().error).toBe('No.');
+    server['me/discord/code'] = () => refuse;
+    server['me/discord'] = (b, m) => (m === 'DELETE' ? refuse : ok({ linked: true }));
+    await expect(useDiscord.getState().getCode()).rejects.toBeTruthy();
+    expect(useDiscord.getState().linked).toBe(true);
+    expect(calls.filter((c) => c.path === 'me/discord' && c.method === 'GET')).toHaveLength(1);
+    await expect(useDiscord.getState().unlink()).rejects.toBeTruthy();
+    expect(calls.filter((c) => c.path === 'me/discord' && c.method === 'GET')).toHaveLength(2);
+    expect(useDiscord.getState().error).toBe('No.');
+  });
   it('CLEAR sends an empty string for that channel only', async () => {
     server['gm/discord'] = (b, m) => (m === 'PUT' ? ok({ sent: [], status: { missions: false, developer: false, battle: false, captures: true } }) : ok({}));
     await useDiscord.getState().saveWebhooks({ missions: '' }, false);

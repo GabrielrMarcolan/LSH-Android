@@ -296,6 +296,50 @@ describe('chat store', () => {
     expect(useChat.getState().messages[7].map((m) => m.message_text)).toEqual(['t1', 'oi']);
   });
 
+  it('a message with a lower id than the newest held, committed late, is merged from the latest page', async () => {
+    serverMsgs = [msg(1), msg(5)];
+    await useChat.getState().open(7);
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 5]);
+    serverMsgs.push(msg(3));           // (PostgreSQL: id 3 commits after id 5)
+    await useChat.getState().onEvent({ id: 6, type: 'message', data: { conversation_id: 7, message_id: 3, sender_id: 2 } });
+    expect(useChat.getState().messages[7].map((m) => m.id)).toEqual([1, 3, 5]);
+    request.mockClear();
+    await useChat.getState().onEvent({ id: 7, type: 'message', data: { conversation_id: 7, message_id: 3, sender_id: 2 } });
+    expect(request.mock.calls.filter((c) => /messages\?(?!after)/.test(c[0]) || /messages$/.test(c[0]))).toHaveLength(0);
+  });
+
+  it('a retried send carries the same client_id; the next message gets a new one', async () => {
+    const { draftId, draftSignature } = require('../src/chat/clientId');
+    serverMsgs = [msg(1)];
+    await useChat.getState().open(7);
+    const ids: string[] = [];
+    let fails = true;
+    server['chat/c/7/messages'] = (path, body) => {
+      if (body) {
+        ids.push(body.client_id);
+        if (fails) return fail(500, 'internal', 'Something went wrong on the PC.');
+        serverMsgs.push(msg(2, body.text));
+        return ok({ id: 2 });
+      }
+      const after = Number(/after=(\d+)/.exec(path)?.[1] ?? 0);
+      return ok({ messages: serverMsgs.filter((x) => x.id > after) });
+    };
+    let draft = null;
+    const sig = draftSignature('oi', []);
+    draft = draftId(draft, sig);
+    await expect(useChat.getState().send(7, 'oi', [], draft.id)).rejects.toBeDefined();
+    draft = draftId(draft, sig);                          // retry: same content
+    fails = false;
+    await useChat.getState().send(7, 'oi', [], draft.id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[0].length).toBeLessThanOrEqual(64);
+    draft = null;                                          // sent: the composer forgets it
+    const next = draftId(draft, draftSignature('outra', []));
+    expect(next.id).not.toBe(ids[0]);
+    expect(draftId(next, draftSignature('outra editada', [])).id).not.toBe(next.id);   // edited: a different message
+  });
+
   it('reactions reload the open chat; the toggle result updates one message', async () => {
     serverMsgs = [msg(1)];
     await useChat.getState().open(7);

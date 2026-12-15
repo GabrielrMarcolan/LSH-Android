@@ -35,7 +35,7 @@ type ChatState = {
   /** `cid`: close only if that conversation is the open one (a replaced screen closes late). */
   close(cid?: number): void;
   loadNewer(cid: number): Promise<void>;
-  send(cid: number, text: string, attachments: OutgoingAttachment[]): Promise<void>;
+  send(cid: number, text: string, attachments: OutgoingAttachment[], clientId?: string): Promise<void>;
   react(mid: number, emoji: string): Promise<void>;
   onEvent(frame: Frame | string): Promise<void>;
   reset(): void;
@@ -225,10 +225,10 @@ export const useChat = create<ChatState>((rawSet, get) => {
       return p;
     },
 
-    async send(cid, text, attachments) {
+    async send(cid, text, attachments, clientId) {
       const gen = generation;
       try {
-        await api.send(cid, text, attachments);
+        await api.send(cid, text, attachments, clientId);
       } catch (e) {
         if (gen === generation && isRuleRefusal(e)) refused(cid, e);
         throw e;
@@ -273,7 +273,15 @@ export const useChat = create<ChatState>((rawSet, get) => {
         case 'message':
           if (refreshTimer) clearTimeout(refreshTimer);
           refreshTimer = setTimeout(() => { refreshTimer = null; void get().refresh(); }, REFRESH_DEBOUNCE_MS);
-          if (openId !== null && cid === openId) await get().loadNewer(cid);
+          if (openId !== null && cid === openId) {
+            // A message with a LOWER id than the newest held, not in the list, committed late (PostgreSQL
+            // hands out ids before the commit): "newer than the last id" would never fetch it.
+            const held = get().messages[cid] ?? [];
+            const mid = Number(data.message_id);
+            const late = held.length > 0 && Number.isFinite(mid) && mid <= held[held.length - 1].id && !held.some((m) => m.id === mid);
+            await get().loadNewer(cid);
+            if (late) await reloadOpen(cid);
+          }
           return;
         case 'chats': {
           await get().refresh();

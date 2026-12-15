@@ -67,8 +67,10 @@ export async function messages(cid: number, after?: number, opts?: { mark?: bool
   return (await call('GET', `chat/c/${cid}/messages${messagesQuery(after, opts?.mark ?? true)}`)).messages;
 }
 
-export async function send(cid: number, text: string, attachments: OutgoingAttachment[]): Promise<number> {
-  return (await call('POST', `chat/c/${cid}/messages`, { text, attachments }, SEND_TIMEOUT_MS)).id;
+/** `clientId`: one per message, the same on a retry (the server stores that message once). */
+export async function send(cid: number, text: string, attachments: OutgoingAttachment[], clientId?: string): Promise<number> {
+  const body = clientId ? { text, attachments, client_id: clientId } : { text, attachments };
+  return (await call('POST', `chat/c/${cid}/messages`, body, SEND_TIMEOUT_MS)).id;
 }
 
 export async function markRead(cid: number): Promise<void> {

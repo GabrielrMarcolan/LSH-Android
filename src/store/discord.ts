@@ -66,7 +66,10 @@ export const useDiscord = create<State>((rawSet, get) => {
         const r = await api.saveWebhooks({ ...values, ...(test ? { test: true } : {}) });
         if (gen === generation) set({ webhooks: r.status, notice: webhookSavedText(test, r.sent) });
       } catch (e) {
-        if (gen === generation) set({ error: messageOf(e) });
+        if (gen === generation) {
+          set({ error: messageOf(e) });
+          await get().loadWebhooks().catch(() => { /* (the error above stays) */ });     // a refused write: read again what is true
+        }
         throw e;
       }
     },
@@ -83,7 +86,10 @@ export const useDiscord = create<State>((rawSet, get) => {
         set({ code, linked: false });
         startPolling();
       } catch (e) {
-        if (gen === generation) set({ error: messageOf(e) });
+        if (gen === generation) {
+          set({ error: messageOf(e) });
+          await get().loadLink().catch(() => { /* (the error above stays) */ });
+        }
         throw e;
       }
     },
@@ -96,7 +102,10 @@ export const useDiscord = create<State>((rawSet, get) => {
         set({ linked: false, code: null, notice: UNLINKED_TEXT });
         void useSheets.getState().refresh();
       } catch (e) {
-        if (gen === generation) set({ error: messageOf(e) });
+        if (gen === generation) {
+          set({ error: messageOf(e) });
+          await get().loadLink().catch(() => { /* (the error above stays) */ });
+        }
         throw e;
       }
     },

@@ -77,6 +77,14 @@ export function bgBox(width: number, height: number): { width: number; height: n
 /** What the pin card's menu and attacks depend on: the pin's own row (a board version that left it alone changes nothing). */
 export const pinSignature = (pin: unknown): string => JSON.stringify(pin ?? null);
 
+/** What the pin menu (battle_gm.pin_menu) also reads besides the selected pin's row: every pin's id / name / carry /
+ *  follow fields (the follow list, the carry entries) and the condition types. */
+export const menuSignature = (state: { pins?: any[]; condition_types?: unknown } | null | undefined): string =>
+  JSON.stringify([
+    (state?.pins ?? []).map((p) => [p?.id, p?.name, p?.carrying ?? null, p?.carried_by ?? null, p?.following ?? null]),
+    state?.condition_types ?? null,
+  ]);
+
 // ------------------------------------------------------------------ pin editor
 export const DELETE_PIN_QUESTION = (name: string): string => `Remove ${name} from the map?`;
 

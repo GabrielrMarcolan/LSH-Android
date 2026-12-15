@@ -13,6 +13,8 @@ import { checkCanAdd, checkOutgoing, formatSize } from '../../chat/attachmentRul
 import type { Outgoing } from '../../chat/attachmentRules';
 import { openAttachment, pickFile, pickPhoto } from '../../chat/attachments';
 import { useAvatars } from '../../chat/avatars';
+import { draftId, draftSignature } from '../../chat/clientId';
+import type { DraftId } from '../../chat/clientId';
 import { Avatar } from '../../ui/Avatar';
 import { MessageBubble } from '../../ui/MessageBubble';
 import { Button, Muted, Row } from '../../ui/kit';
@@ -53,6 +55,7 @@ function ConversationScreen() {
   const [busyAttachment, setBusyAttachment] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const lastTyping = useRef(0);
+  const draftRef = useRef<DraftId>(null);   // the unsent message's id: kept for a retry, new after success
   const leaving = useRef(false);
 
   // Open on every focus (first show included): a chat stacked above and closed on its unmount left
@@ -138,7 +141,9 @@ function ConversationScreen() {
       const out: OutgoingAttachment[] = files.map((f) => ({
         file_name: f.file_name, mime_type: f.mime_type, data_b64: f.data_b64, ...(f.thumb_b64 ? { thumb_b64: f.thumb_b64 } : {}),
       }));
-      await useChat.getState().send(cid, sent, out);
+      const draft = (draftRef.current = draftId(draftRef.current, draftSignature(sent, files)));
+      await useChat.getState().send(cid, sent, out, draft.id);
+      draftRef.current = null;          // sent: the next message gets a new id
       // only what was sent leaves the box: text typed meanwhile stays
       setText((cur) => (cur.trim() === sent ? '' : cur.startsWith(sent) ? cur.slice(sent.length).trimStart() : cur));
       setPending((cur) => cur.filter((f) => !files.includes(f)));

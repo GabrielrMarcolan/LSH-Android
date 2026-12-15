@@ -66,8 +66,9 @@ describe('explainLines', () => {
 
 describe('linkHint', () => {
   test('texts', () => {
-    expect(linkHint(false)).toMatch(/^Your Discord is not linked yet: PREFERENCES > LINK DISCORD gives you a code/);
+    expect(linkHint(false)).toMatch(/^Your Discord is not linked yet: LINK DISCORD gives you a code/);
     expect(linkHint(true)).toMatch(/^GM: you see every ficha\./);
+    expect(linkHint(false) + linkHint(true)).not.toMatch(/PREFERENCES/);
   });
 });
 

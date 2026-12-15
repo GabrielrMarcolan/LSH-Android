@@ -75,8 +75,8 @@ export function refusalAlert(focused: boolean, error: string | null): string | n
 
 export function linkHint(admin: boolean): string {
   return admin
-    ? "GM: you see every ficha. Link your own Discord ID in PREFERENCES, and players' Discord owners with LINK DISCORD OWNERS."
-    : 'Your Discord is not linked yet: PREFERENCES > LINK DISCORD gives you a code to type on Discord (!vincular) - then your fichas show up here.';
+    ? "GM: you see every ficha. Link your own Discord ID with LINK DISCORD, and players' Discord owners with LINK DISCORD OWNERS on the PC."
+    : 'Your Discord is not linked yet: LINK DISCORD gives you a code to type on Discord (!vincular) - then your fichas show up here.';
 }
 
 export function deleteQuestion(name: string, admin: boolean): string {

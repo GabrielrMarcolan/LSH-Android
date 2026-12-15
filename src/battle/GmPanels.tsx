@@ -13,7 +13,7 @@ import {
   attackKeys, attackLabel, attributeLabel, conditionLines, fvBar, hpBar, turnLine, vitalsLine,
 } from './format';
 import {
-  DELETE_PIN_QUESTION, bulkAmounts, menuActions, pinSignature, requestAmount, requestBody, submenu, wholeOf, type RequestLocal,
+  DELETE_PIN_QUESTION, bulkAmounts, menuActions, menuSignature, pinSignature, requestAmount, requestBody, submenu, wholeOf, type RequestLocal,
 } from './gm';
 import { colors, font, spacing } from '../theme';
 
@@ -35,6 +35,7 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
   const store = useGmBattle.getState;
   const pid = Number(pin.id);
   const rowSig = pinSignature(pin);
+  const boardSig = menuSignature(state);
   const phase = state.session?.phase ?? '';
   const hasSheet = !!pin.sheet_id;
   const hp = hpBar(pin);
@@ -49,7 +50,7 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
     store().pinMenu(pid, other).then((items) => { if (live) setMenu(items); }, () => { /* in the toast */ });
     if (!hasSheet) store().loadAttacks(pid).catch(() => { /* in the toast */ });
     return () => { live = false; };
-  }, [pid, rowSig, hasSheet, other]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pid, rowSig, boardSig, hasSheet, other]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setOpen(null); setAdding(false); setOther(null); }, [pid]);
 
   const actions = menuActions(menu);

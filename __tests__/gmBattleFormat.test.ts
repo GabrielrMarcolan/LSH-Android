@@ -1,4 +1,4 @@
-import { base64Bytes, bgBox, paintBrushes, pinSignature, phaseOf, selectTap, sessionButtons, sessionLabel, wholeOf } from '../src/battle/gm';
+import { base64Bytes, bgBox, paintBrushes, menuSignature, pinSignature, phaseOf, selectTap, sessionButtons, sessionLabel, wholeOf } from '../src/battle/gm';
 
 describe('gm battle format', () => {
   it('labels a session as the PC selector', () => {
@@ -46,5 +46,21 @@ describe('gm battle format', () => {
     expect(base64Bytes('QUJD')).toBe(3);
     expect(wholeOf(' 12 ')).toBe(12);
     expect(wholeOf('1.5')).toBeNull();
+  });
+});
+
+describe('menuSignature', () => {
+  const pins = (over: object = {}) => [{ id: 1, name: 'Ana', hp: 3, ...over }, { id: 2, name: 'Bia', following: null, carrying: null, carried_by: null }];
+  it('changes with other pins, their names, carry / follow fields and the condition types, not with their HP', () => {
+    const base = menuSignature({ pins: pins(), condition_types: ['A'] });
+    expect(menuSignature({ pins: pins(), condition_types: ['A'] })).toBe(base);
+    expect(menuSignature({ pins: pins({ hp: 1 }), condition_types: ['A'] })).toBe(base);
+    expect(menuSignature({ pins: [...pins(), { id: 3, name: 'Cy' }], condition_types: ['A'] })).not.toBe(base);
+    expect(menuSignature({ pins: pins({ name: 'Ana2' }), condition_types: ['A'] })).not.toBe(base);
+    expect(menuSignature({ pins: pins({ following: 2 }), condition_types: ['A'] })).not.toBe(base);
+    expect(menuSignature({ pins: pins({ carrying: 2 }), condition_types: ['A'] })).not.toBe(base);
+    expect(menuSignature({ pins: pins({ carried_by: 2 }), condition_types: ['A'] })).not.toBe(base);
+    expect(menuSignature({ pins: pins(), condition_types: ['A', 'B'] })).not.toBe(base);
+    expect(menuSignature(null)).toBe(menuSignature({}));
   });
 });
