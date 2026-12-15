@@ -36,12 +36,13 @@
 | 7b-2 | Área do GM: ferramentas de batalha | em teste |
 | 7b-3 | Área do GM: mapa e campanha, registro de auditoria | em teste |
 | 7c | Correções e últimas ferramentas: formato do ataque, Discord, ADD NPC | em teste |
+| 7d | Atualização automática do app | em teste |
 
 ## Começar
 
-**[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Ainda não há versão publicada.
+**[⬇ Baixar a última versão](https://github.com/GabrielrMarcolan/LSH-Android/releases/latest)**: o arquivo `LSH-Android-X.Y.Z.apk`. Instale só uma vez: depois o app se atualiza sozinho. Quando sair uma versão nova, aparece **UPDATE AVAILABLE** no app; toque em **UPDATE** e confirme a instalação. Na primeira vez o Android pede para permitir que o LSH instale atualizações.
 
-**Versão de teste**: [teste/LSH-Android-0.11.0.apk](teste/LSH-Android-0.11.0.apk) (toque em *Download raw*). Novidade: LINK DISCORD na ficha, editor do formato do ataque nos dados, mais correções; o GM ganha DISCORD WEBHOOKS, ADD NPC e o formato de ataque dos NPCs. Use só com um jogo de teste.
+O jogo precisa do LSH 11.1.0 ou mais novo no PC do GM (o LSH do PC também se atualiza sozinho).
 
 **Jogador**
 

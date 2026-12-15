@@ -19,9 +19,10 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 7b-1 | GM area: users, phone sessions, economy, arsenal catalog, item types, give/remove, research GM | built and reviewed 2026-12-11 (final review + fix wave), waiting for the GM's phone test | 0.8.0 | 11.0.20-dev |
 | 7b-2 | GM area: battle GM tools (sessions, board, pins, NPC attacks, requests, terrain and condition types, battle background) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.9.0 | 11.0.20-dev |
 | 7b-3 | GM area: map & campaign (plots, operations, missions, settings, NPC points, mission bank, enemy register, audit log) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.10.0 | 11.0.20-dev |
-| 7c | Bug sweep and last tools (attack shape editor, Discord webhooks, LINK DISCORD, ADD NPC, template save-as, live campaign screens) | built and reviewed 2026-12-15 (final review + fix wave), waiting for the GM's phone test | 0.11.0 | 11.0.20-dev |
+| 7c | Bug sweep and last tools (attack shape editor, Discord webhooks, LINK DISCORD, ADD NPC, template save-as, live campaign screens) | built and reviewed 2026-12-15 (final review + fix wave) | 0.11.0 | 11.0.20-dev |
+| 7d | In-app auto-update (download + Android's install prompt), last bug batch, first stable release | built and reviewed 2026-12-15 (final review + fix wave); released as the first stable: PC 11.1.0 + phone 0.12.0 | 0.12.0 | 11.1.0 |
 
-Nothing is released to the live game. Each stage goes live only when the GM says so.
+2026-12-15: the GM asked for a stable release. PC 11.1.0 and phone 0.12.0 are the first stable builds with phones (GitHub Releases, `--latest`): published PCs update themselves on start (Yes/No), and phones from 0.12.0 on update themselves (UPDATE + Android's install prompt). Players install 0.12.0 once by hand. Test builds stay prereleases.
 
 ## Stage 1 test (GM, 2026-12-04)
 
@@ -126,6 +127,14 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-15 | PC | a database failure that arrived as a plain connection error was shown as a game error (and the opposite) | only errors raised in the database layer count as "game offline" |
 | 12-15 | phone | LINK DISCORD and DISCORD WEBHOOKS kept stale state after a failed save, unlink or code | the screen reads the state again and keeps the error |
 | 12-15 | PC | webhooks were kept per the PC's selected game, so two GM games shared them | each game keeps its own webhooks |
+| 12-15 | phone | updating meant opening a browser link and installing by hand | the app downloads the update and opens Android's install prompt (0.12.0 on) |
+| 12-15 | phone | a ficha newly linked to you appeared in the storage and donate pickers only after reopening the screen | refreshed live |
+| 12-15 | phone | documents showed the raw stored "Created at" time; saving an edit could rewrite it | local date and time; an untouched field is kept |
+| 12-15 | phone | the audit log's empty text and the suggested price line differed from the PC | the PC's texts |
+| 12-15 | phone | LINK DISCORD: coming back to the tab showed the old code with no check running | the check restarts |
+| 12-15 | phone | the NPC attack screen showed the ATTACK label twice | once |
+| 12-15 | phone | a battle background read asked for during another read was dropped | queued |
+| 12-15 | PC | PHONES... froze up to 8 s while it checked the firewall rule; "BRIEFING POST FAILED: unknown error" | checked in the background; no "unknown error" |
 
 ## Before testing stages 2–7c
 
@@ -147,7 +156,6 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - Discord gets a phone roll only while the GM's LSH is open (same as PC player rolls).
 - Arsenal and research, found by reviews and left for later:
   - the economy history line format is new (the PC has no such view);
-  - a ficha newly linked to you appears in the storage and donate pickers only after reopening the screen;
   - a newer phone against an older PC service leaves the storage picker loading forever (ship them together).
 - Battle, found by reviews and left for later:
   - the USAR PERK target list shows every visible pin; the PC refuses a target that doesn't fit;
@@ -155,13 +163,11 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - on the PC, the reaction prompt can name an attacker standing in fog (older PC behaviour; the phone notification doesn't).
 - Documents, found by reviews and left for later:
   - the document type filter chips are a fixed list;
-  - the "Created at" field shows the raw stored time;
   - a numeric title longer than 18 digits can't be opened by number.
 - GM area (7b-1), found by reviews and left for later:
   - a deactivated account stays editable (as on the PC), and a second DEACTIVATE just says "Account deactivated.";
   - if MAIS > GM failed to load, an open account's phones list is not reloaded when someone revokes a phone on the PC;
   - a research node that grants a power accepts any 1-30 character power on the PC side (older PC rule); the phone only sends the offered ones;
-  - the suggested price line lacks the PC's "(permanent)" wording;
   - the open user being made unavailable is only noticed on the next save or open.
 - GM battle (7b-2), found by reviews and left for later:
   - if the PC changes an attack while its edit form is open, the form is replaced by the "changed on the PC" message and your unsaved edits are lost (nothing wrong is sent);
@@ -178,7 +184,6 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - drawing is by tapping vertices (no dragging); EDIT BOUNDARY starts from an empty shape, so fixing one corner means redrawing the boundary; the colour is a palette plus #RRGGBB, not the PC's free colour dialog;
   - neighbour edits and deletes cannot be undone (as on the PC), and GM actions are not undoable;
   - the draw and edit-boundary screens have no render tests and have not run on a device yet;
-  - an empty audit log says "No audit entries." where the PC says "No audit records found.";
   - the settings form loads its allowed keys with a small database read on the service;
   - saving a plot's colour reads and then writes in two steps, and the undo snapshot is read in a separate step (the restore itself still checks under the lock);
   - the palette and NPC points have no uniform "gone" text, a mission or enemy deleted at the same moment gets the logic's text; deleting an enemy checks it exists in a separate step;
@@ -189,11 +194,12 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - two ficha dice whose names become the same after cleaning share one attack shape; a die sent without a shape would lose it (the phone always sends one);
   - a chat retry key is not tied to the conversation, and a failed send pruned in the same instant could in theory store twice; the composer's retry key has no screen test;
   - battle-event Discord posts are made by the GM's PC app with the PC's selected game settings, not the phone's game; webhook settings saved before 11.0.10 apply only to the game on the LIVE_HOST;
-  - LINK DISCORD: leaving the tab stops the check but keeps the code shown, and coming back shows the old code with no check running;
-  - the NPC attack screen shows the ATTACK label twice; the attack shape form can set state after the screen closed, and its cache lives outside the sign-out reset (keyed by login);
+  - the attack shape form can set state after the screen closed, and its cache lives outside the sign-out reset (keyed by login);
   - the attack form's choice fields have no helper text (the PC combos had none either);
-  - a background read asked for while another is running is dropped, not queued (stale until the next refresh);
   - every error or notice in any store restarts every shown toast once more; a few unused leftovers (a paint flag, an unused `single` label);
   - there are no screen tests for the crash screen, the bank error and the USERS back, and the live-refresh test covers ECONOMY only; the campaign live-frame test does not check the player case or the socket;
-  - the PC reads a 200-id window of notes every poll (bounded) and all campaign rows each tick; the phones dialog checks the firewall (up to 8 s) while it opens, and starting an operation reads the webhook on the UI thread; "BRIEFING POST FAILED: unknown error" has no reason text;
-  - test-only tidy-ups (a leaked setting in one test class, a DeprecationWarning for a path string, a long import line, an import order).
+  - the PC reads a 200-id window of notes every poll (bounded) and all campaign rows each tick;
+
+- Auto-update (7d), found by reviews and left for later:
+  - the downloaded file check races in theory with a second download (each session has its own file);
+  - the stable build was not smoke-started on this PC (running a stable LSH here would sign in to the live game); the full suite passed on the stable channel.
