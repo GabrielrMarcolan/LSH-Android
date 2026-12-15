@@ -8,6 +8,9 @@ import { attackEntry, attackFields, attackFormStart, duplicateName } from '../..
 import { GmBattleShell } from '../../../battle/GmBattleShell';
 import { Choices, LoadState, st } from '../../../gm/Shell';
 import { Button, Field } from '../../../ui/kit';
+import { AttackShapeForm } from '../../../battle/AttackShapeForm';
+import { shapeOrNull } from '../../../battle/attackShape';
+import type { AttackShape } from '../../../api/attackForm';
 
 export default function AttackRoute() {
   const { pin, index, copy, name } = useLocalSearchParams<{ pin: string; index?: string; copy?: string; name?: string }>();
@@ -37,19 +40,18 @@ function AttackScreen() {
 
   // (the attack must still be the one the GM tapped: same name at that index, else it changed on the PC)
   const stored = index === null ? null : attackFormStart(pin?.npc_attacks?.[index] ?? null, nameParam ?? null);
-  const row = index === null ? null : list?.pid === pid ? list.attacks.find((a) => a.index === index) ?? null : null;
   return (
     <GmBattleShell title={index === null ? 'NEW ATTACK' : copy ? 'DUPLICATE ATTACK' : 'EDIT ATTACK'}>
       {!pin || !list || list.pid !== pid ? <LoadState loadError={loadError} retry={() => void useGmBattle.getState().loadAttacks(pid).catch(() => {})} what="THE ATTACK" />
         : index !== null && !stored ? <Text style={st.muted}>That attack changed on the PC. Reopen the pin.</Text>
-          : <Form key={`${pid}-${index}-${copy}`} pid={pid} index={index} copy={copy} form={list.form} stored={stored} shape={row?.shape_text ?? null}
+          : <Form key={`${pid}-${index}-${copy}`} pid={pid} index={index} copy={copy} form={list.form} stored={stored}
             onDone={() => { leaving.current = true; router.back(); }} />}
     </GmBattleShell>
   );
 }
 
-function Form({ pid, index, copy, form, stored, shape, onDone }: {
-  pid: number; index: number | null; copy: boolean; form: AttackForm; stored: any | null; shape: string | null; onDone: () => void;
+function Form({ pid, index, copy, form, stored, onDone }: {
+  pid: number; index: number | null; copy: boolean; form: AttackForm; stored: any | null; onDone: () => void;
 }) {
   // (captured once when the form opens: a later change of the board never moves the name sent as `expected_name`)
   const opened = useRef(stored).current;
@@ -57,12 +59,13 @@ function Form({ pid, index, copy, form, stored, shape, onDone }: {
   const expected = useRef(String(opened?.nome ?? '')).current;
   const [v, setV] = useState({ ...start });
   const [busy, setBusy] = useState(false);
+  const [ataque, setAtaque] = useState<AttackShape | null>(shapeOrNull(opened?.ataque));
   const set = (p: Partial<typeof v>) => setV({ ...v, ...p });
 
   async function save() {
     if (!v.name.trim()) return;
     setBusy(true);
-    const entry = attackEntry(v);
+    const entry = attackEntry(v, ataque);
     try {
       if (index === null) await useGmBattle.getState().addAttack(pid, entry);
       else await useGmBattle.getState().editAttack(pid, index, entry, expected, copy);
@@ -81,7 +84,7 @@ function Form({ pid, index, copy, form, stored, shape, onDone }: {
       <Field label={form.condicao.label} value={v.on_hit} onChangeText={(on_hit) => set({ on_hit })} placeholder={form.condicao.placeholder} autoCapitalize="characters" />
       <Text style={st.muted}>{form.condicao.tip}</Text>
       <Text style={st.label}>{form.ataque.label}</Text>
-      <Text style={st.muted}>{`${index === null ? form.ataque.single : shape ?? form.ataque.single}. Edit the shape on the PC.`}</Text>
+      <AttackShapeForm value={ataque} onChange={setAtaque} />
       <Button label={index === null ? 'ADD ATTACK' : copy ? 'DUPLICATE' : 'SAVE'} onPress={() => void save()} disabled={busy || !v.name.trim()} />
     </View>
   );

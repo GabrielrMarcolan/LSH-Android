@@ -13,6 +13,7 @@ import {
 import type { Sheet } from '../../../api/sheets';
 import { Button } from '../../../ui/kit';
 import { Stepper } from '../../../ui/Stepper';
+import { AttackShapeForm } from '../../../battle/AttackShapeForm';
 import { colors, font, spacing } from '../../../theme';
 
 export default function EditRoute() {
@@ -109,7 +110,6 @@ function EditScreen() {
   const shownError = notice || storeError || '';
   const caps: Record<string, number> = current?.rules?.attribute_caps ?? {};
   const perPower = Number(current?.rules?.power_per_type ?? 0);
-  const hasAdvanced = form?.dice.some((d) => original && advancedText(original.data.dados?.custom?.[d.origin ?? '']) !== '') ?? false;
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
@@ -174,12 +174,12 @@ function EditScreen() {
                   ))}
                 </View>
                 {extra ? <Text style={st.muted}>{extra}</Text> : null}
+                <AttackShapeForm value={d.ataque ?? null} onChange={(a) => setDie(i, { ataque: a })} />
                 <Button label="REMOVE" kind="danger" onPress={() => patch({ dice: form.dice.filter((_, j) => j !== i) })} />
               </View>
             );
           })}
           {form.dice.length === 0 ? <Text style={st.muted}>No custom dice.</Text> : null}
-          {hasAdvanced ? <Text style={st.muted}>Attack details: edit on the PC.</Text> : null}
           <Button label="ADD DIE" onPress={() => patch({ dice: [...form.dice, newDie()] })} />
 
           {admin ? (

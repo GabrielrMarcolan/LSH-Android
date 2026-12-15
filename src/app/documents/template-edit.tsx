@@ -7,6 +7,7 @@ import { useDocuments } from '../../store/documents';
 import * as api from '../../api/documents';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
+import { templateRenameNote } from '../../documents/format';
 import { colors, font, spacing } from '../../theme';
 
 // The PC's default body for a new template.
@@ -101,7 +102,8 @@ function TemplateEditScreen({ name: editing }: { name: string | null }) {
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
         {!ready ? <Text style={error ? st.error : st.muted}>{error || 'LOADING THE TEMPLATE...'}</Text> : (
           <>
-            {editing === null ? <Field label="Name" value={name} onChangeText={setName} autoCapitalize="characters" /> : <Text style={st.title}>{editing}</Text>}
+            <Field label="Name" value={name} onChangeText={setName} autoCapitalize="characters" />
+            {templateRenameNote(editing, name) ? <Text style={st.muted}>{templateRenameNote(editing, name)}</Text> : null}
             <Choices label="Category" options={categories} value={category} onPick={setCategory} />
             <Text style={st.label}>Fields</Text>
             {fields.map((f, i) => (

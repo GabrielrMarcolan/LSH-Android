@@ -61,7 +61,7 @@ describe('collectChanges', () => {
     f.dice[1].expr = '2d8';
     const c = collectChanges(s, f);
     expect(c.custom_dice).toEqual({
-      soco: { expr: '1d6', modo: 'quantitativo' },
+      soco: { expr: '1d6', modo: 'quantitativo', ataque: null },
       faca_veneno: { expr: '2d8', modo: 'quantitativo', ...advanced },
     });
   });
@@ -71,7 +71,7 @@ describe('collectChanges', () => {
     const f = formFromSheet(s);
     f.dice[1].name = 'faca boa';
     expect(collectChanges(s, f).custom_dice).toEqual({
-      soco: { expr: '1d6', modo: 'quantitativo' },
+      soco: { expr: '1d6', modo: 'quantitativo', ataque: null },
       faca_boa: { expr: '1d8+2', modo: 'quantitativo', ...advanced },
     });
   });
@@ -91,10 +91,24 @@ describe('collectChanges', () => {
     f.dice.push({ ...newDie(), name: 'golpe', expr: ' 2d4 ' });
     f.dice[0].modo = 'qualitativo';
     expect(collectChanges(s, f).custom_dice).toEqual({
-      soco: { expr: '1d6', modo: 'qualitativo' },
+      soco: { expr: '1d6', modo: 'qualitativo', ataque: null },
       faca_veneno: { expr: '1d8+2', modo: 'quantitativo', ...advanced },
-      golpe: { expr: '2d4', modo: 'quantitativo' },
+      golpe: { expr: '2d4', modo: 'quantitativo', ataque: null },
     });
+  });
+
+  it('a renamed die keeps its attack shape in the request body (always sent explicitly)', () => {
+    const shape = { tipo: 'LINHA', alcance: 5, largura: 3 };
+    const s = makeSheet();
+    s.data.dados.custom.faca_veneno.ataque = shape;
+    const f = formFromSheet(s);
+    expect(f.dice[1].ataque).toEqual(shape);
+    f.dice[1].name = 'faca boa';
+    const body = collectChanges(s, f).custom_dice!;
+    expect(body.faca_boa.ataque).toEqual(shape);
+    expect(body.soco).toHaveProperty('ataque', null);
+    f.dice[1].ataque = null; // ATTACK OFF
+    expect(collectChanges(s, f).custom_dice!.faca_boa.ataque).toBeNull();
   });
 
   it('GM-only sections only when admin and changed', () => {

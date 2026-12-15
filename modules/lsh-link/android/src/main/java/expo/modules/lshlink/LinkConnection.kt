@@ -19,7 +19,7 @@ private const val MAX_BACKOFF_S = 30L
 /** HTTP 403 (this network is not allowed right now): wait longer, 30 -> 60 -> 120 -> 300 s. */
 private val FORBIDDEN_BACKOFF_S = longArrayOf(30L, 60L, 120L, 300L)
 /** The phone service API level (the same as API_LEVEL in src/api/client.ts). */
-private const val API_LEVEL = "10"
+private const val API_LEVEL = "11"
 
 /**
  * One WebSocket to the phone service. Sends {"type":"resume","after":<last id>} on every open,

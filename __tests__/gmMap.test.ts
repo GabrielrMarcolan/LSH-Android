@@ -69,10 +69,10 @@ beforeEach(() => {
 const count = (path: string, method = 'GET') => calls.filter((c) => c.path === path && c.method === method).length;
 
 describe('gm map store', () => {
-  it('loads the GM map with the API 10 header, then VIEW AS PLAYER adds the player view', async () => {
+  it('loads the GM map with the API 11 header, then VIEW AS PLAYER adds the player view', async () => {
     await useGmMap.getState().loadMap();
     expect(useGmMap.getState().map!.plots).toHaveLength(2);
-    expect(calls[0].headers['X-LSH-API']).toBe('10');
+    expect(calls[0].headers['X-LSH-API']).toBe('11');
     expect(count('gm/map/player-view')).toBe(0);
     await useGmMap.getState().setView('player');
     expect(useGmMap.getState().player!.viewer).toBe('Ana');

@@ -3,9 +3,34 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSession } from '../../store/session';
 import { useSheets } from '../../store/sheets';
+import { useDiscord } from '../../store/discord';
+import { linkCodeText } from '../../discord/format';
 import { linkHint, sheetLine } from '../../ficha/format';
 import { Button, Row, Title } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
+
+function LinkDiscord() {
+  const linked = useDiscord((s) => s.linked);
+  const code = useDiscord((s) => s.code);
+  const error = useDiscord((s) => s.error);
+  const notice = useDiscord((s) => s.notice);
+  const [busy, setBusy] = useState(false);
+  useFocusEffect(useCallback(() => {
+    void useDiscord.getState().loadLink().catch(() => {});
+    return () => { useDiscord.getState().stopPolling(); useDiscord.getState().clearError(); useDiscord.getState().setNotice(null); }; // (leaving the tab stops the poll)
+  }, []));
+  const run = async (f: () => Promise<void>) => { setBusy(true); try { await f(); } catch { /* the store's Toast text */ } finally { setBusy(false); } };
+  const said = error ? <Text style={[st.hint, { color: colors.error }]}>{error}</Text> : notice ? <Text style={st.hint}>{notice}</Text> : null;
+  if (linked === null) return said;
+  if (linked) return <View>{said}<Button label="UNLINK DISCORD" kind="plain" disabled={busy} onPress={() => void run(() => useDiscord.getState().unlink())} /></View>;
+  return (
+    <View>
+      {said}
+      {code ? <Text selectable style={st.hint}>{linkCodeText(code.code)}</Text> : null}
+      <Button label={code ? 'NEW CODE' : 'LINK DISCORD: GET CODE'} kind="plain" disabled={busy} onPress={() => void run(() => useDiscord.getState().getCode())} />
+    </View>
+  );
+}
 
 export default function FichaTab() {
   const router = useRouter();
@@ -34,6 +59,7 @@ export default function FichaTab() {
           <View style={{ flex: 1 }}><Button label={requests} onPress={() => router.push('/ficha/requests')} /></View>
         </Row>
         {!linked ? <Text style={st.hint}>{linkHint(admin)}</Text> : null}
+        <LinkDiscord />
       </View>
       <FlatList
         data={list}

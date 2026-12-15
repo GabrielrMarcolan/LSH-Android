@@ -169,8 +169,8 @@ export type AttackForm = {
   max_attacks: number;
 };
 export type AttackList = { attacks: AttackRow[]; form: AttackForm; live: boolean; empty_text: string };
-/** The shape (`ataque`) is never sent: the server keeps the stored one. */
-export type AttackEntry = { name: string; acerto: string; dano: string; categoria: string; on_hit: string };
+/** `ataque`: the shape spec; null clears it; omitted keeps the stored one. */
+export type AttackEntry = { name: string; acerto: string; dano: string; categoria: string; on_hit: string; ataque?: Record<string, any> | null };
 
 export function attacks(pid: number): Promise<AttackList> { return call('GET', `pins/${pid}/attacks`); }
 export async function addAttack(pid: number, entry: AttackEntry): Promise<any[]> { return (await call('POST', `pins/${pid}/attacks`, { entry })).attacks; }

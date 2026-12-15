@@ -66,7 +66,7 @@ describe('hello', () => {
     request.mockResolvedValue(reply(200, { name: 'Mesa', system: 'motus', state: 'ready' }));
     await hello(game);
     expect(request.mock.calls[0][1]).toBe('AB:CD');
-    expect(request.mock.calls[0][3]['X-LSH-API']).toBe('10');
+    expect(request.mock.calls[0][3]['X-LSH-API']).toBe('11');
   });
 
   it('an answer from the service is final (no other host)', async () => {
@@ -110,7 +110,7 @@ describe('login / me / logout', () => {
     const [url, , method, headers, body] = request.mock.calls[0];
     expect(url).toBe('https://100.1.1.1:5460/api/g/abc123/login');
     expect(method).toBe('POST');
-    expect(headers['X-LSH-API']).toBe('10');
+    expect(headers['X-LSH-API']).toBe('11');
     expect(JSON.parse(body)).toEqual({ username: 'ana', password: 'pw', device: 'Pixel' });
   });
 
@@ -132,6 +132,6 @@ describe('login / me / logout', () => {
 
 describe('API_LEVEL', () => {
   it('is 10, the level the headers send', () => {
-    expect(API_LEVEL).toBe(10);
+    expect(API_LEVEL).toBe(11);
   });
 });

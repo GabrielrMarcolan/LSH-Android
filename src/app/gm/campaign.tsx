@@ -43,6 +43,8 @@ function Tools({ data }: { data: CampaignData }) {
   const [busy, setBusy] = useState(false);
   const [npc, setNpc] = useState<string | null>(null);
   const [balance, setBalance] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newBalance, setNewBalance] = useState('0');
   const [placements, setPlacements] = useState<string[] | null>(null);
   const store = useGmCampaign.getState;
 
@@ -61,6 +63,7 @@ function Tools({ data }: { data: CampaignData }) {
     return out;
   };
   const parsed = numbers();
+  const addBalanceOk = /^\d+$/.test(newBalance) && Number(newBalance) <= data.npc_points_max;
   const balanceOk = /^\d+$/.test(balance) && Number(balance) <= data.npc_points_max;
 
   return (
@@ -94,6 +97,14 @@ function Tools({ data }: { data: CampaignData }) {
           ) : <Button label="SET" kind="plain" onPress={() => { setNpc(n.name); setBalance(String(n.balance)); }} />}
         </View>
       ))}
+
+      <View style={st.card}>
+        <Text style={st.label}>{`ADD NPC (BASE POINTS 0-${data.npc_points_max})`}</Text>
+        <Field label="Name" value={newName} onChangeText={setNewName} autoCapitalize="words" />
+        <Field label="Base points" value={newBalance} onChangeText={(v) => setNewBalance(v.replace(/\D/g, ''))} />
+        <Button label="ADD NPC" disabled={busy || !newName.trim() || !addBalanceOk}
+          onPress={() => { void run(() => store().setNpcPoints(newName.trim(), Number(newBalance))).then((ok) => { if (ok) { setNewName(''); setNewBalance('0'); } }); }} />
+      </View>
 
       <Text style={st.head}>GOVERNMENT INTERVENTION</Text>
       <Text style={st.muted}>{GOVERNMENT_NOTE}</Text>

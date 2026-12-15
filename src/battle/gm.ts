@@ -143,8 +143,10 @@ export const submenu = (item: MenuItem): MenuItem[] => (item.items ?? []).filter
 
 // ------------------------------------------------------------------ NPC attacks
 export const duplicateName = (name: string): string => (name || 'Ataque').slice(0, 26) + ' (2)';
-export function attackEntry(v: { name: string; acerto: string; dano: string; categoria: string; on_hit: string }): AttackEntry {
-  return { name: v.name.trim(), acerto: v.acerto.trim(), dano: v.dano.trim(), categoria: v.categoria, on_hit: v.on_hit.trim() };
+export function attackEntry(v: { name: string; acerto: string; dano: string; categoria: string; on_hit: string }, ataque?: Record<string, any> | null): AttackEntry {
+  const entry: AttackEntry = { name: v.name.trim(), acerto: v.acerto.trim(), dano: v.dano.trim(), categoria: v.categoria, on_hit: v.on_hit.trim() };
+  if (ataque !== undefined) entry.ataque = ataque; // (null clears the shape; left out, the server keeps the stored one)
+  return entry;
 }
 /** The stored attack of a pin as the form's fields (its `npc_attacks` entry, keys as the PC stores them). */
 export function attackFields(stored: any | null, defaults: { categoria: string }): { name: string; acerto: string; dano: string; categoria: string; on_hit: string } {

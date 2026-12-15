@@ -17,6 +17,8 @@ export type Range = { min: number; max: number };
 export type DieForm = {
   /** The die's name in the sheet (its advanced fields follow it); null for a die added in the form. */
   origin: string | null; name: string; expr: string; modo: string;
+  /** The attack shape (the server's spec); null = not an attack. Always sent on save (a rename keeps it). */
+  ataque?: Record<string, any> | null;
   /** A stable id for the row (React key); rows made by tests may lack it. */
   uid?: string;
 };
@@ -50,6 +52,7 @@ export function formFromSheet(sheet: Sheet): EditForm {
     powers: Object.fromEntries(POWERS.map((p) => [p, num(d.poderes?.[p])])),
     dice: visibleDice(d.dados?.custom).map(({ name, spec }) => ({
       uid: name, origin: name, name, expr: String(spec.expr ?? ''), modo: MODES.includes(spec.modo) ? spec.modo : 'quantitativo',
+      ataque: spec.ataque && typeof spec.ataque === 'object' && Object.keys(spec.ataque).length ? spec.ataque : null,
     })),
     equipment,
     movement_bonus: num(d.movimento_bonus),
@@ -60,7 +63,7 @@ export function formFromSheet(sheet: Sheet): EditForm {
 let dieCounter = 0;
 export function newDie(): DieForm {
   dieCounter += 1;
-  return { uid: `new${dieCounter}`, origin: null, name: 'novo_dado', expr: '1d6', modo: 'quantitativo' };
+  return { uid: `new${dieCounter}`, origin: null, name: 'novo_dado', expr: '1d6', modo: 'quantitativo', ataque: null };
 }
 
 /** 0..cap, but a value already above the cap may stay (or go down), like the PC's spins. */
@@ -75,10 +78,11 @@ export function stepValue(value: number, delta: number, range?: Range): number {
   return Math.max(range.min, Math.min(range.max, next));
 }
 
-/** The advanced fields of a die (everything but expr/modo): read-only on the phone, sent back unchanged. */
+/** The advanced fields of a die (everything but expr/modo/ataque): read-only on the phone, sent back unchanged.
+ *  The attack shape (`ataque`) is edited in the form and sent explicitly. */
 export function advancedOf(spec: Record<string, any> | undefined): Record<string, any> {
   const out: Record<string, any> = {};
-  for (const [k, v] of Object.entries(spec ?? {})) if (k !== 'expr' && k !== 'modo') out[k] = v;
+  for (const [k, v] of Object.entries(spec ?? {})) if (k !== 'expr' && k !== 'modo' && k !== 'ataque') out[k] = v;
   return out;
 }
 
@@ -121,7 +125,10 @@ function dieTable(original: Sheet, dice: DieForm[]): Record<string, any> {
     const expr = die.expr.trim();
     if (!name || !expr) continue;
     const kept = die.origin !== null ? advancedOf(custom[die.origin]) : {};
-    out[name] = { expr, modo: die.modo, ...kept };
+    // (always explicit: the server keeps a stored shape by die name, so a rename would lose it if it were omitted)
+    const stored = die.origin !== null ? custom[die.origin]?.ataque : undefined;
+    const ataque = die.ataque !== undefined ? die.ataque : stored && typeof stored === 'object' && Object.keys(stored).length ? stored : null;
+    out[name] = { expr, modo: die.modo, ...kept, ataque };
   }
   return out;
 }

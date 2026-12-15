@@ -13,3 +13,8 @@ export function rowLine(d: DocumentRow): string {
 
 /** The ISO-ish stamp the server keeps, shortened for lists ("2026-12-11 09:30"). */
 export const stamp = (s: string | null | undefined): string => (s ?? '').replace('T', ' ').slice(0, 16);
+
+/** The note under the template name when an existing template's name was changed (the PC saves by name: a new name is a copy). */
+export function templateRenameNote(editing: string | null, name: string): string {
+  return editing !== null && name.trim() !== '' && name.trim() !== editing ? 'Saving under a new name creates a copy.' : '';
+}

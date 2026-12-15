@@ -34,6 +34,7 @@ function entries(m: GmMenu): Entry[] {
     { label: 'CAMPAIGN', route: '/gm/campaign', show: m.is_admin },
     { label: 'MISSION BANK', route: '/gm/bank', show: m.is_admin },
     { label: 'ENEMY REGISTER', route: '/gm/enemies', show: m.is_admin },
+    { label: 'DISCORD WEBHOOKS', route: '/gm/discord', show: m.is_admin },
   ];
   return list.filter((e) => e.show);
 }

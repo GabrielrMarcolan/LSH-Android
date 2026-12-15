@@ -4,11 +4,11 @@ import { stepValue, type Range } from '../ficha/edit';
 import { colors, font, spacing } from '../theme';
 
 /** − value +, inside `range` (none: unbounded). */
-export function Stepper({ label, value, range, onChange, hint }: {
-  label: string; value: number; range?: Range; onChange: (v: number) => void; hint?: string;
+export function Stepper({ label, value, range, onChange, hint, step = 1 }: {
+  label: string; value: number; range?: Range; onChange: (v: number) => void; hint?: string; step?: number;
 }) {
   const btn = (text: string, delta: number, off: boolean) => (
-    <Pressable onPress={() => onChange(stepValue(value, delta, range))} disabled={off} style={[st.btn, off && { opacity: 0.35 }]}>
+    <Pressable onPress={() => onChange(stepValue(value, delta * step, range))} disabled={off} style={[st.btn, off && { opacity: 0.35 }]}>
       <Text style={st.btnText}>{text}</Text>
     </Pressable>
   );
