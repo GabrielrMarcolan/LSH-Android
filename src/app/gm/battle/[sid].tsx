@@ -71,8 +71,7 @@ function GmBattleScreen() {
   const [panel, setPanel] = useState<'' | 'session' | 'edit' | 'background'>('');
   const [bottom, setBottom] = useState<'pin' | 'requests'>(tab === 'requests' ? 'requests' : 'pin');
   const [busy, setBusy] = useState(false);
-  // Paint and fog taps have their own flags: a stroke of taps never greys out (or frees) the other actions.
-  const [, setPaintBusy] = useState(false);
+  // Fog taps have their own flag (paint taps none): a stroke of taps never greys out (or frees) the other actions.
   const [fogBusy, setFogBusy] = useState(false);
   useEffect(() => { if (tab === 'requests') setBottom('requests'); }, [tab]);
   const leaving = useRef(false);
@@ -101,7 +100,7 @@ function GmBattleScreen() {
    *  clears only when the last one ends. */
   const taps = useRef({ paint: 0, fog: 0 });
   async function runTap<T>(kind: 'paint' | 'fog', call: () => Promise<T>): Promise<boolean> {
-    const set = kind === 'paint' ? setPaintBusy : setFogBusy;
+    const set = kind === 'fog' ? setFogBusy : () => {};
     taps.current[kind] += 1;
     set(true);
     try { await call(); return true; } catch { return false; } finally {

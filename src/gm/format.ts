@@ -8,6 +8,10 @@ export const revokeQuestion = (name: string): string => `Remove ${name} and ever
 export const deleteTypeQuestion = (name: string): string => `Delete '${name}'?`;
 export const typeResultText = (result: string): string => (result === 'retired' ? 'Item retired (it is in use).' : 'Item deleted.');
 
+/** The PC's suggested price wording: "N RESOURCES" plus " + M DATA (permanent)" when there is DATA. */
+export const suggestedPriceText = (p: [number, number]): string =>
+  `${p[0]} RESOURCES${p[1] ? ` + ${p[1]} DATA (permanent)` : ''}`;
+
 /** The server's suggested price for a branch and durability (null when the table has no such row). */
 export function suggestedPrice(table: ArsenalCatalog['suggested_prices'], tier: number, durability: number): [number, number] | null {
   const row = table[String(tier)]?.[durability];

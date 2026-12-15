@@ -83,7 +83,6 @@ function Form({ pid, index, copy, form, stored, onDone }: {
       <Text style={st.muted}>{form.categoria.tip}</Text>
       <Field label={form.condicao.label} value={v.on_hit} onChangeText={(on_hit) => set({ on_hit })} placeholder={form.condicao.placeholder} autoCapitalize="characters" />
       <Text style={st.muted}>{form.condicao.tip}</Text>
-      <Text style={st.label}>{form.ataque.label}</Text>
       <AttackShapeForm value={ataque} onChange={setAtaque} />
       <Button label={index === null ? 'ADD ATTACK' : copy ? 'DUPLICATE' : 'SAVE'} onPress={() => void save()} disabled={busy || !v.name.trim()} />
     </View>

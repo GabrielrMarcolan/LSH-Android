@@ -1,3 +1,4 @@
+jest.mock('../src/native/link');
 import { latestRelease, isNewer } from '../src/update/check';
 
 function resp(ok: boolean, body: unknown, rawText?: string) {

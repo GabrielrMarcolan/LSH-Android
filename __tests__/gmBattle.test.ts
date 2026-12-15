@@ -106,6 +106,29 @@ describe('gm battle store', () => {
     expect(boardCalls()).toHaveLength(1);
   });
 
+  it('a background read asked for during another read is queued (one) and runs after it', async () => {
+    await useGmBattle.getState().openSession(3);
+    await flush();
+    calls.length = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((r) => { release = r; });
+    server['gm/battle/3/background'] = () => gate.then(() => ok({ image_b64: '/9j/AAAA', opacity: 60 }));
+    version = 'v2'; bgVersion = 1;
+    await useGmBattle.getState().refresh();
+    await flush();
+    version = 'v3'; bgVersion = 2;
+    await useGmBattle.getState().refresh();
+    await flush();
+    version = 'v4'; bgVersion = 3;
+    await useGmBattle.getState().refresh();
+    await flush();
+    const bg = () => calls.filter((c) => c.path === 'gm/battle/3/background').length;
+    expect(bg()).toBe(1);          // the others wait
+    release();
+    await flush();
+    expect(bg()).toBe(2);          // only one queued read, for the newest version
+  });
+
   it('reads the background when the session background_version changes, not otherwise', async () => {
     await useGmBattle.getState().openSession(3);
     await flush();

@@ -57,6 +57,26 @@ export function copyText(text: string): void {
   LshLink.copyText(text);
 }
 
+/** true when Android lets LSH install apps ("install unknown apps"). */
+export function canInstallPackages(): boolean {
+  return LshLink.canInstallPackages();
+}
+
+/** Opens the "install unknown apps" setting for LSH. */
+export function openInstallSettings(): void {
+  LshLink.openInstallSettings();
+}
+
+/** Downloads a release APK (GitHub hosts only) and opens Android's install prompt; resolves 'started'. */
+export function installApk(url: string): Promise<string> {
+  return LshLink.installApk(url);
+}
+
+/** Download progress of installApk, 0-100. */
+export function addUpdateProgressListener(fn: (percent: number) => void): { remove(): void } {
+  return LshLink.addListener('updateProgress', (e) => fn(e.percent));
+}
+
 export function isIgnoringBatteryOptimizations(): boolean {
   return LshLink.isIgnoringBatteryOptimizations();
 }

@@ -29,16 +29,18 @@ type State = {
 
 let generation = 0;
 let timer: ReturnType<typeof setInterval> | null = null;
+// when the shown code was issued (ms): coming back to the tab resumes the poll for what is left of its window
+let codeAt = 0;
 const initial = { webhooks: null as WebhookStatus | null, linked: null as boolean | null, code: null as LinkCode | null, error: null as string | null, notice: null as string | null };
 const messageOf = (e: unknown) => (e as { message?: string } | null)?.message || 'Could not reach the PC.';
 
 export const useDiscord = create<State>((rawSet, get) => {
   const set = feedbackSet(rawSet);
   function stop() { if (timer !== null) { clearInterval(timer); timer = null; } }
-  function startPolling() {
+  function startPolling(checksLeft = LINK_POLL_CHECKS) {
     stop();
     const gen = generation;
-    let checks = LINK_POLL_CHECKS;
+    let checks = checksLeft;
     timer = setInterval(() => {
       checks -= 1;
       if (checks <= 0 || gen !== generation) { stop(); return; }
@@ -76,13 +78,20 @@ export const useDiscord = create<State>((rawSet, get) => {
     async loadLink() {
       const gen = generation;
       const linked = await api.linkStatus();
-      if (gen === generation) set({ linked, ...(linked ? { code: null } : {}) });
+      if (gen !== generation) return;
+      set({ linked, ...(linked ? { code: null } : {}) });
+      // coming back to the tab with a code still shown: the check restarts (until linked or the code's window is over)
+      if (!linked && get().code && timer === null) {
+        const left = LINK_POLL_CHECKS - Math.floor((Date.now() - codeAt) / LINK_POLL_MS);
+        if (left > 0) startPolling(left);
+      }
     },
     async getCode() {
       const gen = generation;
       try {
         const code = await api.linkCode();
         if (gen !== generation) return;
+        codeAt = Date.now();
         set({ code, linked: false });
         startPolling();
       } catch (e) {

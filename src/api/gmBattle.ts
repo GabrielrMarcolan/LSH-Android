@@ -164,7 +164,7 @@ export type AttackForm = {
   acerto: { label: string; placeholder: string; tip: string };
   dano: { label: string; placeholder: string };
   categoria: { label: string; default: string; choices: { key: string; label: string }[]; tip: string };
-  ataque: { label: string; single: string };
+  ataque: { label: string };
   condicao: { label: string; placeholder: string; tip: string };
   max_attacks: number;
 };

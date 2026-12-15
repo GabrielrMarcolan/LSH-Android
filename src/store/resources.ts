@@ -237,7 +237,8 @@ export const useResources = create<ResourcesState>((rawSet, get) => {
       } else {
         f = frame;
       }
-      if (f?.type === 'resources' || f?.type === 'resync') await get().refresh();
+      // 'sheets': a ficha newly linked to the player must reach the storage and donate pickers (they come with the STORAGE)
+      if (f?.type === 'resources' || f?.type === 'resync' || f?.type === 'sheets') await get().refresh();
     },
 
     reset() {

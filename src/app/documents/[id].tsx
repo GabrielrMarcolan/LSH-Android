@@ -60,7 +60,7 @@ function DocumentScreen() {
   function startEdit() {
     if (!doc) return;
     setFail('');
-    setDraft({ title: doc.title, body: doc.body, clearance: doc.clearance, created_at: doc.created_at ?? '', expected: doc.updated_at ?? null });
+    setDraft({ title: doc.title, body: doc.body, clearance: doc.clearance, created_at: stamp(doc.created_at), expected: doc.updated_at ?? null });
   }
 
   async function save() {

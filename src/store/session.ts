@@ -62,6 +62,7 @@ export function takeAccountPicker(): string | null {
   return g;
 }
 
+// useUpdate is app-wide (not per game or account), so it is deliberately not reset here.
 function resetStores(): void {
   clearAvatars(); // pictures belong to one game and account
   useChat.getState().reset();

@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useGmCatalog } from '../../store/gmCatalog';
 import type { ArsenalCatalog, ItemValues } from '../../api/gm';
-import { amountText, itemFormValues, parseWhole, suggestedPrice } from '../../gm/format';
+import { amountText, itemFormValues, parseWhole, suggestedPrice, suggestedPriceText } from '../../gm/format';
 import { Choices, GmShell, LoadState, st } from '../../gm/Shell';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
@@ -80,7 +80,7 @@ function ItemForm({ arsenal, itemId, initial, onSaved }: { arsenal: ArsenalCatal
       <Field label="DATA COST" value={data} onChangeText={setData} />
       {suggested ? (
         <View style={{ marginBottom: 8 }}>
-          <Text style={st.muted}>{`SUGGESTED PRICE: ${suggested[0]} RESOURCES + ${suggested[1]} DATA`}</Text>
+          <Text style={st.muted}>{`SUGGESTED PRICE: ${suggestedPriceText(suggested)}`}</Text>
           <Button label="USE THE SUGGESTED PRICE" kind="plain" onPress={() => { setResources(String(suggested[0])); setData(String(suggested[1])); }} />
         </View>
       ) : null}

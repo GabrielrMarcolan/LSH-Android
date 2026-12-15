@@ -3,7 +3,9 @@ import { NativeModule, requireNativeModule } from 'expo';
 
 export type NativeLinkEvent = { key: string; kind: string; data: string; code?: number };
 
-type LshLinkEvents = { onLink(event: NativeLinkEvent): void };
+export type UpdateProgressEvent = { percent: number };
+
+type LshLinkEvents = { onLink(event: NativeLinkEvent): void; updateProgress(event: UpdateProgressEvent): void };
 
 declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   request(url: string, fingerprint: string, method: string, headers: Record<string, string>,
@@ -16,6 +18,9 @@ declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   readCrash(): string | null;
   clearCrash(): void;
   copyText(text: string): void;
+  canInstallPackages(): boolean;
+  openInstallSettings(): void;
+  installApk(url: string): Promise<string>;
   isIgnoringBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): Promise<void>;
 }

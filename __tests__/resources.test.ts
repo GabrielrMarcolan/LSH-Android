@@ -57,6 +57,15 @@ beforeEach(() => {
     route(url, method, headers, body));
 });
 
+describe('sheets frame', () => {
+  it('re-reads the storage on a sheets frame so a newly linked ficha reaches the pickers', async () => {
+    await useResources.getState().loadStorage();
+    server.storage = () => ok({ mine: [], shared: [], fichas: [{ id: 5, name: 'New', main: false }] });
+    await useResources.getState().onEvent({ type: 'sheets', data: {} });
+    expect(useResources.getState().storage!.fichas).toEqual([{ id: 5, name: 'New', main: false }]);
+  });
+});
+
 describe('resources api', () => {
   it('sends X-LSH-API: 8 and the bearer token', async () => {
     await api.arsenal();

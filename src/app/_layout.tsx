@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import Constants from 'expo-constants';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as link from '../native/link';
 import { useChat } from '../store/chat';
@@ -10,7 +9,8 @@ import { useGames } from '../store/games';
 import { Banner } from '../ui/Banner';
 import { CrashGate } from '../crash/CrashGate';
 import { colors } from '../theme';
-import { isNewer, latestRelease, useUpdate } from '../update/check';
+import { useUpdate } from '../update/check';
+import { UpdatePrompt } from '../update/UpdatePrompt';
 
 // Before anything restores a session or connects, so replayed events are not shown as notifications.
 link.setForeground(AppState.currentState === 'active');
@@ -24,12 +24,10 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (s) => {
       link.setForeground(s === 'active');
       useChat.getState().setAppActive(s === 'active');
+      if (s === 'active') void useUpdate.getState().checkForUpdate();
     });
     void useGames.getState().load();
-    void latestRelease().then((r) => {
-      const mine = Constants.expoConfig?.version ?? '0.0.0';
-      if (r && isNewer(r.version, mine)) useUpdate.getState().set(r);
-    });
+    void useUpdate.getState().checkForUpdate();
     return () => sub.remove();
   }, []);
 
@@ -61,6 +59,7 @@ export default function RootLayout() {
         <Stack.Screen name="gm/user/new" />
       </Stack>
       <Banner />
+      <UpdatePrompt />
       <CrashGate />
     </SafeAreaProvider>
   );

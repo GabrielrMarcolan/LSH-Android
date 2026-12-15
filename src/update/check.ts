@@ -1,4 +1,7 @@
 import { create } from 'zustand';
+import Constants from 'expo-constants';
+import * as link from '../native/link';
+import { feedbackSet } from '../ui/feedback';
 
 // Update check against the GitHub releases of the Android app. Any failure means "no update known".
 export const UPDATE_REPO = 'GabrielrMarcolan/LSH-Android';
@@ -41,8 +44,84 @@ export function isNewer(a: string, b: string): boolean {
   return false;
 }
 
-// Shared between the root layout (checks once at start) and MAIS (shows the line).
-export const useUpdate = create<{ available: { version: string; apkUrl: string } | null; set(a: { version: string; apkUrl: string } | null): void }>((set) => ({
-  available: null,
-  set: (available) => set({ available }),
-}));
+export type Release = { version: string; apkUrl: string };
+
+export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+export const NOT_ALLOWED_TEXT = 'Allow LSH to install updates, then press UPDATE again.';
+export const FAILED_TEXT = 'The update could not be downloaded. Try again later.';
+
+export type CheckResult = 'available' | 'latest' | 'skipped' | 'unknown';
+
+type UpdateState = {
+  available: Release | null;
+  /** When the last successful check finished (ms); null before the first. */
+  checkedAt: number | null;
+  downloading: boolean;
+  progress: number;
+  error: string | null;
+  /** LATER pressed: the prompt stays hidden until the next start. */
+  dismissed: boolean;
+  set(a: Release | null): void;
+  /** On start and on coming back to the foreground; `force` (MAIS) ignores the 6 h pause. Never throws, never errors. */
+  checkForUpdate(force?: boolean, fetchFn?: typeof fetch, now?: number): Promise<CheckResult>;
+  /** UPDATE: asks for the install permission, or downloads and opens Android's installer. */
+  startUpdate(): Promise<void>;
+  dismiss(): void;
+  reset(): void;
+};
+
+let checking = false;
+
+// App-wide, not per game: deliberately NOT part of session.ts resetStores (signing out must not hide an update).
+export const useUpdate = create<UpdateState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
+  return {
+    available: null,
+    checkedAt: null,
+    downloading: false,
+    progress: 0,
+    error: null,
+    dismissed: false,
+    set: (available) => set({ available }),
+    async checkForUpdate(force = false, fetchFn = fetch, now = Date.now()) {
+      const { checkedAt } = get();
+      if (checking || (!force && checkedAt !== null && now - checkedAt < CHECK_EVERY_MS)) return 'skipped';
+      checking = true;
+      try {
+        const r = await latestRelease(fetchFn);
+        if (!r) return 'unknown'; // offline, rate limit or no APK asset: stay quiet, try again next time
+        const mine = Constants.expoConfig?.version ?? '0.0.0';
+        set({ checkedAt: now });
+        if (isNewer(r.version, mine)) {
+          set({ available: r });
+          return 'available';
+        }
+        set({ available: null });
+        return 'latest';
+      } finally {
+        checking = false;
+      }
+    },
+    async startUpdate() {
+      const { available, downloading } = get();
+      if (!available || downloading) return;
+      if (!link.canInstallPackages()) {
+        set({ error: NOT_ALLOWED_TEXT });
+        link.openInstallSettings();
+        return;
+      }
+      set({ downloading: true, progress: 0, error: null });
+      const sub = link.addUpdateProgressListener((p) => set({ progress: p }));
+      try {
+        await link.installApk(available.apkUrl);
+      } catch {
+        set({ error: FAILED_TEXT });
+      } finally {
+        sub.remove();
+        set({ downloading: false });
+      }
+    },
+    dismiss: () => set({ dismissed: true }),
+    reset: () => set({ available: null, checkedAt: null, downloading: false, progress: 0, error: null, dismissed: false }),
+  };
+});

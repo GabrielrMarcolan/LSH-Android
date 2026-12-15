@@ -29,7 +29,7 @@ class LshLinkModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LshLink")
 
-    Events("onLink")
+    Events("onLink", "updateProgress")
 
     OnCreate { LinkHub.setListener(sink) }
 
@@ -83,6 +83,34 @@ class LshLinkModule : Module() {
     Function("copyText") { text: String ->
       val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
       clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LSH", text))
+    }
+
+    Function("canInstallPackages") {
+      context.packageManager.canRequestPackageInstalls()
+    }
+
+    // Opens "install unknown apps" for LSH.
+    Function("openInstallSettings") {
+      val context = context
+      val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(intent)
+    }
+
+    // Downloads the release APK and opens Android's install confirmation; resolves "started".
+    AsyncFunction("installApk") { url: String, promise: Promise ->
+      val context = context
+      Thread {
+        try {
+          val file = ApkUpdater.download(context, url) { pct ->
+            sendEvent("updateProgress", mapOf("percent" to pct))
+          }
+          ApkUpdater.install(context, file)
+          promise.resolve("started")
+        } catch (e: Exception) {
+          promise.reject(CodedException("UPDATE_FAILED", e.message ?: "update failed", e))
+        }
+      }.start()
     }
 
     Function("isIgnoringBatteryOptimizations") {

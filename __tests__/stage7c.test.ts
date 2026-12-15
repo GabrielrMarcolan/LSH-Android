@@ -150,6 +150,31 @@ describe('LINK DISCORD', () => {
     await tick(LINK_POLL_MS * 5);
     expect(polls()).toBe(n);
   });
+  it('coming back to the tab with a code shown restarts the check, for what is left of the window', async () => {
+    await useDiscord.getState().getCode();
+    useDiscord.getState().stopPolling();            // the tab lost focus
+    const n = polls();
+    await tick(LINK_POLL_MS * 3);
+    expect(polls()).toBe(n);
+    await useDiscord.getState().loadLink();         // the tab is focused again
+    await tick(LINK_POLL_MS * 2);
+    expect(polls()).toBeGreaterThan(n + 1);
+    server['me/discord'] = () => ok({ linked: true });
+    await tick(LINK_POLL_MS);
+    expect(useDiscord.getState().linked).toBe(true);
+    const m = polls();
+    await tick(LINK_POLL_MS * 3);
+    expect(polls()).toBe(m);
+  });
+  it('does not restart after the code window is over', async () => {
+    await useDiscord.getState().getCode();
+    useDiscord.getState().stopPolling();
+    await tick(LINK_POLL_MS * (LINK_POLL_CHECKS + 1));
+    const n = polls();
+    await useDiscord.getState().loadLink();
+    await tick(LINK_POLL_MS * 4);
+    expect(polls()).toBe(n + 1);                    // only the loadLink read itself
+  });
   it('stops after 10 minutes without a link', async () => {
     await useDiscord.getState().getCode();
     await tick(LINK_POLL_MS * (LINK_POLL_CHECKS + 10));

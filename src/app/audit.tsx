@@ -24,7 +24,7 @@ function AuditScreen() {
   return (
     <CampaignShell title="AUDIT LOG">
       {audit === null ? <LoadState loadError={loadError} retry={load} what="THE AUDIT LOG" />
-        : audit.lines.length === 0 ? <Text style={st.muted}>No audit entries.</Text>
+        : audit.lines.length === 0 ? <Text style={st.muted}>No audit records found.</Text>
           : audit.lines.map((l, i) => <Text key={i} style={[st.muted, { color: '#d8d8d8' }]}>{l}</Text>)}
     </CampaignShell>
   );

@@ -17,6 +17,10 @@ export const clearCrash = jest.fn();
 export const copyText = jest.fn();
 export const isIgnoringBatteryOptimizations = jest.fn(() => true);
 export const requestIgnoreBatteryOptimizations = jest.fn(async () => {});
+export const canInstallPackages = jest.fn(() => true);
+export const openInstallSettings = jest.fn();
+export const installApk = jest.fn(async (_url: string) => 'started');
+export const addUpdateProgressListener = jest.fn((_fn: (p: number) => void) => ({ remove: () => {} }));
 export const addLinkListener = jest.fn((fn: (e: LinkEvent) => void) => {
   listeners.add(fn);
   return { remove: () => { listeners.delete(fn); } };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, PermissionsAndroid, Platform, Pressable, Switch, Text } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, Pressable, Switch, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import * as link from '../../native/link';
@@ -8,7 +8,7 @@ import { useChat } from '../../store/chat';
 import { useGm } from '../../store/gm';
 import { useGmCampaign } from '../../store/gmCampaign';
 import { API_LEVEL } from '../../api/client';
-import { isNewer, latestRelease, useUpdate } from '../../update/check';
+import { useUpdate } from '../../update/check';
 import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
 
@@ -18,6 +18,8 @@ export default function Mais() {
   const router = useRouter();
   const current = useSession((s) => s.current);
   const update = useUpdate((s) => s.available);
+  const downloading = useUpdate((s) => s.downloading);
+  const progress = useUpdate((s) => s.progress);
   const unreadNotes = useChat((s) => s.unreadNotifications);
   const gmMenu = useGm((s) => s.menu);
   const auditAllowed = useGmCampaign((s) => s.auditAllowed);
@@ -82,13 +84,15 @@ export default function Mais() {
 
   async function checkUpdates() {
     setUpdateNote('Checking...');
-    const r = await latestRelease();
-    if (r && isNewer(r.version, VERSION)) {
-      useUpdate.getState().set(r);
-      setUpdateNote(`Version ${r.version} is available.`);
-      Linking.openURL(r.apkUrl).catch(() => setUpdateNote(`Version ${r.version} is available, but the download could not be opened.`));
-    } else {
+    const r = await useUpdate.getState().checkForUpdate(true);
+    const v = useUpdate.getState().available;
+    if (r === 'available' && v) {
+      useUpdate.setState({ dismissed: false });
+      setUpdateNote(`Version ${v.version} is available.`);
+    } else if (r === 'latest') {
       setUpdateNote('You have the latest version.');
+    } else {
+      setUpdateNote('Could not check for updates. Try again later.');
     }
   }
 
@@ -171,6 +175,7 @@ export default function Mais() {
       </Row>
       {note ? <Muted>{note}</Muted> : null}
 
+      {update ? <Button label={downloading ? `DOWNLOADING ${progress}%` : 'UPDATE'} onPress={() => void useUpdate.getState().startUpdate()} /> : null}
       <Button label="CHECK FOR UPDATES" onPress={() => void checkUpdates()} />
       {updateNote ? <Muted>{updateNote}</Muted> : null}
       <Button label="SWITCH GAME" kind="plain" onPress={() => router.replace('/')} />

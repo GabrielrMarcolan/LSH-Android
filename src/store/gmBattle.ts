@@ -156,11 +156,16 @@ export const useGmBattle = create<GmBattleStore>((rawSet, get) => {
     set({ ...emptyBoard, sid: null, background: null, selectedPin: null, attacks: null, ...noAim, gone: sid, error: text });
   }
 
-  /** One picture read at a time per session: a second trigger while one runs waits for that one. */
+  /** One picture read at a time per session: a trigger while one runs is queued (at most one, the newest
+   *  version) and runs after it when that version is not the one just read. */
   const bgReading = new Map<number, Promise<void>>();
+  const bgQueued = new Map<number, string>();
   function readBackground(gen: number, sid: number, version: string): Promise<void> {
     const running = bgReading.get(sid);
-    if (running) return running;
+    if (running) {
+      bgQueued.set(sid, version);
+      return running;
+    }
     const read: Promise<void> = (async () => {
       try {
         const bg = await api.background(sid);
@@ -172,6 +177,11 @@ export const useGmBattle = create<GmBattleStore>((rawSet, get) => {
         }
       } finally {
         bgReading.delete(sid);
+        const next = bgQueued.get(sid);
+        bgQueued.delete(sid);
+        if (next !== undefined && gen === generation && get().sid === sid && !(bgSeen && bgSeen.sid === sid && bgSeen.version === next)) {
+          void readBackground(gen, sid, next);
+        }
       }
     })();
     bgReading.set(sid, read);
