@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useGmCampaign } from '../../store/gmCampaign';
 import type { CampaignData } from '../../api/gmCampaign';
+import { mergeSettings } from '../../gm/format';
 import { CampaignShell } from '../../gm/CampaignShell';
 import { LoadState, st } from '../../gm/Shell';
 import { Button, Field, Row } from '../../ui/kit';
@@ -32,7 +33,13 @@ function CampaignScreen() {
 
 function Tools({ data }: { data: CampaignData }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(data.settings.map((r) => [r.key, String(r.value)])));
-  useEffect(() => { setValues(Object.fromEntries(data.settings.map((r) => [r.key, String(r.value)]))); }, [data.settings]);
+  const seen = useRef(data.settings);
+  useEffect(() => {
+    // (a re-read, e.g. on the `campaign` frame, must not wipe a field the GM is typing in)
+    const before = seen.current;
+    seen.current = data.settings;
+    setValues((typed) => mergeSettings(typed, before, data.settings));
+  }, [data.settings]);
   const [busy, setBusy] = useState(false);
   const [npc, setNpc] = useState<string | null>(null);
   const [balance, setBalance] = useState('');

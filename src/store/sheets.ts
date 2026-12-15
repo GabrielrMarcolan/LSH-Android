@@ -125,8 +125,8 @@ export const useSheets = create<SheetsState>((set, get) => {
     ]);
     if (gen !== generation) return;
     if (!lst) {
-      // nothing loaded yet: say so (the FICHA tab offers RETRY); with a list on screen stay silent
-      if (get().version === null) {
+      // nothing loaded yet: say so (the FICHA tab offers RETRY); with a list on screen, or a sheet open, stay silent
+      if (get().version === null && get().openId === null) {
         listLoadError = 'Could not load the fichas.';
         set({ error: listLoadError });
       }

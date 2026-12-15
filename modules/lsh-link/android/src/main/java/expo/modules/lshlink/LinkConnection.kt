@@ -16,6 +16,8 @@ import org.json.JSONObject
 private const val CLOSE_UNAUTHORIZED = 4401
 private const val CLOSE_FORBIDDEN = 4403
 private const val MAX_BACKOFF_S = 30L
+/** HTTP 403 (this network is not allowed right now): wait longer, 30 -> 60 -> 120 -> 300 s. */
+private val FORBIDDEN_BACKOFF_S = longArrayOf(30L, 60L, 120L, 300L)
 /** The phone service API level (the same as API_LEVEL in src/api/client.ts). */
 private const val API_LEVEL = "10"
 
@@ -53,6 +55,7 @@ class LinkConnection(
   private var open = false
   private var stopped = false
   private var attempt = 0
+  private var forbiddenCount = 0
   private var retry: ScheduledFuture<*>? = null
 
   fun sameTarget(wsUrl: String, fingerprint: String, token: String): Boolean =
@@ -95,7 +98,11 @@ class LinkConnection(
   }
 
   private fun scheduleRetry() {
-    val delay = minOf(MAX_BACKOFF_S, 1L shl minOf(attempt, 5))
+    val delay = if (forbiddenCount > 0) {
+      FORBIDDEN_BACKOFF_S[minOf(forbiddenCount - 1, FORBIDDEN_BACKOFF_S.size - 1)]
+    } else {
+      minOf(MAX_BACKOFF_S, 1L shl minOf(attempt, 5))
+    }
     attempt++
     retry = LinkHub.scheduler.schedule(Runnable { start() }, delay, TimeUnit.SECONDS)
   }
@@ -109,6 +116,8 @@ class LinkConnection(
       if (ws !== socket) return
       socket = null
       open = false
+      // (only a refused upgrade with 403 counts; any other loss goes back to the normal back-off)
+      if (data == "HTTP_403" && code == null) forbiddenCount++ else forbiddenCount = 0
       if (outcome == Outcome.RETRY) scheduleRetry() else stopped = true
     }
     if (code != null) LinkHub.emit(key, "closed", data, code) else LinkHub.emit(key, "error", data, null)
@@ -153,6 +162,7 @@ class LinkConnection(
         if (webSocket !== socket) return
         open = true
         attempt = 0
+        forbiddenCount = 0
         webSocket.send(JSONObject().put("type", "resume").put("after", lastId).toString())
       }
       LinkHub.emit(key, "open", "", null)

@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useRequireSession } from '../../notify/useRequireSession';
-import { useGmCampaign } from '../../store/gmCampaign';
+import { bankMissionGone, useGmCampaign } from '../../store/gmCampaign';
 import type { BankForm, BankRow } from '../../api/gmCampaign';
 import { CampaignShell } from '../../gm/CampaignShell';
 import { Choices, LoadState, st } from '../../gm/Shell';
@@ -79,15 +79,21 @@ function MissionForm({ form, id, onDone }: { form: BankForm; id: number | null; 
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(form.fields.map((f) => [f.key, f.value])));
   const [enemyIds, setEnemyIds] = useState<number[]>(() => form.enemies.filter((e) => e.checked).map((e) => e.id));
   const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const last = step === STEPS.length - 1;
   const set = (key: string, v: string) => setValues({ ...values, [key]: v });
 
   async function save() {
     setBusy(true);
+    setFormError(null);
     try {
       await useGmCampaign.getState().saveBank(id, values, enemyIds);
       onDone();
-    } catch { /* the PC's text is in the toast */ } finally { setBusy(false); }
+    } catch (e) {
+      // (the store re-read the bank after a refusal) the mission is gone: close; otherwise stay with the text
+      if (bankMissionGone(id)) onDone();
+      else setFormError((e as Error)?.message || 'Could not save the mission.');
+    } finally { setBusy(false); }
   }
 
   return (
@@ -114,6 +120,7 @@ function MissionForm({ form, id, onDone }: { form: BankForm; id: number | null; 
           })}
         </View>
       ) : null}
+      {formError ? <Text style={{ color: colors.error, fontFamily: font.mono, marginTop: spacing.sm }}>{formError}</Text> : null}
       <Row style={{ gap: spacing.sm, marginTop: spacing.lg }}>
         <View style={{ flex: 1 }}><Button label="BACK" kind="plain" disabled={step === 0 || busy} onPress={() => setStep(step - 1)} /></View>
         <View style={{ flex: 1 }}>

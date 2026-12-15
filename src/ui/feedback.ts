@@ -3,10 +3,16 @@
 /** How long a message stays before it dismisses itself. */
 export const TOAST_MS = 4000;
 
-/** A refusal (red) wins over a result (green); nothing = no bar. */
-export function feedback(error: string | null | undefined, notice: string | null | undefined): { text: string; kind: 'error' | 'ok' } | null {
-  if (error) return { text: error, kind: 'error' };
-  if (notice) return { text: notice, kind: 'ok' };
+export type Feedback = { text: string; kind: 'error' | 'ok'; nonce: number };
+
+let nonceCounter = 0;
+
+/** A refusal (red) wins over a result (green); nothing = no bar. Every call gets its own `nonce`, so an
+ *  identical repeat of a message is a new message (the Toast memoizes the call, so a re-render is not one). */
+export function feedback(error: string | null | undefined, notice: string | null | undefined): Feedback | null {
+  nonceCounter += 1;
+  if (error) return { text: error, kind: 'error', nonce: nonceCounter };
+  if (notice) return { text: notice, kind: 'ok', nonce: nonceCounter };
   return null;
 }
 
@@ -17,8 +23,9 @@ export function actionFailure(e: unknown, refused: boolean, resetCode: string): 
   return (e as { message?: string } | null)?.message || 'Could not do that.';
 }
 
-/** Same message = same key: the timer restarts only when the key changes (a new message). */
-export const toastKey = (fb: { text: string; kind: string } | null): string => (fb ? `${fb.kind}:${fb.text}` : '');
+/** The timer restarts only when the key changes: a new feedback() call (its nonce), even with the same text. */
+export const toastKey = (fb: { text: string; kind: string; nonce?: number } | null): string =>
+  (fb ? `${fb.kind}:${fb.nonce ?? 0}:${fb.text}` : '');
 
 /** One dismiss timer: `restart` cancels the pending one and starts a new one; `cancel` drops it. */
 export function createToastTimer<H>(

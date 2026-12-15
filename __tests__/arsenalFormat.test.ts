@@ -122,8 +122,8 @@ describe('history and BUY FOR', () => {
 
 describe('feedback', () => {
   it('shows the refusal first, then the result, else nothing', () => {
-    expect(feedback('No.', 'BOUGHT')).toEqual({ text: 'No.', kind: 'error' });
-    expect(feedback(null, 'BOUGHT')).toEqual({ text: 'BOUGHT', kind: 'ok' });
+    expect(feedback('No.', 'BOUGHT')).toMatchObject({ text: 'No.', kind: 'error' });
+    expect(feedback(null, 'BOUGHT')).toMatchObject({ text: 'BOUGHT', kind: 'ok' });
     expect(feedback('', '')).toBeNull();
     expect(feedback(undefined, null)).toBeNull();
   });

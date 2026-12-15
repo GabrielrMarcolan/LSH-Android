@@ -45,8 +45,14 @@ type CatalogState = {
   saveNode(userId: number, key: string, name: string, effect: string, dataCost: number, attrCost: string): Promise<void>;
   clearError(): void;
   setNotice(text: string | null): void;
+  /** An open screen asks to be kept fresh: a `resources` frame (or a resync) re-reads its data until it releases. */
+  watch(area: WatchArea, on: boolean): void;
+  onEvent(frame: { type?: string } | string): Promise<void>;
   reset(): void;
 };
+
+export type WatchArea = 'economy' | 'arsenal' | 'itemTypes';
+const watching: Record<WatchArea, number> = { economy: 0, arsenal: 0, itemTypes: 0 };
 
 let generation = 0;
 
@@ -173,8 +179,30 @@ export const useGmCatalog = create<CatalogState>((set, get) => {
     clearError() { if (get().error !== null) set({ error: null }); },
     setNotice(text) { set({ notice: text }); },
 
+    watch(area, on) { watching[area] = Math.max(0, watching[area] + (on ? 1 : -1)); },
+
+    async onEvent(frame) {
+      let f: { type?: string };
+      if (typeof frame === 'string') {
+        try { f = JSON.parse(frame); } catch { return; }
+      } else {
+        f = frame;
+      }
+      if (f?.type !== 'resources' && f?.type !== 'resync') return;
+      const tasks: Promise<unknown>[] = [];
+      if (watching.economy > 0) {
+        tasks.push(get().loadEconomy());
+        const h = get().history;
+        if (h) tasks.push(get().loadHistory(h.userId));
+      }
+      if (watching.arsenal > 0) tasks.push(get().loadArsenal());
+      if (watching.itemTypes > 0) tasks.push(get().loadItemTypes());
+      await Promise.all(tasks.map((p) => p.catch(() => {})));
+    },
+
     reset() {
       generation += 1;
+      watching.economy = 0; watching.arsenal = 0; watching.itemTypes = 0;
       set({ ...initial });
     },
   };

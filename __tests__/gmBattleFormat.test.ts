@@ -1,4 +1,4 @@
-import { base64Bytes, bgBox, paintBrushes, phaseOf, selectTap, sessionButtons, sessionLabel, wholeOf } from '../src/battle/gm';
+import { base64Bytes, bgBox, paintBrushes, pinSignature, phaseOf, selectTap, sessionButtons, sessionLabel, wholeOf } from '../src/battle/gm';
 
 describe('gm battle format', () => {
   it('labels a session as the PC selector', () => {
@@ -24,11 +24,16 @@ describe('gm battle format', () => {
     expect(paintBrushes(list).map((b) => b.key)).toEqual(['WALL', 'FLOOR', 'MUD']);
   });
 
-  it('SELECT taps: pin selects, free cell moves the selected pin, a door toggles only with nothing selected', () => {
+  it('pinSignature changes only with the pin row', () => {
+    expect(pinSignature({ id: 1, hp: 3 })).toBe(pinSignature({ id: 1, hp: 3 }));
+    expect(pinSignature({ id: 1, hp: 3 })).not.toBe(pinSignature({ id: 1, hp: 2 }));
+  });
+
+  it('SELECT taps: pin selects, free cell moves the selected pin, a door toggles even with a pin selected', () => {
     const state = { pins: [{ id: 11, grid_x: 2, grid_y: 3 }], session: { tiles: { '1,1': 'DOOR', '5,5': 'DOOR_OPEN' } } };
     expect(selectTap(state, null, 2, 3)).toEqual({ kind: 'select', pin: 11 });
     expect(selectTap(state, 11, 4, 4)).toEqual({ kind: 'move', pin: 11, x: 4, y: 4 });
-    expect(selectTap(state, 11, 1, 1)).toEqual({ kind: 'move', pin: 11, x: 1, y: 1 });
+    expect(selectTap(state, 11, 1, 1)).toEqual({ kind: 'door', x: 1, y: 1 });
     expect(selectTap(state, null, 1, 1)).toEqual({ kind: 'door', x: 1, y: 1 });
     expect(selectTap(state, null, 5, 5)).toEqual({ kind: 'door', x: 5, y: 5 });
     expect(selectTap(state, null, 0, 0)).toEqual({ kind: 'clear' });

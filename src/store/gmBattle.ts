@@ -154,11 +154,26 @@ export const useGmBattle = create<GmBattleStore>((set, get) => {
     set({ ...emptyBoard, sid: null, background: null, selectedPin: null, attacks: null, ...noAim, gone: sid, error: text });
   }
 
-  async function readBackground(gen: number, sid: number, version: string): Promise<void> {
-    try {
-      const bg = await api.background(sid);
-      if (gen === generation && get().sid === sid) { bgSeen = { sid, version }; set({ background: bg }); }
-    } catch { /* the picture stays as it was; the next change reads again */ }
+  /** One picture read at a time per session: a second trigger while one runs waits for that one. */
+  const bgReading = new Map<number, Promise<void>>();
+  function readBackground(gen: number, sid: number, version: string): Promise<void> {
+    const running = bgReading.get(sid);
+    if (running) return running;
+    const read: Promise<void> = (async () => {
+      try {
+        const bg = await api.background(sid);
+        if (gen === generation && get().sid === sid) { bgSeen = { sid, version }; set({ background: bg }); }
+      } catch (e) {
+        // the picture stays as it was; the next change reads again
+        if (gen === generation && get().sid === sid && !get().error) {
+          set({ error: (e as { message?: string } | null)?.message || 'Could not load the background.' });
+        }
+      } finally {
+        bgReading.delete(sid);
+      }
+    })();
+    bgReading.set(sid, read);
+    return read;
   }
 
   function apply(gen: number, sid: number, r: GmBoard): void {
@@ -206,7 +221,7 @@ export const useGmBattle = create<GmBattleStore>((set, get) => {
           if (e.message === SESSION_GONE_TEXT) sessionGone(sid, e.message);
           else if (get().state === null) set({ loadError: e.message });
           else set({ error: e.message });
-        } else if (get().state === null) set({ loadError: 'Could not load the battle.' });
+        } else set({ loadError: get().state === null ? 'Could not load the battle.' : 'Could not refresh the battle.' });
       }));
     }
     await Promise.all(tasks);

@@ -20,7 +20,11 @@ function ArsenalScreen() {
   const [tier, setTier] = useState<number | null>(null);
   const [limit, setLimit] = useState('');
 
-  useFocusEffect(useCallback(() => { void useGmCatalog.getState().loadArsenal(); }, []));
+  useFocusEffect(useCallback(() => {
+    void useGmCatalog.getState().loadArsenal();
+    useGmCatalog.getState().watch('arsenal', true);
+    return () => useGmCatalog.getState().watch('arsenal', false);
+  }, []));
   useEffect(() => () => { useGmCatalog.getState().clearError(); }, []);
 
   function confirmDelete(id: number, name: string) {

@@ -6,6 +6,7 @@ import { useRequireSession } from '../../../notify/useRequireSession';
 import { useSession } from '../../../store/session';
 import { useGm } from '../../../store/gm';
 import type { AccountValues } from '../../../api/gm';
+import { formatDateTime } from '../../../chat/format';
 import { AccountForm } from '../../../gm/AccountForm';
 import { Toast } from '../../../ui/Toast';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
@@ -107,7 +108,7 @@ function UserScreen() {
                     <Row key={p.id} style={{ justifyContent: 'space-between', marginTop: spacing.sm }}>
                       <View style={{ flex: 1 }}>
                         <Text style={st.name}>{p.device || 'Phone'}</Text>
-                        <Text style={st.muted}>{`${p.created ?? ''}${p.last_seen ? `  ·  last seen ${p.last_seen}` : ''}`}</Text>
+                        <Text style={st.muted}>{`${formatDateTime(p.created)}${p.last_seen ? `  ·  last seen ${formatDateTime(p.last_seen)}` : ''}`}</Text>
                       </View>
                       <View style={{ width: 120 }}><Button label="REVOKE" kind="danger" onPress={() => void revoke(p.id)} /></View>
                     </Row>

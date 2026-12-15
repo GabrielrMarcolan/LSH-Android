@@ -13,7 +13,8 @@ describe('refusalAlert', () => {
   it('only the screen on top says the refusal', () => {
     expect(refusalAlert(true, 'Not yours.')).toBe('Not yours.');
     expect(refusalAlert(false, 'Not yours.')).toBeNull();
-    expect(refusalAlert(true, null)).toBeNull();
+    expect(refusalAlert(true, null)).toBe('That ficha is no longer available.');
+    expect(refusalAlert(true, '')).toBe('That ficha is no longer available.');
   });
 });
 

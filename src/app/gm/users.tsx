@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,12 +21,16 @@ function UsersScreen() {
   const loadError = useGm((s) => s.loadError);
   const error = useGm((s) => s.error);
   const notice = useGm((s) => s.notice);
+  const listRefused = useGm((s) => s.listRefused);
 
   useFocusEffect(useCallback(() => {
     useGm.getState().watchUsers(true);
     void useGm.getState().refresh();
     return () => useGm.getState().watchUsers(false);
   }, []));
+
+  // (the caller lost the manager rights: the previous screen's Toast keeps the server's text)
+  useEffect(() => { if (listRefused) router.back(); }, [listRefused, router]);
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>

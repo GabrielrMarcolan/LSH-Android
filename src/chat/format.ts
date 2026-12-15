@@ -25,6 +25,17 @@ export function formatTime(iso: string | null | undefined, now: Date = new Date(
   return today ? hm : `${two(d.getDate())}/${two(d.getMonth() + 1)} ${hm}`;
 }
 
+/** Server timestamp -> local DD/MM/YYYY HH:MM (a bare date stays a date). Unparseable text is returned as is. */
+export function formatDateTime(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const text = String(iso).trim();
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);   // (a date alone is that calendar day, whatever the zone)
+  const d = bare ? new Date(Number(bare[1]), Number(bare[2]) - 1, Number(bare[3])) : new Date(text.replace(' ', 'T'));
+  if (isNaN(d.getTime())) return text;
+  const date = `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
+  return bare ? date : `${date} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 /** The instant of a server timestamp (it carries its writer's UTC offset); NaN when missing or unparseable. */
 function instant(iso: string | null | undefined): number {
   return iso ? Date.parse(String(iso).replace(' ', 'T')) : NaN;

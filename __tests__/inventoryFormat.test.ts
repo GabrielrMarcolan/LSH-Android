@@ -110,11 +110,12 @@ describe('storage lines', () => {
 
 describe('feedback and the toast timer', () => {
   it('red wins over green; the arsenal keeps its import', () => {
-    expect(feedback('no', 'yes')).toEqual({ text: 'no', kind: 'error' });
-    expect(feedback('', 'yes')).toEqual({ text: 'yes', kind: 'ok' });
+    expect(feedback('no', 'yes')).toMatchObject({ text: 'no', kind: 'error' });
+    expect(feedback('', 'yes')).toMatchObject({ text: 'yes', kind: 'ok' });
     expect(feedback(null, '')).toBeNull();
     expect(legacyFeedback).toBe(feedback);
     expect(toastKey(null)).toBe('');
+    expect(toastKey(feedback('same', null))).not.toBe(toastKey(feedback('same', null)));
     expect(toastKey({ text: 'a', kind: 'ok' })).not.toBe(toastKey({ text: 'a', kind: 'error' }));
   });
   it('dismisses after TOAST_MS and a new message restarts the wait', () => {

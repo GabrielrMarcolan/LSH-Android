@@ -51,3 +51,19 @@ export const grantNeedsAsk = (node: ResearchNode): boolean => !!node.needs_choic
 /** GRANT is offered on nodes not done yet; REVOKE on researched ones (the server decides what it accepts). */
 export const canGrant = (node: ResearchNode): boolean => String(node.status).toUpperCase() !== 'DONE';
 export const canRevoke = (node: ResearchNode): boolean => String(node.status).toUpperCase() === 'DONE';
+
+/**
+ * A re-read of the campaign settings keeps what the GM is typing: a field still equal to the value the server
+ * last sent takes the new value; a field with unsaved typing keeps it.
+ */
+export function mergeSettings(
+  typed: Record<string, string>, previous: { key: string; value: unknown }[], next: { key: string; value: unknown }[],
+): Record<string, string> {
+  const was = new Map(previous.map((r) => [r.key, String(r.value)]));
+  const out: Record<string, string> = {};
+  for (const r of next) {
+    const fresh = String(r.value);
+    out[r.key] = r.key in typed && typed[r.key] !== was.get(r.key) ? typed[r.key] : fresh;
+  }
+  return out;
+}

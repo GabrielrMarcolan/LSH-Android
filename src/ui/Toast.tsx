@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createToastTimer, feedback, toastKey } from './feedback';
@@ -8,7 +8,7 @@ import { colors, font, spacing } from '../theme';
  *  after a few seconds, and a new message restarts the wait. `onDismiss` clears whatever fed it. */
 export function Toast({ error, notice, onDismiss }: { error?: string | null; notice?: string | null; onDismiss: () => void }) {
   const insets = useSafeAreaInsets();
-  const fb = feedback(error, notice);
+  const fb = useMemo(() => feedback(error, notice), [error, notice]);
   const key = toastKey(fb);
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;

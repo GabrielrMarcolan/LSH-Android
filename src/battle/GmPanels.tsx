@@ -13,7 +13,7 @@ import {
   attackKeys, attackLabel, attributeLabel, conditionLines, fvBar, hpBar, turnLine, vitalsLine,
 } from './format';
 import {
-  DELETE_PIN_QUESTION, bulkAmounts, menuActions, requestAmount, requestBody, submenu, wholeOf, type RequestLocal,
+  DELETE_PIN_QUESTION, bulkAmounts, menuActions, pinSignature, requestAmount, requestBody, submenu, wholeOf, type RequestLocal,
 } from './gm';
 import { colors, font, spacing } from '../theme';
 
@@ -26,7 +26,6 @@ type Run = <T>(call: () => Promise<T>, after?: (r: T) => void) => Promise<boolea
 // ------------------------------------------------------------------ pin card
 export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; busy: boolean; run: Run }) {
   const router = useRouter();
-  const version = useGmBattle((s) => s.version);
   const choices = useGmBattle((s) => s.conditionChoices);
   const attacks = useGmBattle((s) => s.attacks);
   const [menu, setMenu] = useState<MenuItem[]>([]);
@@ -35,6 +34,7 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
   const [other, setOther] = useState<number | null>(null);    // (the pin follow / carry is done with)
   const store = useGmBattle.getState;
   const pid = Number(pin.id);
+  const rowSig = pinSignature(pin);
   const phase = state.session?.phase ?? '';
   const hasSheet = !!pin.sheet_id;
   const hp = hpBar(pin);
@@ -43,13 +43,13 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
   const conditions: Loose[] = pin.conditions ?? [];
   const lines = conditionLines(pin);
 
-  // The menu (and the attacks) follow the board: a new version of the state reads them again; a failure shows in the Toast.
+  // The menu (and the attacks) follow the pin: a new pin, or a board version that changed this pin's row, reads them again; a failure shows in the Toast.
   useEffect(() => {
     let live = true;
     store().pinMenu(pid, other).then((items) => { if (live) setMenu(items); }, () => { /* in the toast */ });
     if (!hasSheet) store().loadAttacks(pid).catch(() => { /* in the toast */ });
     return () => { live = false; };
-  }, [pid, version, hasSheet, other]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pid, rowSig, hasSheet, other]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setOpen(null); setAdding(false); setOther(null); }, [pid]);
 
   const actions = menuActions(menu);

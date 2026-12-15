@@ -17,7 +17,11 @@ function ItemTypesScreen() {
   const types = useGmCatalog((s) => s.itemTypes);
   const loadError = useGmCatalog((s) => s.loadError);
 
-  useFocusEffect(useCallback(() => { void useGmCatalog.getState().loadItemTypes(); }, []));
+  useFocusEffect(useCallback(() => {
+    void useGmCatalog.getState().loadItemTypes();
+    useGmCatalog.getState().watch('itemTypes', true);
+    return () => useGmCatalog.getState().watch('itemTypes', false);
+  }, []));
   useEffect(() => () => { useGmCatalog.getState().clearError(); }, []);
 
   function confirmDelete(id: number, name: string) {

@@ -43,6 +43,15 @@ export function cancelNotification(tag: string): void {
   LshLink.cancelNotification(tag);
 }
 
+/** The native crash text of the last run (plugins/withCrashFile.js), or null. */
+export function readCrash(): string | null {
+  return LshLink.readCrash();
+}
+
+export function clearCrash(): void {
+  LshLink.clearCrash();
+}
+
 export function isIgnoringBatteryOptimizations(): boolean {
   return LshLink.isIgnoringBatteryOptimizations();
 }
@@ -62,7 +71,7 @@ export function requestIgnoreBatteryOptimizations(): Promise<void> {
  * kind 'error': the connection failed, data = 'UNREACHABLE' | 'TIMEOUT' | 'PIN_MISMATCH' or
  *   'HTTP_<status>' for a refused upgrade. 'PIN_MISMATCH', 'HTTP_404' and 'HTTP_426' are final
  *   (background mode stays enabled; an app update or a new invite fixes them, then connect()
- *   again); the rest, 'HTTP_403' included, reconnect with back-off.
+ *   again); the rest, 'HTTP_403' included, reconnect with back-off (HTTP_403 waits 30, 60, 120, then 300 s).
  */
 export type LinkEvent = { key: string; kind: 'open' | 'event' | 'closed' | 'error'; data: string; code?: number };
 

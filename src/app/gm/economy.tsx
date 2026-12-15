@@ -23,7 +23,11 @@ function EconomyScreen() {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useFocusEffect(useCallback(() => { void useGmCatalog.getState().loadEconomy(); }, []));
+  useFocusEffect(useCallback(() => {
+    void useGmCatalog.getState().loadEconomy();
+    useGmCatalog.getState().watch('economy', true);
+    return () => useGmCatalog.getState().watch('economy', false);
+  }, []));
   useEffect(() => () => { useGmCatalog.getState().clearHistory(); useGmCatalog.getState().clearError(); }, []);
 
   async function adjust(b: Balance) {

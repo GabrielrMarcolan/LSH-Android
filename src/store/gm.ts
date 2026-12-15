@@ -25,6 +25,8 @@ type GmState = {
   loadError: string | null;
   /** The account the server refused (or that is gone) while it was open: its screen goes back. */
   revoked: number | null;
+  /** The USERS list was refused (the caller lost the manager rights): its screen goes back. */
+  listRefused: boolean;
   loadMenu(): Promise<void>;
   watchUsers(on: boolean): void;
   refresh(): Promise<void>;
@@ -63,6 +65,7 @@ const initial = {
   notice: null as string | null,
   loadError: null as string | null,
   revoked: null as number | null,
+  listRefused: false,
 };
 
 export const useGm = create<GmState>((set, get) => {
@@ -81,9 +84,10 @@ export const useGm = create<GmState>((set, get) => {
     ]);
     if (gen !== generation) return;
     if (lst instanceof Error) {
-      if (get().users === null) set({ loadError: isRuleRefusal(lst) ? lst.message : 'Could not load the accounts.' });
+      if (codeOf(lst) === 'forbidden') set({ users: null, listRefused: true, error: lst.message, loadError: lst.message });
+      else if (get().users === null) set({ loadError: isRuleRefusal(lst) ? lst.message : 'Could not load the accounts.' });
     } else if (lst) {
-      set({ users: lst, loadError: null });
+      set({ users: lst, loadError: null, listRefused: false });
     }
     if (men instanceof Error) menuFailed(men);
     else if (men) set({ menu: men, menuRefused: false, menuError: null });
@@ -148,7 +152,10 @@ export const useGm = create<GmState>((set, get) => {
       return p;
     },
 
-    watchUsers(on) { watchingUsers = on; },
+    watchUsers(on) {
+      watchingUsers = on;
+      if (on && get().listRefused) set({ listRefused: false });
+    },
 
     async loadForm() {
       const gen = generation;

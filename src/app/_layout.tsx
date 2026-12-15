@@ -8,6 +8,7 @@ import * as link from '../native/link';
 import { useChat } from '../store/chat';
 import { useGames } from '../store/games';
 import { Banner } from '../ui/Banner';
+import { CrashGate } from '../crash/CrashGate';
 import { colors } from '../theme';
 import { isNewer, latestRelease, useUpdate } from '../update/check';
 
@@ -60,6 +61,7 @@ export default function RootLayout() {
         <Stack.Screen name="gm/user/new" />
       </Stack>
       <Banner />
+      <CrashGate />
     </SafeAreaProvider>
   );
 }

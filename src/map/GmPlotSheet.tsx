@@ -108,20 +108,21 @@ function RenamePanel({ detail, busy, run, onDone }: { detail: PlotDetail; busy: 
   }
   function addToPalette() {
     const c = custom.trim();
-    void run(() => store().addColor(c), () => { if (COLOR_RE.test(c)) setColor(c); setCustom(''); });
+    void run(() => store().addColor(c), () => { if (form.color_editable && COLOR_RE.test(c)) setColor(c); setCustom(''); });
   }
   return (
     <View>
       <Text style={st.head}>NAME</Text>
       <TextInput value={name} onChangeText={setName} maxLength={100} style={st.input} placeholderTextColor={colors.muted} accessibilityLabel="Territory name" />
       <Text style={[st.head, { marginTop: spacing.md }]}>COLOUR</Text>
-      {form.color_editable ? (
+      {!form.color_editable ? <Text style={st.warn}>{form.note ?? 'The colour can only be chosen while LSH holds the territory.'}</Text> : null}
+      {form.color_editable || form.note ? (
         <>
           <Row style={{ gap: spacing.sm, flexWrap: 'wrap' }}>
-            <Chip label="DEFAULT" on={color === ''} onPress={() => setColor('')} />
+            {form.color_editable ? <Chip label="DEFAULT" on={color === ''} onPress={() => setColor('')} /> : null}
             {form.palette.map((p) => (
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Pressable onPress={() => setColor(p.hex_color)} accessibilityRole="button" accessibilityLabel={`COLOUR ${p.name}`}>
+                <Pressable onPress={() => { if (form.color_editable) setColor(p.hex_color); }} accessibilityRole="button" accessibilityLabel={`COLOUR ${p.name}`}>
                   <View style={[st.chip, { flexDirection: 'row', alignItems: 'center', gap: 6 }, color.toLowerCase() === p.hex_color.toLowerCase() && st.chipOn]}>
                     <View style={{ width: 12, height: 12, backgroundColor: p.hex_color, borderWidth: 1, borderColor: colors.line }} />
                     <Text style={{ color: colors.text, fontFamily: font.mono, fontSize: 12 }}>{p.name}</Text>
@@ -137,12 +138,12 @@ function RenamePanel({ detail, busy, run, onDone }: { detail: PlotDetail; busy: 
           <Row style={{ gap: spacing.sm, alignItems: 'center', marginTop: spacing.sm }}>
             <TextInput value={custom} onChangeText={setCustom} autoCapitalize="none" autoCorrect={false} maxLength={7} placeholder="#RRGGBB" placeholderTextColor={colors.muted}
               style={[st.input, { flex: 1 }]} accessibilityLabel="Colour code" />
-            <Chip label="USE" disabled={!COLOR_RE.test(custom.trim())} onPress={() => { setColor(custom.trim()); }} />
+            {form.color_editable ? <Chip label="USE" disabled={!COLOR_RE.test(custom.trim())} onPress={() => { setColor(custom.trim()); }} /> : null}
             <Chip label="ADD TO PALETTE" disabled={busy || !custom.trim()} onPress={addToPalette} />
           </Row>
-          <Text style={st.muted}>Colour: {color || 'DEFAULT'}</Text>
+          {form.color_editable ? <Text style={st.muted}>Colour: {color || 'DEFAULT'}</Text> : null}
         </>
-      ) : <Text style={st.warn}>{form.note ?? 'The colour can only be chosen while LSH holds the territory.'}</Text>}
+      ) : null}
       <Row style={{ gap: spacing.sm, marginTop: spacing.md }}>
         <View style={{ flex: 1 }}><Button label="SAVE" onPress={save} disabled={busy || !name.trim()} /></View>
         <View style={{ flex: 1 }}><Button label="CANCEL" kind="plain" onPress={onDone} /></View>

@@ -68,8 +68,9 @@ export function explainLines(explained: Explain | null | undefined): ExplainLine
 
 /** The line under the list when the user's Discord is not linked (the PC's two texts). */
 /** The refusal text a screen shows in an Alert: only the screen on top says it (the one under it just goes back). */
+export const FICHA_GONE_TEXT = 'That ficha is no longer available.';
 export function refusalAlert(focused: boolean, error: string | null): string | null {
-  return focused && error ? error : null;
+  return focused ? error || FICHA_GONE_TEXT : null;
 }
 
 export function linkHint(admin: boolean): string {

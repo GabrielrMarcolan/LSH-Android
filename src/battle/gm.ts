@@ -43,14 +43,14 @@ export const isDoor = (tiles: Record<string, string>, x: number, y: number): boo
 };
 
 export type TapAction = { kind: 'select'; pin: number } | { kind: 'move'; pin: number; x: number; y: number } | { kind: 'door'; x: number; y: number } | { kind: 'clear' };
-/** SELECT mode: tap a pin selects it; tap an empty cell with a pin selected moves it there; tap a door with nothing selected opens / closes it. The server decides whether it is allowed. */
+/** SELECT mode: tap a pin selects it; tap a door opens / closes it (even with a pin selected); tap another empty cell with a pin selected moves it there. The server decides whether it is allowed. */
 export function selectTap(
   state: { pins: any[]; session: { tiles?: Record<string, string> } }, selected: number | null, x: number, y: number,
 ): TapAction {
   const there = pinAt(state.pins, x, y);
   if (there) return { kind: 'select', pin: Number(there.id) };
-  if (selected !== null) return { kind: 'move', pin: selected, x, y };
   if (isDoor(state.session.tiles ?? {}, x, y)) return { kind: 'door', x, y };
+  if (selected !== null) return { kind: 'move', pin: selected, x, y };
   return { kind: 'clear' };
 }
 
@@ -73,6 +73,9 @@ export function bgBox(width: number, height: number): { width: number; height: n
   const k = BG_MAX_SIDE / longest;
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
 }
+
+/** What the pin card's menu and attacks depend on: the pin's own row (a board version that left it alone changes nothing). */
+export const pinSignature = (pin: unknown): string => JSON.stringify(pin ?? null);
 
 // ------------------------------------------------------------------ pin editor
 export const DELETE_PIN_QUESTION = (name: string): string => `Remove ${name} from the map?`;

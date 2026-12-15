@@ -68,6 +68,17 @@ class LshLinkModule : Module() {
       LinkNotifications.cancel(context, tag)
     }
 
+    // The native crash text written by plugins/withCrashFile.js (null when there is none).
+    Function("readCrash") {
+      val file = java.io.File(context.filesDir, "lsh-crash.txt")
+      if (file.isFile) file.readText().takeIf { it.isNotBlank() } else null
+    }
+
+    Function("clearCrash") {
+      java.io.File(context.filesDir, "lsh-crash.txt").delete()
+      Unit
+    }
+
     Function("isIgnoringBatteryOptimizations") {
       val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
       power.isIgnoringBatteryOptimizations(context.packageName)

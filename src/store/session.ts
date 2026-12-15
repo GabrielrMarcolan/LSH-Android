@@ -20,6 +20,7 @@ import { useBattle } from './battle';
 import { useGmBattle } from './gmBattle';
 import { useGmMap } from './gmMap';
 import { useGmCampaign } from './gmCampaign';
+import { clearAvatars } from '../chat/avatars';
 
 type Current = { game: SavedGame; token: string; user: User };
 
@@ -61,6 +62,7 @@ export function takeAccountPicker(): string | null {
 }
 
 function resetStores(): void {
+  clearAvatars(); // pictures belong to one game and account
   useChat.getState().reset();
   useSheets.getState().reset();
   useResources.getState().reset();
@@ -209,6 +211,7 @@ link.addLinkListener((e) => {
     void useSquads.getState().onEvent(e.data);
     void useDocuments.getState().onEvent(e.data);
     void useGm.getState().onEvent(e.data);
+    void useGmCatalog.getState().onEvent(e.data);
     void useBattle.getState().onEvent(e.data);
     void useGmBattle.getState().onEvent(e.data);
     void useGmMap.getState().onEvent(e.data);

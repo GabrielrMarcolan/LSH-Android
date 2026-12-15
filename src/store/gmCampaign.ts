@@ -1,7 +1,7 @@
 // GM campaign tools (settings, NPC points, government intervention, mission bank, enemy register) and the audit log.
 // The PC decides everything; this mirrors it. Lessons of 7b-1/7b-2: write() surfaces EVERY failure in `error`; a
 // refused write re-reads what is on screen; screens never clear the shared error on unmount. The bank and the
-// register have no live event: their screens re-read on focus (`resync` re-reads what is loaded).
+// register re-read on focus too; the `campaign` frame and `resync` re-read everything loaded (audit included).
 import { create } from 'zustand';
 import * as api from '../api/gmCampaign';
 import type { AuditData, BankBody, BankForm, BankRow, CampaignData, EnemyBody, EnemyData } from '../api/gmCampaign';
@@ -72,6 +72,7 @@ export const useGmCampaign = create<State>((set, get) => {
     if (s.campaign) tasks.push(s.loadCampaign());
     if (s.bank) tasks.push(s.loadBank());
     if (s.enemies) tasks.push(s.loadEnemies());
+    if (s.audit) tasks.push(s.loadAudit());
     await Promise.all(tasks.map((p) => p.catch(() => {}))); // (what is shown stays when a re-read fails)
   }
 
@@ -156,7 +157,7 @@ export const useGmCampaign = create<State>((set, get) => {
       } else {
         f = frame;
       }
-      if (f?.type === 'resync') await reloadLoaded();
+      if (f?.type === 'resync' || f?.type === 'campaign') await reloadLoaded();
     },
 
     reset() {
@@ -165,3 +166,9 @@ export const useGmCampaign = create<State>((set, get) => {
     },
   };
 });
+
+/** After a refused bank EDIT (the bank was re-read): true when the mission is no longer in the bank. */
+export function bankMissionGone(id: number | null): boolean {
+  const rows = useGmCampaign.getState().bank;
+  return id !== null && rows !== null && !rows.some((r) => r.id === id);
+}

@@ -43,7 +43,7 @@ function Chip({ label, on, onPress, disabled, danger }: { label: string; on?: bo
 function GmBattleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { sid: sidParam } = useLocalSearchParams<{ sid: string }>();
+  const { sid: sidParam, tab } = useLocalSearchParams<{ sid: string; tab?: string }>();
   const sid = Number(sidParam);
   const state = useGmBattle((s) => s.state);
   const tokens = useGmBattle((s) => s.tokens);
@@ -68,8 +68,12 @@ function GmBattleScreen() {
   const [doorSize, setDoorSize] = useState<number | null>(null);
   const [vertical, setVertical] = useState(false);
   const [panel, setPanel] = useState<'' | 'session' | 'edit' | 'background'>('');
-  const [bottom, setBottom] = useState<'pin' | 'requests'>('pin');
+  const [bottom, setBottom] = useState<'pin' | 'requests'>(tab === 'requests' ? 'requests' : 'pin');
   const [busy, setBusy] = useState(false);
+  // Paint and fog taps have their own flags: a stroke of taps never greys out (or frees) the other actions.
+  const [, setPaintBusy] = useState(false);
+  const [fogBusy, setFogBusy] = useState(false);
+  useEffect(() => { if (tab === 'requests') setBottom('requests'); }, [tab]);
   const leaving = useRef(false);
   const overlay = useMemo(() => (aim ? overlaySets(null, preview) : emptyOverlay()), [aim, preview]);
 
@@ -91,6 +95,18 @@ function GmBattleScreen() {
   async function run<T>(call: () => Promise<T>, after?: (r: T) => void): Promise<boolean> {
     setBusy(true);
     try { after?.(await call()); return true; } catch { return false; } finally { setBusy(false); }
+  }
+  /** Like run(), for a tap whose busy state is its own (paint / fog). Overlapping taps count, so the flag
+   *  clears only when the last one ends. */
+  const taps = useRef({ paint: 0, fog: 0 });
+  async function runTap<T>(kind: 'paint' | 'fog', call: () => Promise<T>): Promise<boolean> {
+    const set = kind === 'paint' ? setPaintBusy : setFogBusy;
+    taps.current[kind] += 1;
+    set(true);
+    try { await call(); return true; } catch { return false; } finally {
+      taps.current[kind] -= 1;
+      if (taps.current[kind] === 0) set(false);
+    }
   }
   const store = useGmBattle.getState;
   const dismiss = () => { store().clearError(); store().setNotice(null); };
@@ -117,9 +133,9 @@ function GmBattleScreen() {
       else if (act.kind === 'door') void run(() => s.toggleDoor(x, y));
       else s.select(null);
     } else if (mode === 'paint') {
-      void run(() => s.paint(x, y, brush));
+      void runTap('paint', () => s.paint(x, y, brush));
     } else if (mode === 'fog') {
-      void run(() => s.fogCell(x, y, reveal));
+      void runTap('fog', () => s.fogCell(x, y, reveal));
     } else {
       void run(() => s.placeDoor(x, y, size, vertical));
     }
@@ -176,6 +192,7 @@ function GmBattleScreen() {
         </View>
       ) : (
         <>
+          {loadError ? <Text style={st.error}>{loadError}</Text> : null}
           <View style={st.bar}>
             <Text style={st.status} numberOfLines={1}>
               {session.status === 'BATTLE' ? (phase === 'ROLLING' ? 'ROLLING INITIATIVE' : `ROUND ${round}`) : 'SETUP'}  //  {session.grid_cols} x {session.grid_rows}
@@ -238,7 +255,7 @@ function GmBattleScreen() {
             <ScrollView horizontal style={st.sub} contentContainerStyle={{ gap: spacing.sm, padding: spacing.sm }} keyboardShouldPersistTaps="handled">
               <Chip label="REVEAL" on={reveal} onPress={() => setReveal(true)} />
               <Chip label="COVER" on={!reveal} onPress={() => setReveal(false)} />
-              {fogMenu.map((f) => <Chip key={f.key} label={f.label.length > 26 ? f.label.slice(0, 24) + '…' : f.label} disabled={busy} onPress={() => { void run(() => store().fogMenuAction(f.key)); }} />)}
+              {fogMenu.map((f) => <Chip key={f.key} label={f.label.length > 26 ? f.label.slice(0, 24) + '…' : f.label} disabled={busy || fogBusy} onPress={() => { void run(() => store().fogMenuAction(f.key)); }} />)}
             </ScrollView>
           ) : mode === 'door' && doorForm ? (
             <ScrollView horizontal style={st.sub} contentContainerStyle={{ gap: spacing.sm, padding: spacing.sm }} keyboardShouldPersistTaps="handled">
