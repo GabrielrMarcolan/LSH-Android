@@ -6,7 +6,7 @@ Phone companion app for the LSH tabletop campaign console (Expo / React Native).
 
 ## Install
 
-1. Copy `dist/LSH-Android-0.10.0.apk` (or the committed test copy, `teste/LSH-Android-0.10.0.apk`) to the phone (USB, Drive, etc.) and tap it.
+1. Copy `dist/LSH-Android-0.11.0.apk` (or the committed test copy, `teste/LSH-Android-0.11.0.apk`) to the phone (USB, Drive, etc.) and tap it.
 2. Allow installing from that source when Android asks.
 3. Stage 1 APKs are debug-signed. Release signing (`keys/`, a release keystore) is created with the first release, and only then can updates install over the old app while keeping data.
 
@@ -262,3 +262,26 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 21 | A plain player and a clearance-4 manager: every `gm/map*`, `gm/operation*` and `gm/campaign/*` route answers 403, and the entries are not shown. | |
 | 22 | Airplane mode during a SAVE or SET OWNER > an error shows; retry once when back, nothing is applied or posted twice. | |
 
+## Stage 7c checklist (0.11.0, bug sweep and the last PC-only tools)
+
+Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone API level 11, versionCode 13), with one admin, one plain player with a ficha, a second phone (or the PC) for the player view, and a second dev GM game for step 17. Install 0.11.0 over 0.10.0 (same signature). A 0.11.0 phone against an older PC service says the versions differ. Phone routes added: `gm/discord`, `me/discord*`, `attack-form`; `client_id` on chat sends; live event `campaign`. Fill in the Result column.
+
+| # | Step | Result |
+|---|------|--------|
+| 1 | Crash screen: after a crash (or with a crash file in place) the next start shows "LSH closed unexpectedly last time." with the text. COPY puts the text in the clipboard (shows COPIED); CONTINUE clears it and it does not come back. | |
+| 2 | 403 back-off: block the phone on the PC (network refused, HTTP 403) > the background service waits longer between tries (30 s, 60 s, 2 min, then 5 min), and connects again once allowed. | |
+| 3 | Two chats notify while the app is closed > tapping each notification opens its own chat, not the newer one. | |
+| 4 | The same error twice in a row (for example a failed action with the PC off) > the toast shows again and its timer restarts the second time. | |
+| 5 | GM BATTLE: select a pin, then tap a door > the door toggles, the pin does not move. | |
+| 6 | Paint and fog taps in quick succession are all applied (none dropped). | |
+| 7 | A player asks for something in battle > the GM's notification opens the session on the REQUESTS tab, also from a closed app. | |
+| 8 | CAMPAIGN settings: type in a field, change a different setting on the PC > your typed text stays; the other field updates. | |
+| 9 | MISSION BANK: change the mission on the PC, then EDIT and SAVE on the phone > the error shows inside the form (or the form closes if the mission is gone). | |
+| 10 | Live refresh: with CAMPAIGN, ECONOMY, ARSENAL CATALOG and ITEM TYPES open, change the same data on the PC > each screen updates without reopening. | |
+| 11 | Attack shape editor: on an NPC attack (GM BATTLE > pin > attack) and on a ficha die. ON/OFF, TYPE chips fill the preset, steppers and chips follow the PC's AttackDialog, ALL OPTIONS. SAVE > the PC shows the same shape. Rename the die > the shape is kept; OFF > the die has no attack. | |
+| 12 | MAIS > GM > DISCORD WEBHOOKS: each channel shows SET or NOT SET and never the URL. Type a URL, SAVE; CLEAR clears only that channel; SAVE AND SEND TEST shows the PC's result text. A failed save keeps the error and re-reads the state. A non-admin has no entry. | |
+| 13 | LINK DISCORD (FICHA tab, any player): GET CODE > type `!vincular <code>` on Discord > the status flips to linked within a few seconds; UNLINK > unlinked (the PC agrees). A second code cancels the first. | |
+| 14 | CAMPAIGN > ADD NPC: a name and a balance > the NPC appears in NPC POINTS and on the PC. | |
+| 15 | Documents: edit a template and change its name, SAVE > a new template under the new name, the old one stays, with the note "Saving under a new name creates a copy.". | |
+| 16 | Send a chat message with the PC slow or the phone offline, let it time out, retry > it is stored once. | |
+| 17 | Two GM games hosted on the PC: set different webhooks in each (DISCORD WEBHOOKS) > each game keeps its own, and a capture or briefing posts to its own. | |

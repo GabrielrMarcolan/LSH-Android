@@ -19,6 +19,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 7b-1 | GM area: users, phone sessions, economy, arsenal catalog, item types, give/remove, research GM | built and reviewed 2026-12-11 (final review + fix wave), waiting for the GM's phone test | 0.8.0 | 11.0.20-dev |
 | 7b-2 | GM area: battle GM tools (sessions, board, pins, NPC attacks, requests, terrain and condition types, battle background) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.9.0 | 11.0.20-dev |
 | 7b-3 | GM area: map & campaign (plots, operations, missions, settings, NPC points, mission bank, enemy register, audit log) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.10.0 | 11.0.20-dev |
+| 7c | Bug sweep and last tools (attack shape editor, Discord webhooks, LINK DISCORD, ADD NPC, template save-as, live campaign screens) | built and reviewed 2026-12-15 (final review + fix wave), waiting for the GM's phone test | 0.11.0 | 11.0.20-dev |
 
 Nothing is released to the live game. Each stage goes live only when the GM says so.
 
@@ -96,70 +97,73 @@ Nothing is released to the live game. Each stage goes live only when the GM says
 | 12-14 | phone | START OPERATION could start with another leader after the form refreshed (the leader was kept by list position) | the leader is kept by kind and id; member ticks are not reset |
 | 12-14 | phone | MISSION BANK and ENEMY REGISTER delete asked with different words than the PC | the PC's texts |
 | 12-14 | phone | an empty campaign setting was saved as 0, and VIEW ACTIVE PLACEMENTS asked an extra question | an empty field is refused; the extra question is gone |
+| 12-15 | phone | the phone service retried every 30 s forever when the network was refused (HTTP 403) | waits 30, 60, 120, then 300 s, and starts over after a good connection |
+| 12-15 | phone | a crash left only a file; nothing told the player | on the next start: "LSH closed unexpectedly last time." with the text, COPY and CONTINUE |
+| 12-15 | phone | switching games while profile pictures load could show a wrong picture | pictures are cleared on every game switch and sign-out |
+| 12-15 | PC/phone | a database error on the PC showed "Something went wrong on the PC." | "The game is offline right now." |
+| 12-15 | PC/phone | a chat send that timed out and was retried could be stored twice | each send carries a key; the PC stores a repeat once (10 minutes) |
+| 12-15 | PC | on PostgreSQL, a message or notification committed just after a later one could skip its live notification | the PC remembers the last ids and still announces a late lower one once; the phone merges it |
+| 12-15 | PC | the "reason" or name empty on a GM form said "must be text" | the PC's own wording |
+| 12-15 | PC | a firewall rule removed outside LSH was not noticed | PHONES... says so, and APPLY adds it again |
+| 12-15 | PC | the PC said "MISSION WEBHOOK IS NOT CONFIGURED" after any failed briefing post | that text only when no webhook is set; a failed post says "BRIEFING POST FAILED" with the reason |
+| 12-15 | PC/phone | the phone could ask for up to 500 audit lines where the PC shows 100 | capped at 100 |
+| 12-15 | phone | the same toast message twice in a row could vanish early | every new message restarts the timer |
+| 12-15 | phone | tapping a battle-request notification did not open the REQUESTS tab | it opens REQUESTS |
+| 12-15 | phone | a door tap with a pin selected moved the pin | it toggles the door |
+| 12-15 | phone | paint and fog taps shared one busy flag, so overlapping taps were dropped | one flag each |
+| 12-15 | phone | a failed refresh after the board had loaded showed nothing | "Could not refresh the battle." on top, until the next good refresh |
+| 12-15 | phone | two players could download the battle background twice, and a failed read was silent | one read at a time per session; a failure shows an error |
+| 12-15 | phone | the pin menu and attack list were read again on every board change (repeated error toasts) | read again only when that pin changes |
+| 12-15 | phone | campaign settings fields reset while you typed after a re-read | only fields you did not touch reset |
+| 12-15 | phone | after a refused bank EDIT the form stayed open on the old mission | the form closes if the mission is gone, otherwise shows the error inside |
+| 12-15 | phone | the colour note on a plot not owned by LSH pointed to a palette that was not there | the palette tools show under the note |
+| 12-15 | phone | a refused save on a user closed the edit screen as if the account were gone | the screen stays open with the message; a manager demoted on the PC leaves USERS |
+| 12-15 | phone | the phones list showed raw timestamps | local date and time |
+| 12-15 | phone | a ficha deleted or refused while its screen was open went back with no message, and "Could not load the fichas." flashed on an open sheet | "That ficha is no longer available."; the flash is gone |
+| 12-15 | phone | ECONOMY, ARSENAL CATALOG, ITEM TYPES and the campaign screens refreshed only when opened | they refresh live while open (the audit log too) |
+| 12-15 | PC/phone | a ficha die edited on the phone could lose its attack shape, and a shape was not cleaned like the PC's | the phone always sends the shape; the PC cleans it like the PC editor |
+| 12-15 | phone | the pin menu could stay stale when a pin's carry or follow state changed | the menu is read again when any pin's state changes |
+| 12-15 | PC | a database failure that arrived as a plain connection error was shown as a game error (and the opposite) | only errors raised in the database layer count as "game offline" |
+| 12-15 | phone | LINK DISCORD and DISCORD WEBHOOKS kept stale state after a failed save, unlink or code | the screen reads the state again and keeps the error |
+| 12-15 | PC | webhooks were kept per the PC's selected game, so two GM games shared them | each game keeps its own webhooks |
 
-## Before testing stages 2–7b-3
+## Before testing stages 2–7c
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 7b-3 code (API level 10; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+3. The dev phone service runs the stage 7c code (API level 11; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
 4. Install `teste/LSH-Android-0.10.0.apk` over the old one (it includes stages 2–7b-3 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
 - The PC GUI looks the same for the dev and the published build (only the title says DEV).
 - Uninstalling LSH leaves the phone firewall rule.
-- A firewall rule removed outside LSH is not re-added until the reach settings change.
-- The background service retries every 30 s forever when the network is refused (HTTP 403).
-- The Nox-style crash screen is not wired (a crash file is still written).
 - Stage 1 checklist steps 5–10 were never run (closed-app notification, Tailscale off, revoke, reboots, sign out/in); stage 2's checklist covers some of them again.
-- Chat, found by reviews and left for later (none blocks the stage 2 test):
-  - switching games while profile pictures load can show a wrong picture until the app restarts;
-  - a database error on the PC shows "Something went wrong on the PC." instead of "game offline";
-  - if the same person writes in two chats within one second, both notifications may open the newer chat;
-  - a very large send (4 × 8 MB) that times out on the phone may have been saved on the PC: retrying sends it twice;
-  - on PostgreSQL, two messages committed in the same instant can skip one live notification (the chat itself still shows it);
+- PC-only by design: TEST TOOLS, IMPORT LEGACY, SAVE MAP SNAPSHOT, the D&D panel, and the reaction countdown (the PC sends no deadline).
+- Chat, found by reviews and left for later:
   - notifications are not marked read when the chat is read (same as the PC).
-- Ficha, found by reviews and left for later (none blocks the stage 3 test):
-  - if a ficha is deleted or refused while its EDIT screen is open, the phone goes back to the list but may not say why;
-  - "Could not load the fichas." can briefly show on an open sheet when the list fails at the same moment;
-  - item equipping (INVENTÁRIO), LINK DISCORD OWNERS and attack details are PC-only for now (later stages);
+- Ficha, found by reviews and left for later:
+  - LINK DISCORD OWNERS (the GM tool that sets other users' Discord ids) is PC-only for now (players link their own account with LINK DISCORD);
   - Discord gets a phone roll only while the GM's LSH is open (same as PC player rolls).
-- Arsenal and research, found by reviews and left for later (none blocks the stage 4 test):
+- Arsenal and research, found by reviews and left for later:
   - the economy history line format is new (the PC has no such view);
   - a ficha newly linked to you appears in the storage and donate pickers only after reopening the screen;
-  - the same toast message shown twice in a row can vanish early;
-  - a newer phone against an older PC service leaves the storage picker loading forever (ship them together);
-  - GM tools for the arsenal, give/remove, economy adjust and research grant/revoke are now on the phone (stage 7b-1, MAIS > GM).
-- Battle, found by reviews and left for later (none blocks the stage 6 test):
-  - the GM battle tools are now on the phone (stage 7b-2, MAIS > GM > BATTLE), except editing the shape of an attack, which stays on the PC;
-  - the reaction prompt has no countdown (the PC sends no deadline);
+  - a newer phone against an older PC service leaves the storage picker loading forever (ship them together).
+- Battle, found by reviews and left for later:
   - the USAR PERK target list shows every visible pin; the PC refuses a target that doesn't fit;
   - a few buttons are shown or hidden by simple checks on the phone (the PC still decides);
   - on the PC, the reaction prompt can name an attacker standing in fog (older PC behaviour; the phone notification doesn't).
-- Documents, found by reviews and left for later (none blocks the stage 7a test):
+- Documents, found by reviews and left for later:
   - the document type filter chips are a fixed list;
   - the "Created at" field shows the raw stored time;
-  - a template's name can't be changed while editing it (the PC lets you save it under a new name, creating a copy);
-  - a numeric title longer than 18 digits can't be opened by number;
-  - IMPORT LEGACY stays PC-only.
-- GM area (7b-1), found by reviews and left for later (none blocks the stage 7b-1 test):
-  - an empty REASON or an empty name shows "must be text" instead of the PC's wording;
-  - a refused save or deactivate on a user (last administrator, your own account, a manager editing an admin) closes the edit screen as if the account were gone; the text is right and nothing changed;
+  - a numeric title longer than 18 digits can't be opened by number.
+- GM area (7b-1), found by reviews and left for later:
   - a deactivated account stays editable (as on the PC), and a second DEACTIVATE just says "Account deactivated.";
-  - ECONOMY, ARSENAL CATALOG and ITEM TYPES refresh only when you open them, not live when the PC or a player changes something;
   - if MAIS > GM failed to load, an open account's phones list is not reloaded when someone revokes a phone on the PC;
-  - a manager demoted on the PC keeps seeing the old USERS list until they leave the screen;
   - a research node that grants a power accepts any 1-30 character power on the PC side (older PC rule); the phone only sends the offered ones;
-  - the phones list shows raw timestamps, and the suggested price line lacks the PC's "(permanent)" wording;
-  - the open user being made unavailable is only noticed on the next save or open;
-  - DISCORD WEBHOOKS, TEST TOOLS and LINK DISCORD OWNERS stay PC-only; the map, campaign tools and audit log are on the phone since 7b-3.
-- GM battle (7b-2), found by reviews and left for later (none blocks the stage 7b-2 test):
-  - a door tap with a pin selected moves the pin instead of toggling the door;
-  - paint and fog taps share one busy flag, so overlapping taps can be dropped;
-  - a failed refresh after the board has loaded shows nothing;
-  - two players opening the background at once can download it twice, and a failed background read is silent;
-  - the pin menu and attack list are read again on every board change, so a busy battle can show repeated error toasts;
-  - the REQUESTS tab does not open by itself when you tap a notification (it opens the PIN tab; the REQUESTS chip shows the count);
+  - the suggested price line lacks the PC's "(permanent)" wording;
+  - the open user being made unavailable is only noticed on the next save or open.
+- GM battle (7b-2), found by reviews and left for later:
   - if the PC changes an attack while its edit form is open, the form is replaced by the "changed on the PC" message and your unsaved edits are lost (nothing wrong is sent);
   - the phone holds a few PC rules for enabling buttons and fields (which buttons per phase, the NENHUM and CONTRA picker keys); the PC still refuses what is not allowed;
   - terrain colours are a fixed list of 12 on the phone (the PC allows any colour);
@@ -169,20 +173,27 @@ Nothing is released to the live game. Each stage goes live only when the GM says
   - answering a request with a picker reads the request just before the answer, so the picker can be stale for one tap;
   - with the sessions list open, every session's battle change also re-reads the open board (cheap);
   - TERRAIN TYPES and CONDITION TYPES saves, and fire on a pin without an index, have only server-side tests (no screen tests);
-  - editing the shape of an attack, Discord posting of GM actions and the D&D panel stay PC-only; battle from a mission comes with the 7b-3 map actions.
-- GM map & campaign (7b-3), found by reviews and left for later (none blocks the stage 7b-3 test):
+  - Discord posting of battle events by GM actions stays PC-only.
+- GM map & campaign (7b-3), found by reviews and left for later:
   - drawing is by tapping vertices (no dragging); EDIT BOUNDARY starts from an empty shape, so fixing one corner means redrawing the boundary; the colour is a palette plus #RRGGBB, not the PC's free colour dialog;
   - neighbour edits and deletes cannot be undone (as on the PC), and GM actions are not undoable;
   - the draw and edit-boundary screens have no render tests and have not run on a device yet;
-  - a colour change on a plot not owned by LSH shows the PC's note "You can still manage the palette below." with nothing below it;
-  - an empty audit log says "No audit entries." where the PC says "No audit records found.", and the phone can ask for up to 500 lines where the PC shows 100;
-  - NPC POINTS edits existing NPCs only (the PC can also add one);
+  - an empty audit log says "No audit entries." where the PC says "No audit records found.";
   - the settings form loads its allowed keys with a small database read on the service;
   - saving a plot's colour reads and then writes in two steps, and the undo snapshot is read in a separate step (the restore itself still checks under the lock);
-  - the PC says "MISSION WEBHOOK IS NOT CONFIGURED" after any failed briefing post (older PC text; the real error shows first);
   - the palette and NPC points have no uniform "gone" text, a mission or enemy deleted at the same moment gets the logic's text; deleting an enemy checks it exists in a separate step;
   - an action other than a conquest ignores the Discord option, as on the PC;
-  - a re-read can reset campaign settings fields while you type; after a refused bank EDIT the form stays open on the old mission;
-  - the audit lines are not re-read on a resync, and an audit refusal on load has no test;
-  - the settings, bank and enemy lists refresh when you open them, not live;
-  - DISCORD WEBHOOKS, TEST tools and the map snapshot stay PC-only.
+  - an audit refusal on load has no test.
+- Bug sweep (7c), found by reviews and left for later (none blocks the stage 7c test):
+  - the attack shape form cannot hide fields the PC hides by value (PIERCES only when COLLISION is ATRAVESSA, LEAVES only when LASTS > 0): the phone shows a few more fields than the PC;
+  - two ficha dice whose names become the same after cleaning share one attack shape; a die sent without a shape would lose it (the phone always sends one);
+  - a chat retry key is not tied to the conversation, and a failed send pruned in the same instant could in theory store twice; the composer's retry key has no screen test;
+  - battle-event Discord posts are made by the GM's PC app with the PC's selected game settings, not the phone's game; webhook settings saved before 11.0.10 apply only to the game on the LIVE_HOST;
+  - LINK DISCORD: leaving the tab stops the check but keeps the code shown, and coming back shows the old code with no check running;
+  - the NPC attack screen shows the ATTACK label twice; the attack shape form can set state after the screen closed, and its cache lives outside the sign-out reset (keyed by login);
+  - the attack form's choice fields have no helper text (the PC combos had none either);
+  - a background read asked for while another is running is dropped, not queued (stale until the next refresh);
+  - every error or notice in any store restarts every shown toast once more; a few unused leftovers (a paint flag, an unused `single` label);
+  - there are no screen tests for the crash screen, the bank error and the USERS back, and the live-refresh test covers ECONOMY only; the campaign live-frame test does not check the player case or the socket;
+  - the PC reads a 200-id window of notes every poll (bounded) and all campaign rows each tick; the phones dialog checks the firewall (up to 8 s) while it opens, and starting an operation reads the webhook on the UI thread; "BRIEFING POST FAILED: unknown error" has no reason text;
+  - test-only tidy-ups (a leaked setting in one test class, a DeprecationWarning for a path string, a long import line, an import order).
