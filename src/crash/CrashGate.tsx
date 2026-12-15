@@ -14,6 +14,11 @@ export function readCrashText(): string | null {
   } catch { return null; }
 }
 
+/** COPY: the text goes to the clipboard; false when that failed (the text stays selectable). */
+export function copyCrash(text: string): boolean {
+  try { link.copyText(text); return true; } catch { return false; }
+}
+
 /** CONTINUE: the file is removed so the next start is clean. */
 export function dismissCrash(): void {
   try { link.clearCrash(); } catch { /* nothing to clear */ }
@@ -21,19 +26,21 @@ export function dismissCrash(): void {
 
 /**
  * Mounted in the root layout. If the last run died on a native exception (plugins/withCrashFile.js left
- * lsh-crash.txt), covers the app with the text until CONTINUE. The text is selectable, so it can be long-pressed
- * and copied (there is no clipboard module in the app, and none is added for this).
+ * lsh-crash.txt), covers the app with the text until CONTINUE.. COPY puts the text on the clipboard (the
+ * native module's copyText); it is also selectable.
  */
 export function CrashGate() {
   const [text, setText] = useState<string | null>(readCrashText);
+  const [copied, setCopied] = useState(false);
   if (text === null) return null;
   return (
     <View style={st.cover} accessibilityViewIsModal>
       <Text style={st.title}>{CRASH_TITLE}</Text>
-      <Text style={st.hint}>Long-press the text to select and copy it for the GM.</Text>
+      <Text style={st.hint}>Send this text to the GM.</Text>
       <ScrollView style={st.box} contentContainerStyle={{ padding: spacing.sm }}>
         <Text selectable style={st.mono}>{text}</Text>
       </ScrollView>
+      <Button label={copied ? 'COPIED' : 'COPY'} kind="plain" onPress={() => setCopied(copyCrash(text))} />
       <Button label="CONTINUE" onPress={() => { dismissCrash(); setText(null); }} />
     </View>
   );

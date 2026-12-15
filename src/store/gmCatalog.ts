@@ -2,6 +2,7 @@
 // anyone else with 403 and its own text). Same patterns as the people store: a generation counter drops answers
 // of a previous session, every write goes through write() which keeps a refusal's text in `error` and rethrows, and
 // a cleanup clears only its own screen's state. The server decides everything; this mirrors what it says.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/gm';
 import type {
@@ -73,7 +74,8 @@ const initial = {
   loadError: null as string | null,
 };
 
-export const useGmCatalog = create<CatalogState>((set, get) => {
+export const useGmCatalog = create<CatalogState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** A read: the answer is dropped when the session changed; a refusal keeps the server's text in `loadError`
    *  (only while there is nothing to show yet), anything else a generic text. */
   async function read<T>(run: () => Promise<T>, apply: (v: T) => void, shown: () => boolean, what: string): Promise<void> {

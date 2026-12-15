@@ -12,9 +12,10 @@ import { useGmBattle } from '../src/store/gmBattle';
 import { useGmCatalog } from '../src/store/gmCatalog';
 import { useSheets } from '../src/store/sheets';
 import * as avatars from '../src/chat/avatars';
+import { feedback, getFeedbackSeq, toastKey } from '../src/ui/feedback';
 import { formatDateTime } from '../src/chat/format';
 import { mergeSettings } from '../src/gm/format';
-import { CRASH_TITLE, dismissCrash, readCrashText } from '../src/crash/CrashGate';
+import { CRASH_TITLE, copyCrash, dismissCrash, readCrashText } from '../src/crash/CrashGate';
 import type { SavedGame } from '../src/store/games';
 
 const request = link.request as jest.Mock;
@@ -56,8 +57,29 @@ describe('crash gate', () => {
     expect(readCrashText()).toBeNull();
     (link.readCrash as jest.Mock).mockImplementationOnce(() => { throw new Error('no module'); });
     expect(readCrashText()).toBeNull();
+    expect(copyCrash('abc')).toBe(true);
+    expect(link.copyText).toHaveBeenCalledWith('abc');
+    (link.copyText as jest.Mock).mockImplementationOnce(() => { throw new Error('x'); });
+    expect(copyCrash('abc')).toBe(false);
     dismissCrash();
     expect(link.clearCrash).toHaveBeenCalled();
+  });
+});
+
+describe('toast keys', () => {
+  it('feedback() is pure: the same inputs give the same key', () => {
+    expect(toastKey(feedback('x', null, 3))).toBe(toastKey(feedback('x', null, 3)));
+    expect(toastKey(feedback('x', null, 3))).not.toBe(toastKey(feedback('x', null, 4)));
+  });
+  it('two identical consecutive store failures give two different keys', async () => {
+    server['gm/campaign/npc-points'] = () => fail(400, 'invalid', 'Nope.');
+    const keyNow = () => toastKey(feedback(useGmCampaign.getState().error, null, getFeedbackSeq()));
+    await expect(useGmCampaign.getState().setNpcPoints('Vex', 1)).rejects.toBeTruthy();
+    const first = keyNow();
+    expect(useGmCampaign.getState().error).toBe('Nope.');
+    await expect(useGmCampaign.getState().setNpcPoints('Vex', 1)).rejects.toBeTruthy();
+    expect(useGmCampaign.getState().error).toBe('Nope.');
+    expect(keyNow()).not.toBe(first);
   });
 });
 

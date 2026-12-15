@@ -5,6 +5,7 @@
 // PC); a refused write re-reads what is on screen so what vanished on the PC goes back; screens never clear the
 // shared error on unmount. The undo stack is the server's own snapshots (newest first, 20 at most as the PC),
 // per signed-in session, never persisted.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/gmMap';
 import type {
@@ -86,7 +87,8 @@ const initial = {
   loadError: null as string | null,
 };
 
-export const useGmMap = create<GmMapStore>((set, get) => {
+export const useGmMap = create<GmMapStore>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   async function refreshOnce(gen: number): Promise<void> {
     const tasks: Promise<unknown>[] = [];
     const failed = (what: string, shown: boolean) => (e: unknown) => {

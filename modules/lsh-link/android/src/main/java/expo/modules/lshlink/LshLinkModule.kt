@@ -79,6 +79,12 @@ class LshLinkModule : Module() {
       Unit
     }
 
+    // Puts `text` on the clipboard (the crash screen's COPY).
+    Function("copyText") { text: String ->
+      val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+      clipboard.setPrimaryClip(android.content.ClipData.newPlainText("LSH", text))
+    }
+
     Function("isIgnoringBatteryOptimizations") {
       val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
       power.isIgnoringBatteryOptimizations(context.packageName)

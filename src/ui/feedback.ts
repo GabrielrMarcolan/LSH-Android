@@ -5,15 +5,47 @@ export const TOAST_MS = 4000;
 
 export type Feedback = { text: string; kind: 'error' | 'ok'; nonce: number };
 
-let nonceCounter = 0;
-
-/** A refusal (red) wins over a result (green); nothing = no bar. Every call gets its own `nonce`, so an
- *  identical repeat of a message is a new message (the Toast memoizes the call, so a re-render is not one). */
-export function feedback(error: string | null | undefined, notice: string | null | undefined): Feedback | null {
-  nonceCounter += 1;
-  if (error) return { text: error, kind: 'error', nonce: nonceCounter };
-  if (notice) return { text: notice, kind: 'ok', nonce: nonceCounter };
+/** A refusal (red) wins over a result (green); nothing = no bar. Pure: `nonce` is the feedback sequence
+ *  (see bumpFeedback) the message was shown under, so the same text shown again has another key. */
+export function feedback(error: string | null | undefined, notice: string | null | undefined, nonce = 0): Feedback | null {
+  if (error) return { text: error, kind: 'error', nonce };
+  if (notice) return { text: notice, kind: 'ok', nonce };
   return null;
+}
+
+// The feedback sequence: every time a store puts a non-empty `error` / `notice` (even the same text as before),
+// it counts up, and the Toast shows it as a new message. Stores wrap their `set` with feedbackSet().
+let feedbackSeq = 0;
+const seqListeners = new Set<() => void>();
+export const getFeedbackSeq = (): number => feedbackSeq;
+export function subscribeFeedbackSeq(fn: () => void): () => void {
+  seqListeners.add(fn);
+  return () => { seqListeners.delete(fn); };
+}
+export function bumpFeedback(): void {
+  feedbackSeq += 1;
+  seqListeners.forEach((l) => l());
+}
+
+const speaks = (partial: unknown): boolean => {
+  const p = partial as { error?: unknown; notice?: unknown } | null | undefined;
+  return !!p && typeof p === 'object' && ((typeof p.error === 'string' && p.error !== '') || (typeof p.notice === 'string' && p.notice !== ''));
+};
+
+/** Wraps a zustand `set`: a partial state carrying a non-empty error / notice bumps the feedback sequence. */
+export function feedbackSet<S extends (...args: any[]) => void>(raw: S): S {
+  return ((partial: any, ...rest: any[]) => {
+    if (typeof partial === 'function') {
+      (raw as any)((state: unknown) => {
+        const next = partial(state);
+        if (speaks(next)) bumpFeedback();
+        return next;
+      }, ...rest);
+      return;
+    }
+    if (speaks(partial)) bumpFeedback();
+    (raw as any)(partial, ...rest);
+  }) as S;
 }
 
 /** The red text of an action that failed: '' for a reset / sign-out (`resetCode`) or when the store already

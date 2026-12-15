@@ -1,6 +1,7 @@
 // SQUADS and the join requests waiting for the signed-in player to review, kept fresh by the `map` live
 // event (the server publishes squad changes on it). The server decides who may create / review; a refusal
 // (400/403) only sets `error`.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/map';
 import type { Squad, SquadRequest } from '../api/map';
@@ -46,7 +47,8 @@ const initial = {
   loadErrors: { squads: null, requests: null } as Record<SquadArea, string | null>,
 };
 
-export const useSquads = create<SquadsState>((set, get) => {
+export const useSquads = create<SquadsState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   function readFailed(gen: number, e: unknown, shown: boolean, area: SquadArea): void {
     if (gen !== generation || shown) return;
     const text = isRuleRefusal(e) ? e.message : `Could not load the ${area === 'squads' ? 'squads' : 'join requests'}.`;

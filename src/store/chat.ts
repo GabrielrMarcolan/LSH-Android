@@ -1,5 +1,6 @@
 // Chat state, kept fresh by the live events of the phone service. The server decides everything;
 // this only mirrors what it says. A 403/400 on the open chat closes it and shows the server's text.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/chat';
 import type { ChatMeta, Conversation, Message, OutgoingAttachment } from '../api/chat';
@@ -78,7 +79,8 @@ const initial = {
   revoked: null as number | null,
 };
 
-export const useChat = create<ChatState>((set, get) => {
+export const useChat = create<ChatState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** 403: the chat is no longer ours to read: say why and let the screen go back. 400: only say why. */
   function refused(cid: number, e: LshError): void {
     set(e.code === 'forbidden' && get().openId === cid ? { error: e.message, openId: null, revoked: cid } : { error: e.message });

@@ -2,6 +2,7 @@
 // decides everything (who sees / edits / deletes, clearance limits); this only mirrors what it says. A
 // refusal (403) or a vanished document (400) while a document is open closes it and keeps the server's
 // text in `error`, so its screen goes back to the list; other refusals only set `error`.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/documents';
 import type { FromTemplate, Template, TemplateSave, DocumentEdit, DocumentForm, DocumentFull, DocumentRow, EditResult, HistoryRow, NewDocument } from '../api/documents';
@@ -78,7 +79,8 @@ const initial = {
   revoked: null as number | null,
 };
 
-export const useDocuments = create<DocumentsState>((set, get) => {
+export const useDocuments = create<DocumentsState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** 403 (or a 400 on a read: gone): the document is no longer ours; the screen goes back. 400 on a write: only say why. */
   function refused(id: number, e: LshError, gone = false): void {
     set((e.code === 'forbidden' || gone) && get().openId === id

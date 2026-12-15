@@ -3,6 +3,7 @@
 // vanished account (400) while an account is open closes it and keeps the server's text in `error`, so its
 // screen goes back to the list. PASSWORDS ARE NEVER HELD HERE: create / save pass the form's password straight to
 // the one request and keep nothing of it.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/gm';
 import type { AccountValues, GmMenu, PhoneSession, UserForm, UserRow } from '../api/gm';
@@ -68,7 +69,8 @@ const initial = {
   listRefused: false,
 };
 
-export const useGm = create<GmState>((set, get) => {
+export const useGm = create<GmState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** The open account is no longer ours: its screen goes back (403 any time, 400 on a read: gone). A 400 on a write only says why. */
   function refused(id: number, e: LshError, gone = false): void {
     set((e.code === 'forbidden' || gone) && get().openId === id

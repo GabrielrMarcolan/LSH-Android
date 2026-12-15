@@ -52,6 +52,11 @@ export function clearCrash(): void {
   LshLink.clearCrash();
 }
 
+/** Puts `text` on the Android clipboard. */
+export function copyText(text: string): void {
+  LshLink.copyText(text);
+}
+
 export function isIgnoringBatteryOptimizations(): boolean {
   return LshLink.isIgnoringBatteryOptimizations();
 }

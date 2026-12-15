@@ -2,6 +2,7 @@
 // The PC decides everything; this mirrors it. Lessons of 7b-1/7b-2: write() surfaces EVERY failure in `error`; a
 // refused write re-reads what is on screen; screens never clear the shared error on unmount. The bank and the
 // register re-read on focus too; the `campaign` frame and `resync` re-read everything loaded (audit included).
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/gmCampaign';
 import type { AuditData, BankBody, BankForm, BankRow, CampaignData, EnemyBody, EnemyData } from '../api/gmCampaign';
@@ -58,7 +59,8 @@ const initial = {
   notice: null as string | null,
 };
 
-export const useGmCampaign = create<State>((set, get) => {
+export const useGmCampaign = create<State>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** A load: sets the data unless the session was reset meanwhile; the failure is rethrown for the screen's retry. */
   async function load<T>(run: () => Promise<T>, apply: (r: T) => void): Promise<void> {
     const gen = generation;

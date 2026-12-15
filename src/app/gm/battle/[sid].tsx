@@ -27,8 +27,9 @@ const MODES: { key: Mode; label: string }[] = [
 const GM_FOG_OPACITY = 0.65;
 
 export default function GmBattleRoute() {
-  const { sid } = useLocalSearchParams<{ sid: string }>();
-  const signedIn = useRequireSession(`/gm/battle/${sid}`);
+  const { sid, tab, game } = useLocalSearchParams<{ sid: string; tab?: string; game?: string }>();
+  // (opened by a notification before the right session: the route is remembered with its tab and game)
+  const signedIn = useRequireSession(`/gm/battle/${sid}${tab === 'requests' ? '?tab=requests' : ''}`, game);
   return signedIn ? <GmBattleScreen /> : null;
 }
 

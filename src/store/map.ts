@@ -2,6 +2,7 @@
 // server decides everything (fog of war, BP, who may act, manual-recon availability); this only mirrors it.
 // A refusal (400/403) keeps the screen as it was and only sets `error`. The map image is fetched by stamp,
 // kept on disk, and NEVER blocks the map data: the map shows without it until it arrives.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/map';
 import type { ActionHistory, MapActionCode, MapActionResult, MapState } from '../api/map';
@@ -62,7 +63,8 @@ const initial = {
   loadErrors: { map: null, history: null } as Record<MapArea, string | null>,
 };
 
-export const useMap = create<MapStoreState>((set, get) => {
+export const useMap = create<MapStoreState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   function readFailed(gen: number, e: unknown, shown: boolean, area: MapArea): void {
     if (gen !== generation || shown) return;
     const text = isRuleRefusal(e) ? e.message : `Could not load the ${area === 'map' ? 'map' : 'action log'}.`;

@@ -3,6 +3,7 @@
 // only mirrors it. A refusal (400/403) keeps the screen as it was and only sets `error`. `unchanged` answers keep
 // the last known state AND pending reactions; only a full answer replaces them. A battle that ends, or my pin
 // leaving it, drops the screen to the "no battle" state with a message.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/battle';
 import type { BattleAnswer, BattleState, Preview, Reach, TokenPicture } from '../api/battle';
@@ -96,7 +97,8 @@ const initial = {
 };
 const noOverlay = { mode: 'idle' as Mode, aimKey: null, aimCell: null, reach: null, preview: null };
 
-export const useBattle = create<BattleStore>((set, get) => {
+export const useBattle = create<BattleStore>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** The screen goes to the "no battle" state with the server's text. */
   function toNone(message: string | null): void {
     overlaySeq += 1;

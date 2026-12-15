@@ -15,6 +15,7 @@ declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   cancelNotification(tag: string): void;
   readCrash(): string | null;
   clearCrash(): void;
+  copyText(text: string): void;
   isIgnoringBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): Promise<void>;
 }

@@ -1,6 +1,7 @@
 // The RESEARCH tree, kept fresh by the `resources` live event. Every node's status and why it cannot be
 // started come from the server; a start refused for a missing choice (400) keeps the screen and only
 // shows the server's message.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/resources';
 import type { ResearchState } from '../api/resources';
@@ -36,7 +37,8 @@ const isRuleRefusal = (e: unknown): e is Error & { code: string } => {
   return c === 'forbidden' || c === 'invalid';
 };
 
-export const useResearch = create<ResearchStore>((set, get) => {
+export const useResearch = create<ResearchStore>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   async function once(gen: number): Promise<void> {
     try {
       const s = await api.research();

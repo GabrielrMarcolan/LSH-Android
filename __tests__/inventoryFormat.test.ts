@@ -115,7 +115,7 @@ describe('feedback and the toast timer', () => {
     expect(feedback(null, '')).toBeNull();
     expect(legacyFeedback).toBe(feedback);
     expect(toastKey(null)).toBe('');
-    expect(toastKey(feedback('same', null))).not.toBe(toastKey(feedback('same', null)));
+    expect(toastKey(feedback('same', null, 1))).not.toBe(toastKey(feedback('same', null, 2)));
     expect(toastKey({ text: 'a', kind: 'ok' })).not.toBe(toastKey({ text: 'a', kind: 'error' }));
   });
   it('dismisses after TOAST_MS and a new message restarts the wait', () => {

@@ -10,7 +10,11 @@ function parts(open: string): { path: string; query: string } | null {
   return m ? { path: m[1], query: m[2] ?? '' } : null;
 }
 
-/** The app route of a notification's `open` link (its query ignored); null when it is not one of ours. */
+function hasParam(query: string, name: string, value: string): boolean {
+  return query.split('&').some((pair) => pair === `${name}=${value}`);
+}
+
+/** The app route of a notification's `open` link (its query ignored, except `tab=requests` of a GM battle); null when it is not one of ours. */
 export function routeFor(open: string): string | null {
   const p = parts(open);
   if (!p) return null;
@@ -19,7 +23,7 @@ export function routeFor(open: string): string | null {
   if (p.path === 'batalha') return '/batalha';
   if (p.path === 'notifications') return '/notifications';
   const g = /^gm\/battle\/(\d+)$/.exec(p.path);   // a battle request for the GM: opens that session
-  if (g) return `/gm/battle/${g[1]}`;
+  if (g) return `/gm/battle/${g[1]}${hasParam(p.query, 'tab', 'requests') ? '?tab=requests' : ''}`;
   const m = /^chat\/(\d+)$/.exec(p.path);
   return m ? `/chat/${m[1]}` : null;
 }
@@ -56,6 +60,8 @@ export type NavMode = 'push' | 'replace' | 'navigate' | 'none';
  */
 export function navMode(route: string, openId: number | null, currentPath: string): NavMode {
   if (route === currentPath) return 'none';
+  // (the same screen with a query: its params change, nothing is stacked)
+  if (route.includes('?') && route.split('?')[0] === currentPath) return 'replace';
   if (route === '/chat' || route === '/ficha' || route === '/batalha') return 'navigate';
   const chat = /^\/chat\/\d+$/;
   if (openId !== null && chat.test(route) && chat.test(currentPath)) return 'replace';

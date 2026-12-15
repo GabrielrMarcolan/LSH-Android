@@ -18,6 +18,21 @@ describe('routeFor', () => {
     expect(routeFor('lsh://notifications?game=a%20b')).toBe('/notifications');
     expect(routeFor('lsh://chat/12?')).toBe('/chat/12');
   });
+  it('keeps tab=requests for a GM battle link, and only there', () => {
+    expect(routeFor('lsh://gm/battle/5')).toBe('/gm/battle/5');
+    expect(routeFor('lsh://gm/battle/5?tab=requests')).toBe('/gm/battle/5?tab=requests');
+    expect(routeFor('lsh://gm/battle/5?tab=requests&game=abc')).toBe('/gm/battle/5?tab=requests');
+    expect(routeFor('lsh://gm/battle/5?game=abc&tab=requests')).toBe('/gm/battle/5?tab=requests');
+    expect(routeFor('lsh://gm/battle/5?game=abc')).toBe('/gm/battle/5');
+    expect(routeFor('lsh://gm/battle/5?tab=other')).toBe('/gm/battle/5');
+    expect(routeFor('lsh://chat/12?tab=requests')).toBe('/chat/12');
+    expect(gameFor('lsh://gm/battle/5?tab=requests&game=abc')).toBe('abc');
+  });
+  it('a route with a query pushes, or replaces the same screen', () => {
+    expect(navMode('/gm/battle/5?tab=requests', null, '/chat')).toBe('push');
+    expect(navMode('/gm/battle/5?tab=requests', null, '/gm/battle/5')).toBe('replace');
+    expect(navMode('/gm/battle/5?tab=requests', null, '/gm/battle/5?tab=requests')).toBe('none');
+  });
   it('returns null for anything else', () => {
     expect(routeFor('')).toBeNull();
     expect(routeFor('lsh://ficha/3')).toBeNull();

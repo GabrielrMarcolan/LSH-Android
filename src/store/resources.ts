@@ -2,6 +2,7 @@
 // by the `resources` live event. The server decides everything (prices, totals, locks, who owns a row);
 // this only mirrors it. A refusal (400/403) keeps the screen as it was and only sets `error`; the one
 // exception is the open ficha's inventory read refused with 403, which sets `inventoryRevoked`.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/resources';
 import type { Arsenal, BuyResult, HistoryRow, Inventory, Storage } from '../api/resources';
@@ -83,7 +84,8 @@ const initial = {
   inventoryRevoked: null as number | null,
 };
 
-export const useResources = create<ResourcesState>((set, get) => {
+export const useResources = create<ResourcesState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** A read that nobody has shown yet fails loudly (RETRY); one with data on screen stays silent. */
   function readFailed(gen: number, e: unknown, shown: boolean, area: LoadArea): void {
     if (gen !== generation || shown) return;

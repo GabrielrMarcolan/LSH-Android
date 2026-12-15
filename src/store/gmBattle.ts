@@ -4,6 +4,7 @@
 // a refused write re-reads the board / list so what vanished on the PC goes back; screens never clear the shared
 // error on unmount. A session that is gone while open sets `gone` and drops the board.
 // It also carries the pin tools: the selected pin's NPC attacks, the aim of an attack, the requests and the types.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/gmBattle';
 import type {
@@ -146,7 +147,8 @@ const initial = {
   gone: null as number | null,
 };
 
-export const useGmBattle = create<GmBattleStore>((set, get) => {
+export const useGmBattle = create<GmBattleStore>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** The open session is gone: its board drops and the screen goes back with the PC's text. */
   function sessionGone(sid: number, text: string): void {
     if (get().sid !== sid) return;

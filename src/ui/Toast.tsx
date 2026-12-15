@@ -1,14 +1,15 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { createToastTimer, feedback, toastKey } from './feedback';
+import { createToastTimer, feedback, getFeedbackSeq, subscribeFeedbackSeq, toastKey } from './feedback';
 import { colors, font, spacing } from '../theme';
 
 /** The bar pinned above the bottom inset: red refusals, green results. Tap to dismiss; it dismisses itself
  *  after a few seconds, and a new message restarts the wait. `onDismiss` clears whatever fed it. */
 export function Toast({ error, notice, onDismiss }: { error?: string | null; notice?: string | null; onDismiss: () => void }) {
   const insets = useSafeAreaInsets();
-  const fb = useMemo(() => feedback(error, notice), [error, notice]);
+  const seq = useSyncExternalStore(subscribeFeedbackSeq, getFeedbackSeq);
+  const fb = useMemo(() => feedback(error, notice, seq), [error, notice, seq]);
   const key = toastKey(fb);
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;

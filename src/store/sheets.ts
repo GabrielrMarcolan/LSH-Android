@@ -1,6 +1,7 @@
 // Sheet (ficha) state, kept fresh by the live events of the phone service. The server decides
 // everything (VIDA/FV maximums, limits, who may edit); this only mirrors what it says. A 403 on the
 // open sheet closes it and shows the server's text; a 400 keeps it open and only shows the text.
+import { feedbackSet } from '../ui/feedback';
 import { create } from 'zustand';
 import * as api from '../api/sheets';
 import type { Explain, NewSheet, Roll, Sheet, SheetRequest, SheetResult, UpdateChanges } from '../api/sheets';
@@ -84,7 +85,8 @@ function withStats(sheet: Sheet, vida: number, fv: number): Sheet {
   return { ...sheet, data: { ...sheet.data, vida_atual: vida, forca_vontade_atual: fv } };
 }
 
-export const useSheets = create<SheetsState>((set, get) => {
+export const useSheets = create<SheetsState>((rawSet, get) => {
+  const set = feedbackSet(rawSet);
   /** 403: the sheet is no longer ours to read: say why and let the screen go back. 400: only say why. */
   function refused(id: number, e: LshError, gone = false): void {
     set((e.code === 'forbidden' || gone) && get().openId === id
