@@ -72,6 +72,16 @@ export function installApk(url: string): Promise<string> {
   return LshLink.installApk(url);
 }
 
+/** Shows the install confirmation Android asked for while LSH was in the background; true when there was one. */
+export function resumePendingInstall(): boolean {
+  return LshLink.resumePendingInstall();
+}
+
+/** The installer's end result after installApk 'started': status 'SUCCESS' | 'ABORTED' | 'CONFLICT' | 'INCOMPATIBLE' | ... */
+export function addUpdateResultListener(fn: (status: string, message: string) => void): { remove(): void } {
+  return LshLink.addListener('updateResult', (e) => fn(e.status, e.message));
+}
+
 /** Download progress of installApk, 0-100. */
 export function addUpdateProgressListener(fn: (percent: number) => void): { remove(): void } {
   return LshLink.addListener('updateProgress', (e) => fn(e.percent));

@@ -21,6 +21,8 @@ export const canInstallPackages = jest.fn(() => true);
 export const openInstallSettings = jest.fn();
 export const installApk = jest.fn(async (_url: string) => 'started');
 export const addUpdateProgressListener = jest.fn((_fn: (p: number) => void) => ({ remove: () => {} }));
+export const resumePendingInstall = jest.fn(() => false);
+export const addUpdateResultListener = jest.fn((_fn: (s: string, m: string) => void) => ({ remove: () => {} }));
 export const addLinkListener = jest.fn((fn: (e: LinkEvent) => void) => {
   listeners.add(fn);
   return { remove: () => { listeners.delete(fn); } };

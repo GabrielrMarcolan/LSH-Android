@@ -20,6 +20,39 @@ object ApkUpdater {
 
   private var receiver: BroadcastReceiver? = null
 
+  // The install result (the module sets it, like LinkHub's listener): {status, message}.
+  @Volatile private var resultSink: ((Map<String, Any?>) -> Unit)? = null
+  fun setResultListener(sink: (Map<String, Any?>) -> Unit) { resultSink = sink }
+  fun clearResultListener(sink: (Map<String, Any?>) -> Unit) { if (resultSink === sink) resultSink = null }
+
+  // The confirmation screen Android asked for while LSH was in the background (Android 10+ blocks starting
+  // an activity from there): shown when the app comes back (resumePendingInstall).
+  @Volatile private var pendingConfirm: Intent? = null
+  // session id -> its own APK file (the receiver deletes only that one)
+  private val files = HashMap<Int, File>()
+
+  /** Starts the confirmation screen that was held back; true when there was one. */
+  fun resumePendingInstall(context: Context): Boolean {
+    val confirm = pendingConfirm ?: return false
+    pendingConfirm = null
+    return try {
+      confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(confirm)
+      true
+    } catch (_: Exception) { false }
+  }
+
+  private fun statusName(status: Int): String = when (status) {
+    PackageInstaller.STATUS_SUCCESS -> "SUCCESS"
+    PackageInstaller.STATUS_FAILURE_ABORTED -> "ABORTED"
+    PackageInstaller.STATUS_FAILURE_CONFLICT -> "CONFLICT"
+    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "INCOMPATIBLE"
+    PackageInstaller.STATUS_FAILURE_INVALID -> "INVALID"
+    PackageInstaller.STATUS_FAILURE_STORAGE -> "STORAGE"
+    PackageInstaller.STATUS_FAILURE_BLOCKED -> "BLOCKED"
+    else -> "FAILURE"
+  }
+
   class UpdateException(message: String) : Exception(message)
 
   private fun checkHost(url: URL) {
@@ -30,8 +63,10 @@ object ApkUpdater {
   fun download(context: Context, link: String, onProgress: (Int) -> Unit): File {
     var url = URL(link)
     checkHost(url)
-    val target = File(context.cacheDir, "update.apk")
-    target.delete()
+    // a leftover from an earlier run, then a file name of its own for this download
+    context.cacheDir.listFiles { f -> f.name == "update.apk" || (f.name.startsWith("update-") && f.name.endsWith(".apk")) }
+      ?.forEach { f -> if (!files.containsValue(f)) f.delete() }
+    val target = File(context.cacheDir, "update-${System.nanoTime()}.apk")
     var redirects = 0
     while (true) {
       checkHost(url)
@@ -88,6 +123,7 @@ object ApkUpdater {
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
     val id = installer.createSession(params)
     val session = installer.openSession(id)
+    synchronized(this) { files[id] = apk }
     try {
       apk.inputStream().use { input ->
         session.openWrite("update.apk", 0, apk.length()).use { out ->
@@ -102,6 +138,8 @@ object ApkUpdater {
       session.commit(pending.intentSender)
     } catch (e: Exception) {
       session.abandon()
+      synchronized(this) { files.remove(id) }
+      apk.delete()
       throw e
     } finally {
       session.close()
@@ -113,26 +151,39 @@ object ApkUpdater {
     val app = context.applicationContext
     val r = object : BroadcastReceiver() {
       override fun onReceive(ctx: Context, intent: Intent) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-          @Suppress("DEPRECATION")
-          val confirm = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        try {
+          val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+          if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            @Suppress("DEPRECATION")
+            val confirm = if (Build.VERSION.SDK_INT >= 34) {
+              intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+            } else {
+              intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            }
+            if (confirm != null) {
+              confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+              if (LinkHub.foreground) {
+                pendingConfirm = null
+                ctx.startActivity(confirm)
+              } else {
+                pendingConfirm = confirm // blocked from the background: shown when the app is back
+              }
+            }
           } else {
-            intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
+            // Success, failure or cancel: the session is over.
+            pendingConfirm = null
+            val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+            synchronized(ApkUpdater) {
+              files.remove(sessionId)?.delete()
+              if (files.isEmpty()) {
+                try { app.unregisterReceiver(this) } catch (_: Exception) { }
+                receiver = null
+              }
+            }
+            resultSink?.invoke(mapOf("status" to statusName(status),
+              "message" to (intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "")))
           }
-          if (confirm != null) {
-            confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            try { ctx.startActivity(confirm) } catch (_: Exception) { }
-          }
-        } else {
-          // Success, failure or cancel: the session is over.
-          synchronized(ApkUpdater) {
-            try { app.unregisterReceiver(this) } catch (_: Exception) { }
-            receiver = null
-          }
-          File(app.cacheDir, "update.apk").delete()
-        }
+        } catch (_: Exception) { }
       }
     }
     val filter = IntentFilter(ACTION)

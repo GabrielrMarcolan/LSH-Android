@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useSession } from '../../store/session';
 import { useDocuments } from '../../store/documents';
-import { deleteQuestion, rowLine, stamp } from '../../documents/format';
+import { createdToSend, deleteQuestion, rowLine, stamp } from '../../documents/format';
 import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
@@ -18,7 +18,7 @@ export default function DocumentRoute() {
   return signedIn ? <DocumentScreen /> : null;
 }
 
-type Draft = { title: string; body: string; clearance: number; created_at: string; expected: string | null };
+type Draft = { title: string; body: string; clearance: number; created_at: string; original_created: string; expected: string | null };
 
 function DocumentScreen() {
   const router = useRouter();
@@ -60,7 +60,7 @@ function DocumentScreen() {
   function startEdit() {
     if (!doc) return;
     setFail('');
-    setDraft({ title: doc.title, body: doc.body, clearance: doc.clearance, created_at: stamp(doc.created_at), expected: doc.updated_at ?? null });
+    setDraft({ title: doc.title, body: doc.body, clearance: doc.clearance, created_at: stamp(doc.created_at), original_created: stamp(doc.created_at), expected: doc.updated_at ?? null });
   }
 
   async function save() {
@@ -71,7 +71,7 @@ function DocumentScreen() {
     try {
       const r = await useDocuments.getState().save(did, {
         title: draft.title.trim(), body: draft.body, clearance: draft.clearance,
-        created_at: draft.created_at.trim() || null, expected_updated_at: draft.expected,
+        created_at: createdToSend(draft.created_at, draft.original_created), expected_updated_at: draft.expected,
       });
       setDraft(null);
       if (r.notice) Alert.alert('DOCUMENT SAVED', r.notice);

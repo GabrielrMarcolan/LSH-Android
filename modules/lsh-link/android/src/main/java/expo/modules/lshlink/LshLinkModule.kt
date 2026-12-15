@@ -25,15 +25,22 @@ class LshLinkModule : Module() {
     get() = requireNotNull(appContext.reactContext) { "React context is gone" }.applicationContext
 
   private val sink: (Map<String, Any?>) -> Unit = { body -> sendEvent("onLink", body) }
+  private val updateSink: (Map<String, Any?>) -> Unit = { body -> sendEvent("updateResult", body) }
 
   override fun definition() = ModuleDefinition {
     Name("LshLink")
 
-    Events("onLink", "updateProgress")
+    Events("onLink", "updateProgress", "updateResult")
 
-    OnCreate { LinkHub.setListener(sink) }
+    OnCreate {
+      LinkHub.setListener(sink)
+      ApkUpdater.setResultListener(updateSink)
+    }
 
-    OnDestroy { LinkHub.clearListener(sink) }
+    OnDestroy {
+      LinkHub.clearListener(sink)
+      ApkUpdater.clearResultListener(updateSink)
+    }
 
     AsyncFunction("request") { url: String, fingerprint: String, method: String,
                                headers: Map<String, String>, body: String?, timeoutMs: Double,
@@ -111,6 +118,11 @@ class LshLinkModule : Module() {
           promise.reject(CodedException("UPDATE_FAILED", e.message ?: "update failed", e))
         }
       }.start()
+    }
+
+    // Shows the install confirmation that was held back while the app was in the background.
+    Function("resumePendingInstall") {
+      ApkUpdater.resumePendingInstall(context)
     }
 
     Function("isIgnoringBatteryOptimizations") {

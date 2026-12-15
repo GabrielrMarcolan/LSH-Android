@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useUpdate } from './check';
+import { KEEP_OPEN_TEXT, useUpdate } from './check';
 import { colors, font, spacing } from '../theme';
 
 /** "UPDATE AVAILABLE X.Y.Z" with UPDATE / LATER; LATER hides it until the next start. */
@@ -14,9 +14,9 @@ export function UpdatePrompt() {
   const insets = useSafeAreaInsets();
   if (!available || dismissed) return null;
   return (
-    <View style={[st.box, { bottom: insets.bottom + spacing.md }]}>
+    <View style={[st.box, { top: insets.top + spacing.sm }]}>
       <Text style={st.title}>{`UPDATE AVAILABLE ${available.version}`}</Text>
-      {downloading ? <Text style={st.body}>{`Downloading ${progress}%`}</Text> : null}
+      {downloading ? <Text style={st.body}>{`Downloading ${progress}%. ${KEEP_OPEN_TEXT}`}</Text> : null}
       {error && !downloading ? <Text style={st.error}>{error}</Text> : null}
       {!downloading ? (
         <View style={st.row}>
@@ -35,7 +35,7 @@ export function UpdatePrompt() {
 const st = StyleSheet.create({
   box: {
     position: 'absolute', left: spacing.md, right: spacing.md, backgroundColor: colors.panel,
-    borderColor: colors.amber, borderWidth: 1, borderRadius: 6, padding: spacing.md, zIndex: 9, elevation: 9,
+    borderColor: colors.amber, borderWidth: 1, borderRadius: 6, padding: spacing.md, zIndex: 1, elevation: 1,
   },
   title: { color: colors.amber, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
   body: { color: colors.text, fontSize: 14, marginTop: spacing.xs },

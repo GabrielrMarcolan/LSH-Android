@@ -8,7 +8,7 @@ import { useChat } from '../../store/chat';
 import { useGm } from '../../store/gm';
 import { useGmCampaign } from '../../store/gmCampaign';
 import { API_LEVEL } from '../../api/client';
-import { useUpdate } from '../../update/check';
+import { KEEP_OPEN_TEXT, useUpdate } from '../../update/check';
 import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
 import { colors, font, spacing } from '../../theme';
 
@@ -178,6 +178,7 @@ export default function Mais() {
       {update ? <Button label={downloading ? `DOWNLOADING ${progress}%` : 'UPDATE'} onPress={() => void useUpdate.getState().startUpdate()} /> : null}
       <Button label="CHECK FOR UPDATES" onPress={() => void checkUpdates()} />
       {updateNote ? <Muted>{updateNote}</Muted> : null}
+      {downloading ? <Muted>{KEEP_OPEN_TEXT}</Muted> : null}
       <Button label="SWITCH GAME" kind="plain" onPress={() => router.replace('/')} />
       <Button label="SWITCH ACCOUNT" kind="plain" onPress={() => void useSession.getState().switchAccount()} />
       <Button label="SIGN OUT (FORGET ACCOUNT)" kind="danger" onPress={confirmSignOut} />

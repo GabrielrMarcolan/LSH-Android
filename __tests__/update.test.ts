@@ -15,20 +15,23 @@ function resp(ok: boolean, body: unknown, rawText?: string) {
 const release = {
   tag_name: 'v0.2.0',
   assets: [
-    { name: 'notes.txt', browser_download_url: 'https://x/notes.txt' },
-    { name: 'LSH-Android-0.2.0.apk', browser_download_url: 'https://x/LSH-Android-0.2.0.apk' },
+    { name: 'notes.txt', browser_download_url: 'https://github.com/GabrielrMarcolan/LSH-Android/releases/download/v0.2.0/notes.txt' },
+    { name: 'LSH-Android-0.2.0.apk', browser_download_url: 'https://github.com/GabrielrMarcolan/LSH-Android/releases/download/v0.2.0/LSH-Android-0.2.0.apk' },
   ],
 };
 
 describe('latestRelease', () => {
   it('picks the APK asset and its version', async () => {
-    expect(await latestRelease(resp(true, release))).toEqual({ version: '0.2.0', apkUrl: 'https://x/LSH-Android-0.2.0.apk' });
+    expect(await latestRelease(resp(true, release))).toEqual({ version: '0.2.0', apkUrl: 'https://github.com/GabrielrMarcolan/LSH-Android/releases/download/v0.2.0/LSH-Android-0.2.0.apk' });
   });
   it('is null on an HTTP error', async () => {
     expect(await latestRelease(resp(false, release))).toBeNull();
   });
+  it('is null when the asset is not from the LSH-Android releases', async () => {
+    expect(await latestRelease(resp(true, { assets: [{ name: 'LSH-Android-0.2.0.apk', browser_download_url: 'https://evil.example/LSH-Android-0.2.0.apk' }] }))).toBeNull();
+  });
   it('is null without the asset', async () => {
-    expect(await latestRelease(resp(true, { assets: [{ name: 'other.apk', browser_download_url: 'u' }] }))).toBeNull();
+    expect(await latestRelease(resp(true, { assets: [{ name: 'other.apk', browser_download_url: 'https://x/other.apk' }] }))).toBeNull();
   });
   it('is null on malformed JSON', async () => {
     expect(await latestRelease(resp(true, null, '{nope'))).toBeNull();

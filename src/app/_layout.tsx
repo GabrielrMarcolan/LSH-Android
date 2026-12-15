@@ -24,7 +24,7 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (s) => {
       link.setForeground(s === 'active');
       useChat.getState().setAppActive(s === 'active');
-      if (s === 'active') void useUpdate.getState().checkForUpdate();
+      if (s === 'active') useUpdate.getState().onForeground();
     });
     void useGames.getState().load();
     void useUpdate.getState().checkForUpdate();

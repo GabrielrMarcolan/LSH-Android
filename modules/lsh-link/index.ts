@@ -5,7 +5,9 @@ export type NativeLinkEvent = { key: string; kind: string; data: string; code?: 
 
 export type UpdateProgressEvent = { percent: number };
 
-type LshLinkEvents = { onLink(event: NativeLinkEvent): void; updateProgress(event: UpdateProgressEvent): void };
+export type UpdateResultEvent = { status: string; message: string };
+
+type LshLinkEvents = { onLink(event: NativeLinkEvent): void; updateProgress(event: UpdateProgressEvent): void; updateResult(event: UpdateResultEvent): void };
 
 declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   request(url: string, fingerprint: string, method: string, headers: Record<string, string>,
@@ -21,6 +23,7 @@ declare class LshLinkModule extends NativeModule<LshLinkEvents> {
   canInstallPackages(): boolean;
   openInstallSettings(): void;
   installApk(url: string): Promise<string>;
+  resumePendingInstall(): boolean;
   isIgnoringBatteryOptimizations(): boolean;
   requestIgnoreBatteryOptimizations(): Promise<void>;
 }
