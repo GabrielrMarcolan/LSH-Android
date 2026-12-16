@@ -11,7 +11,7 @@ import { AccountForm } from '../../../gm/AccountForm';
 import { Toast } from '../../../ui/Toast';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Button, Row } from '../../../ui/kit';
-import { colors, font, spacing } from '../../../theme';
+import { colors, spacing, type } from '../../../theme';
 
 export default function UserRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -125,8 +125,8 @@ function UserScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  head: { color: colors.green, fontFamily: font.mono, fontWeight: '700' },
-  name: { color: colors.text, fontFamily: font.mono, fontWeight: '700' },
+  head: { color: colors.muted, fontSize: type.caption, fontWeight: '600' },
+  name: { color: colors.text, fontSize: type.body, fontWeight: '600' },
 });

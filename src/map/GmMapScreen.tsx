@@ -12,7 +12,7 @@ import { addPoint, findPlots, undoLabel } from './gm';
 import { pickMapImage } from './pickMapImage';
 import { Title } from '../ui/kit';
 import { Toast } from '../ui/Toast';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Draw = { plotId: number | null; points: number[][] };
 
@@ -138,9 +138,9 @@ export function GmMapScreen() {
 }
 
 const st = StyleSheet.create({
-  muted: { color: colors.muted, fontFamily: font.mono, fontSize: 12 },
-  bar: { flexGrow: 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.panel },
-  find: { padding: spacing.sm, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.panel },
-  input: { color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontFamily: font.mono },
-  drawBar: { padding: spacing.sm, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.panel },
+  muted: { color: colors.muted, fontSize: type.caption },
+  bar: { flexGrow: 0, backgroundColor: colors.card },
+  find: { padding: spacing.sm, backgroundColor: colors.card },
+  input: { color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  drawBar: { padding: spacing.sm, backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AccountValues, UserForm } from '../api/gm';
 import { Button, Field } from '../ui/kit';
 import { Stepper } from '../ui/Stepper';
-import { colors, font, spacing } from '../theme';
+import { colors, spacing, type } from '../theme';
 
 function Choices({ label, options, value, onPick }: { label: string; options: string[]; value: string; onPick: (v: string) => void }) {
   return (
@@ -65,8 +65,8 @@ export function AccountForm({ form, create, submitLabel, busy, onSubmit }: {
 }
 
 const st = StyleSheet.create({
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
+  chip: { color: colors.muted, fontSize: type.caption, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent },
 });

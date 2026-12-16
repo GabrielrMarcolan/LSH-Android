@@ -5,7 +5,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 import { panBy, pinchView, zoomAt, type Box, type Point, type View as BoardView } from '../map/geometry';
 import { CELL, boardLimits, cellAt, clampBoard, fitBoard, type Cell } from './board';
 import {
@@ -122,8 +122,8 @@ function Token({ pin, current, selected, picture }: { pin: Loose; current: boole
       <Circle cx={cx} cy={cy} r={R} fill="none" stroke={ring} strokeWidth={3} strokeDasharray={pin.state === 'HURT' ? '6 4' : undefined} />
       {down ? <><Line x1={cx - R * 0.6} y1={cy - R * 0.6} x2={cx + R * 0.6} y2={cy + R * 0.6} stroke="#e6e6e6" strokeWidth={2.4} /><Line x1={cx - R * 0.6} y1={cy + R * 0.6} x2={cx + R * 0.6} y2={cy - R * 0.6} stroke="#e6e6e6" strokeWidth={2.4} /></> : null}
       {pin.own ? <Circle cx={cx + R * 0.72} cy={cy - R * 0.72} r={4} fill="#ffd54a" /> : null}
-      {pin.awaiting_roll ? <><Rect x={cx - R - 2} y={cy - R - 4} width={20} height={12} rx={3} fill="#ffd54a" /><SvgText x={cx - R + 8} y={cy - R + 5} fontSize={8} fontWeight="bold" fill="#2a2105" textAnchor="middle">d20</SvgText></> : null}
-      {tags.length ? <SvgText x={cx} y={cy - R - 5} fontSize={8} fontWeight="bold" fill="#ff9d45" textAnchor="middle">{tags.join(' ')}</SvgText> : null}
+      {pin.awaiting_roll ? <><Rect x={cx - R - 2} y={cy - R - 7} width={30} height={16} rx={6} fill="#ffd54a" /><SvgText x={cx - R + 13} y={cy - R + 5} fontSize={12} fontWeight="bold" fill="#2a2105" textAnchor="middle">d20</SvgText></> : null}
+      {tags.length ? <><Rect x={cx - (tags.join(' ').length * 3.6 + 6)} y={cy - R - 17} width={tags.join(' ').length * 7.2 + 12} height={16} rx={6} fill={colors.overlay} /><SvgText x={cx} y={cy - R - 5} fontSize={12} fontWeight="bold" fill="#ff9d45" textAnchor="middle">{tags.join(' ')}</SvgText></> : null}
       {hp ? (
         <>
           <Rect x={cx - R} y={cy + R + 2} width={R * 2} height={4} fill="#000000" fillOpacity={0.7} />
@@ -136,7 +136,8 @@ function Token({ pin, current, selected, picture }: { pin: Loose; current: boole
           <Rect x={cx - R} y={cy + R + 7} width={R * 2 * fv} height={3} fill="#4aa3ff" />
         </>
       ) : null}
-      <SvgText x={cx} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0)} fontSize={9} fill="#eef4ef" textAnchor="middle">{String(pin.name ?? '').slice(0, 14)}</SvgText>
+      <Rect x={cx - (String(pin.name ?? '').slice(0, 14).length * 3.4 + 5)} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0) - 12} width={String(pin.name ?? '').slice(0, 14).length * 6.8 + 10} height={16} rx={6} fill={colors.overlay} />
+      <SvgText x={cx} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0)} fontSize={12} fill="#eef4ef" textAnchor="middle">{String(pin.name ?? '').slice(0, 14)}</SvgText>
     </G>
   );
 }
@@ -257,8 +258,8 @@ export function BoardCanvas({ cols, rows, tiles, terrains, fog, effects, pins, t
       <View style={{ position: 'absolute', right: spacing.sm, top: spacing.sm, gap: spacing.xs }}>
         {['+', '−', '⌖'].map((s) => (
           <Pressable key={s} onPress={() => (s === '⌖' ? apply(fitBoard(box, cols, rows)) : step(s === '+' ? 1.4 : 1 / 1.4))} accessibilityLabel={s === '⌖' ? 'CENTER BOARD' : s === '+' ? 'ZOOM IN' : 'ZOOM OUT'}
-            style={{ width: 40, height: 40, borderRadius: 6, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(14,22,18,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.green, fontSize: 20, fontFamily: font.mono }}>{s}</Text>
+            style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: colors.accent, fontSize: 20 }}>{s}</Text>
           </Pressable>
         ))}
       </View>

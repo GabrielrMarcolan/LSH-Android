@@ -65,7 +65,7 @@ function EconomyScreen() {
                 <Button label="HISTORY" kind="plain" onPress={() => void useGmCatalog.getState().loadHistory(b.id)} />
                 {history?.userId === b.id ? (history.rows.length === 0 ? <Text style={st.muted}>No movements.</Text> : history.rows.map((h) => (
                   <Row key={h.id} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <Text style={{ color: h.amount < 0 ? colors.error : colors.green, flex: 1 }}>{`${h.amount > 0 ? '+' : ''}${h.amount} ${h.currency}  ·  ${h.reason}`}</Text>
+                    <Text style={{ color: h.amount < 0 ? colors.error : colors.accent, flex: 1 }}>{`${h.amount > 0 ? '+' : ''}${h.amount} ${h.currency}  ·  ${h.reason}`}</Text>
                     <Text style={st.muted}>{h.created_at}</Text>
                   </Row>
                 ))) : null}

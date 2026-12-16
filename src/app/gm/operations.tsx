@@ -11,7 +11,7 @@ import { Chip } from '../../map/GmPlotSheet';
 import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, radius, spacing, type } from '../../theme';
 
 export default function OperationsRoute() {
   const signedIn = useRequireSession('/gm/operations');
@@ -111,12 +111,12 @@ function StartFormView({ form, busy, onStart, onCancel }: { form: StartForm; bus
   const lead = form.leaders.find((l) => leaderKey !== null && l.kind === leaderKey.kind && l.id === leaderKey.id) ?? form.leaders[0];
   const check = (label: string, on: boolean, press: () => void) => (
     <Pressable key={label} onPress={press} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ paddingVertical: spacing.xs }}>
-      <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono }}>{on ? '☑ ' : '☐ '}{label}</Text>
+      <Text style={{ color: on ? colors.accent : colors.text }}>{on ? '☑ ' : '☐ '}{label}</Text>
     </Pressable>
   );
   const pick = (label: string, on: boolean, press: () => void) => (
     <Pressable key={label} onPress={press} accessibilityRole="radio" accessibilityState={{ selected: on }} style={{ paddingVertical: spacing.xs }}>
-      <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono }}>{on ? '● ' : '○ '}{label}</Text>
+      <Text style={{ color: on ? colors.accent : colors.text }}>{on ? '● ' : '○ '}{label}</Text>
     </Pressable>
   );
   return (
@@ -148,11 +148,11 @@ function StartFormView({ form, busy, onStart, onCancel }: { form: StartForm; bus
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
-  text: { color: colors.text, fontFamily: font.mono, fontSize: 13 },
+  muted: { color: colors.muted, fontSize: type.caption },
+  text: { color: colors.text, fontSize: type.small },
   error: { color: colors.error, marginBottom: spacing.sm },
-  warn: { color: colors.amber, marginBottom: spacing.sm },
-  head: { color: colors.green, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.xs },
-  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, marginTop: spacing.sm },
-  input: { color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontFamily: font.mono },
+  warn: { color: colors.warning, marginBottom: spacing.sm },
+  head: { color: colors.muted, fontSize: type.caption, fontWeight: '600', marginBottom: spacing.xs },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.sm },
+  input: { color: colors.text, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

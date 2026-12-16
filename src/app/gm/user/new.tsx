@@ -8,7 +8,7 @@ import type { AccountValues } from '../../../api/gm';
 import { AccountForm } from '../../../gm/AccountForm';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Button } from '../../../ui/kit';
-import { colors, spacing } from '../../../theme';
+import { colors, spacing, type } from '../../../theme';
 
 export default function NewUserRoute() {
   const signedIn = useRequireSession('/gm/user/new');
@@ -60,6 +60,6 @@ function NewUserScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
 });

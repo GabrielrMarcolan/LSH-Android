@@ -64,7 +64,7 @@ function Register({ data }: { data: EnemyData }) {
     <View>
       {data.enemies.length === 0 ? <Text style={st.muted}>No enemies registered.</Text> : data.enemies.map((e) => (
         <Pressable key={e.id} onPress={() => choose(selected === e.id ? null : e)} accessibilityRole="button" accessibilityState={{ selected: selected === e.id }}>
-          <View style={[st.card, selected === e.id && { borderColor: colors.green }]}>
+          <View style={[st.card, selected === e.id && { borderColor: colors.accent }]}>
             <Text style={{ color: colors.text }}>{e.name} <Text style={st.muted}>// {e.category}</Text></Text>
           </View>
         </Pressable>

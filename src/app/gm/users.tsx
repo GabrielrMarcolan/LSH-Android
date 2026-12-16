@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useGm } from '../../store/gm';
 import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { Button } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Button, Card, ListRow } from '../../ui/kit';
+import { EmptyState, ErrorState, LoadingState } from '../../ui/States';
+import { colors, radius, spacing, type } from '../../theme';
 
 export default function UsersRoute() {
   const signedIn = useRequireSession('/gm/users');
@@ -37,19 +38,18 @@ function UsersScreen() {
       <ScreenHeader title="USERS" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl * 3 }}>
         <Button label="CREATE USER" onPress={() => router.push('/gm/user/new' as any)} />
-        {loadError && users === null ? (
-          <>
-            <Text style={st.error}>{loadError}</Text>
-            <Button label="RETRY" onPress={() => void useGm.getState().refresh()} />
-          </>
-        ) : users === null ? <Text style={st.muted}>LOADING THE ACCOUNTS...</Text>
-          : users.length === 0 ? <Text style={st.muted}>No accounts.</Text> : users.map((u) => (
-            <Pressable key={u.id} onPress={() => router.push(`/gm/user/${u.id}` as any)} accessibilityRole="button" style={[st.card, !u.active && { opacity: 0.55 }]}>
-              <Text style={st.name}>{`${u.username}  ·  ${u.display_name}`}</Text>
-              <Text style={st.muted}>{`${u.rank}  ·  GRADE ${u.credit_grade}  ·  ${u.division || '-'}`}</Text>
-              <Text style={st.muted}>{`CLEARANCE ${u.clearance}  ·  ${u.role}  ·  ${u.active ? 'ACTIVE' : 'INACTIVE'}`}</Text>
-            </Pressable>
-          ))}
+        {loadError && users === null ? <ErrorState message={loadError} onRetry={() => void useGm.getState().refresh()} />
+          : users === null ? <LoadingState text="LOADING THE ACCOUNTS..." />
+            : users.length === 0 ? <EmptyState title="No accounts." /> : (
+              <Card style={{ paddingVertical: spacing.xs }}>
+                {users.map((u, i) => (
+                  <ListRow key={u.id} first={i === 0} title={`${u.username}  ·  ${u.display_name}`}
+                    subtitle={`${u.rank}  ·  GRADE ${u.credit_grade}  ·  ${u.division || '-'}
+CLEARANCE ${u.clearance}  ·  ${u.role}  ·  ${u.active ? 'ACTIVE' : 'INACTIVE'}`}
+                    color={u.active ? undefined : colors.muted} chevron onPress={() => router.push(`/gm/user/${u.id}` as any)} />
+                ))}
+              </Card>
+            )}
       </ScrollView>
       <Toast error={error} notice={notice} onDismiss={() => { useGm.getState().clearError(); useGm.getState().setNotice(null); }} />
     </View>
@@ -58,8 +58,4 @@ function UsersScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
-  error: { color: colors.error, marginBottom: spacing.sm },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginTop: spacing.sm, borderRadius: 6 },
-  name: { color: colors.text, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.xs },
 });

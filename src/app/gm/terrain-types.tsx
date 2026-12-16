@@ -8,7 +8,7 @@ import { swatchList } from '../../battle/gm';
 import { GmBattleShell } from '../../battle/GmBattleShell';
 import { LoadState, st } from '../../gm/Shell';
 import { Button, Field } from '../../ui/kit';
-import { colors, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 
 export default function TerrainTypesRoute() {
   const signedIn = useRequireSession('/gm/terrain-types');
@@ -67,8 +67,8 @@ function Editor({ types, form }: { types: TerrainType[]; form: TerrainForm }) {
       <Text style={st.muted}>{form.intro}</Text>
       {types.length === 0 ? <Text style={st.muted}>No terrain types yet.</Text> : types.map((t) => (
         <Pressable key={t.id} onPress={() => choose(selected === t.id ? null : t)} accessibilityRole="button" accessibilityState={{ selected: selected === t.id }}>
-          <View style={[st.card, { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, selected === t.id && { borderColor: colors.green }]}>
-            <View style={{ width: 22, height: 22, backgroundColor: t.color, borderWidth: 1, borderColor: colors.line }} />
+          <View style={[st.card, { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, { borderWidth: 1, borderColor: selected === t.id ? colors.accent : 'transparent' }]}>
+            <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: t.color, borderWidth: 1, borderColor: colors.line }} />
             <Text style={{ color: colors.text }}>{t.name}</Text>
           </View>
         </Pressable>
@@ -79,7 +79,7 @@ function Editor({ types, form }: { types: TerrainType[]; form: TerrainForm }) {
       <View style={[st.chips, { marginBottom: spacing.md }]}>
         {swatchList(form.color.default).map((c) => (
           <Pressable key={c} onPress={() => setColor(c)} accessibilityRole="radio" accessibilityLabel={c} accessibilityState={{ selected: color === c }}>
-            <View style={{ width: 36, height: 36, backgroundColor: c, borderWidth: color === c ? 3 : 1, borderColor: color === c ? '#ffffff' : colors.line }} />
+            <View style={{ width: 36, height: 36, borderRadius: radius.sm, backgroundColor: c, borderWidth: color === c ? 3 : 1, borderColor: color === c ? colors.text : colors.line }} />
           </Pressable>
         ))}
       </View>

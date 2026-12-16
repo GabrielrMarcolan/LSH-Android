@@ -9,7 +9,6 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (path.relative(ROOT, p).split(path.sep)[0] === 'gm') continue;
       walk(p, out);
     } else if (/\.tsx?$/.test(e.name)) out.push(p);
   }
@@ -19,8 +18,8 @@ function walk(dir: string, out: string[] = []): string[] {
 const files = walk(ROOT);
 const rel = (f: string) => path.relative(ROOT, f);
 
-describe('player screens look sweep', () => {
-  test('no hex colour literals under src/app (outside gm)', () => {
+describe('screens look sweep', () => {
+  test('no hex colour literals under src/app (including gm)', () => {
     const bad = files.filter((f) => /#[0-9a-fA-F]{3,8}\b/.test(fs.readFileSync(f, 'utf8'))).map(rel);
     expect(bad).toEqual([]);
   });

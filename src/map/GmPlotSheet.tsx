@@ -8,7 +8,7 @@ import type { GmPlot, MenuEntry, PlotDetail } from '../api/gmMap';
 import { ANNOUNCE_QUESTION, CHOOSE_WHO_ACTS, COLOR_RE, DELETE_QUESTION, actionCode, menuGroups, ownerOfKey, toggleId } from './gm';
 import { plotOwner } from './format';
 import { Button, Row } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Panel = { kind: 'menu' } | { kind: 'rename' } | { kind: 'neighbours' } | { kind: 'action'; entry: MenuEntry; code: string };
 
@@ -124,8 +124,8 @@ function RenamePanel({ detail, busy, run, onDone }: { detail: PlotDetail; busy: 
               <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Pressable onPress={() => { if (form.color_editable) setColor(p.hex_color); }} accessibilityRole="button" accessibilityLabel={`COLOUR ${p.name}`}>
                   <View style={[st.chip, { flexDirection: 'row', alignItems: 'center', gap: 6 }, color.toLowerCase() === p.hex_color.toLowerCase() && st.chipOn]}>
-                    <View style={{ width: 12, height: 12, backgroundColor: p.hex_color, borderWidth: 1, borderColor: colors.line }} />
-                    <Text style={{ color: colors.text, fontFamily: font.mono, fontSize: 12 }}>{p.name}</Text>
+                    <View style={{ width: 12, height: 12, backgroundColor: p.hex_color, borderRadius: 6, borderWidth: 1, borderColor: colors.line }} />
+                    <Text style={{ color: colors.text, fontSize: type.caption }}>{p.name}</Text>
                   </View>
                 </Pressable>
                 <Chip label="×" danger disabled={busy} onPress={() => Alert.alert('REMOVE COLOUR', `Remove ${p.name} from the palette?`, [
@@ -161,7 +161,7 @@ function NeighboursPanel({ detail, allPlots, busy, run, onDone }: { detail: Plot
       <Text style={st.head}>MANUAL NEIGHBOURS</Text>
       {others.map((p) => (
         <Pressable key={p.id} onPress={() => setIds(toggleId(ids, p.id))} accessibilityRole="checkbox" accessibilityState={{ checked: ids.includes(p.id) }} style={{ paddingVertical: spacing.xs }}>
-          <Text style={{ color: ids.includes(p.id) ? colors.green : colors.text, fontFamily: font.mono }}>{ids.includes(p.id) ? '☑ ' : '☐ '}{String(p.name)}</Text>
+          <Text style={{ color: ids.includes(p.id) ? colors.accent : colors.text }}>{ids.includes(p.id) ? '☑ ' : '☐ '}{String(p.name)}</Text>
         </Pressable>
       ))}
       <Row style={{ gap: spacing.sm, marginTop: spacing.md }}>
@@ -220,14 +220,14 @@ function ActionPanel({ detail, entry, code, busy, run, onDone }: { detail: PlotD
 }
 
 const st = StyleSheet.create({
-  sheet: { backgroundColor: colors.panel, borderTopWidth: 1, borderTopColor: colors.line },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 16, fontWeight: '700' },
-  head: { color: colors.muted, fontFamily: font.mono, fontSize: 10, fontWeight: '700', marginBottom: spacing.xs },
-  text: { color: colors.text, fontSize: 13 },
-  muted: { color: colors.muted, fontSize: 12 },
-  warn: { color: colors.amber, fontSize: 12, marginTop: 2 },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  title: { flex: 1, color: colors.accent, fontSize: type.heading, fontWeight: '600' },
+  head: { color: colors.muted, fontSize: type.caption, fontWeight: '600', marginBottom: spacing.xs },
+  text: { color: colors.text, fontSize: type.small },
+  muted: { color: colors.muted, fontSize: type.caption },
+  warn: { color: colors.warning, fontSize: type.caption, marginTop: 2 },
+  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent },
   chipDanger: { color: colors.error, borderColor: colors.error },
-  input: { color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontFamily: font.mono },
+  input: { color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

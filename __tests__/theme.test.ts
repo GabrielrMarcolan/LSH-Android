@@ -11,7 +11,7 @@ jest.mock('expo-secure-store', () => ({
 }));
 
 import { PALETTES, PALETTE_NAMES } from '../src/palettes';
-import { colors, font, buildColors, contrast, loadThemeName, saveThemeName, THEME_KEY } from '../src/theme';
+import { colors, font, buildColors, contrast, loadThemeName, saveThemeName, themePickerNote, THEME_KEY } from '../src/theme';
 
 beforeEach(() => {
   mockStore.clear();
@@ -67,4 +67,9 @@ describe('theme (default palette, old tokens)', () => {
   it('uses a monospace heading font', () => {
     expect(font.mono).toBe('monospace');
   });
+});
+
+test('themePickerNote asks to reopen only when the pick differs', () => {
+  expect(themePickerNote('Classic Green', 'Classic Green')).toBe('');
+  expect(themePickerNote('Classic Green', 'Ice Blue')).toBe('Close and reopen LSH to apply.');
 });

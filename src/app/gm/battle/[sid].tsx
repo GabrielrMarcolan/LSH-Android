@@ -17,12 +17,14 @@ import type { Cell } from '../../../battle/board';
 import { Toast } from '../../../ui/Toast';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Button, Row } from '../../../ui/kit';
-import { colors, font, spacing } from '../../../theme';
+import { colors, radius, spacing, type } from '../../../theme';
 
 type Mode = 'select' | 'paint' | 'fog' | 'door';
 const MODES: { key: Mode; label: string }[] = [
   { key: 'select', label: 'SELECT' }, { key: 'paint', label: 'PAINT' }, { key: 'fog', label: 'FOG' }, { key: 'door', label: 'DOOR' },
 ];
+/** (a sub-panel's way back to the session menu, not the screen header's back) */
+const BACK_LABEL = 'BACK';
 /** The GM sees through the fog (the PC shades it 165/255 black). */
 const GM_FOG_OPACITY = 0.65;
 
@@ -211,7 +213,7 @@ function GmBattleScreen() {
                   <Row style={{ gap: spacing.sm, flexWrap: 'wrap' }}>
                     <Chip label="PICK IMAGE" onPress={() => { void pickImage(); }} disabled={busy} />
                     <Chip label="REMOVE" danger onPress={() => { void run(() => store().removeBackground()); }} disabled={busy || !background} />
-                    <Chip label="BACK" onPress={() => setPanel('session')} />
+                    <Chip label={BACK_LABEL} onPress={() => setPanel('session')} />
                   </Row>
                   <Row style={{ marginTop: spacing.md, gap: spacing.md, alignItems: 'center' }}>
                     <Text style={st.muted}>OPACITY</Text>
@@ -245,8 +247,8 @@ function GmBattleScreen() {
               {brushList.map((b) => (
                 <Pressable key={String(b.key)} onPress={() => setBrush(String(b.key))} accessibilityRole="button" accessibilityLabel={b.label}>
                   <View style={[st.chip, brush === b.key && st.chipOn, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-                    <View style={{ width: 12, height: 12, backgroundColor: brushColor(b, state.session.terrains ?? []), borderWidth: 1, borderColor: colors.line }} />
-                    <Text style={{ color: brush === b.key ? colors.green : colors.muted, fontFamily: font.mono, fontSize: 12 }}>{b.label}</Text>
+                    <View style={{ width: 12, height: 12, backgroundColor: brushColor(b, state.session.terrains ?? []), borderWidth: 1, borderColor: colors.line, borderRadius: 3 }} />
+                    <Text style={{ color: brush === b.key ? colors.accent : colors.muted, fontSize: type.caption }}>{b.label}</Text>
                   </View>
                 </Pressable>
               ))}
@@ -304,16 +306,16 @@ function GmBattleScreen() {
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  status: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 12 },
+  status: { flex: 1, color: colors.accent, fontSize: type.caption },
   modes: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  sub: { flexGrow: 0, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: colors.panel },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
+  sub: { flexGrow: 0, backgroundColor: colors.card },
+  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent },
   chipDanger: { color: colors.error, borderColor: colors.error },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  head: { color: colors.green, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.sm },
-  value: { color: colors.text, fontFamily: font.mono, fontSize: 16, minWidth: 48, textAlign: 'center' },
-  name: { flex: 1, color: colors.text, fontFamily: font.mono, fontWeight: '700' },
-  pinPanel: { padding: spacing.sm, borderTopWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, minHeight: 52 },
+  head: { color: colors.muted, fontSize: type.caption, fontWeight: '600', marginBottom: spacing.sm },
+  value: { color: colors.text, fontSize: type.body, minWidth: 48, textAlign: 'center' },
+  name: { flex: 1, color: colors.text, fontWeight: '700' },
+  pinPanel: { padding: spacing.md, backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, minHeight: 52 },
 });

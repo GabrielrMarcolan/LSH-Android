@@ -8,7 +8,7 @@ import { mergeSettings } from '../../gm/format';
 import { CampaignShell } from '../../gm/CampaignShell';
 import { LoadState, st } from '../../gm/Shell';
 import { Button, Field, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, radius, spacing } from '../../theme';
 
 export default function CampaignRoute() {
   const signedIn = useRequireSession('/gm/campaign');
@@ -80,14 +80,14 @@ function Tools({ data }: { data: CampaignData }) {
       {data.npc_points.length === 0 ? <Text style={st.muted}>No NPCs yet.</Text> : data.npc_points.map((n) => (
         <View key={n.id} style={st.card}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Text style={{ color: colors.text, fontFamily: font.mono }}>{n.name}</Text>
-            <Text style={{ color: colors.green, fontFamily: font.mono }}>{n.balance}</Text>
+            <Text style={{ color: colors.text }}>{n.name}</Text>
+            <Text style={{ color: colors.accent }}>{n.balance}</Text>
           </Row>
           {npc === n.name ? (
             <View style={{ marginTop: spacing.sm }}>
               <Text style={st.label}>{`BASE POINTS FOR ${n.name.toUpperCase()} (0-${data.npc_points_max})`}</Text>
               <TextInput value={balance} onChangeText={(v) => setBalance(v.replace(/\D/g, ''))} keyboardType="number-pad" accessibilityLabel="New balance"
-                style={{ color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, fontFamily: font.mono }} />
+                style={{ color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm }} />
               <Row style={{ gap: spacing.sm, marginTop: spacing.sm }}>
                 <View style={{ flex: 1 }}><Button label="SAVE" disabled={busy || !balanceOk}
                   onPress={() => { void run(() => store().setNpcPoints(n.name, Number(balance))).then((ok) => { if (ok) setNpc(null); }); }} /></View>

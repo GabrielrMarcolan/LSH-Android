@@ -76,7 +76,7 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
     <View style={{ padding: spacing.md, gap: spacing.sm }}>
       <Text style={{ color: colors.accent, fontWeight: '700' }}>YOU // {pin.name}</Text>
       {vitalsRest ? <Text style={{ color: colors.text, fontSize: 12 }}>{vitalsRest}</Text> : null}
-      {hasHp ? <Meter label="VIDA" current={pin.hp} max={pin.max_hp} color={VIDA_COLOR} /> : null}
+      {hasHp ? <Meter label="VIDA" current={pin.hp} max={pin.max_hp} color={hpBar(pin)?.color ?? VIDA_COLOR} /> : null}
       {hasFv ? <Meter label="FV" current={pin.fv} max={pin.max_fv} color={FV_COLOR} /> : null}
       {pin.actions ? <Text style={{ color: colors.accent, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
       {lines.map((l, i) => <Text key={i} style={{ color: l.startsWith('⏳') ? colors.warning : CONDITION_COLOR, fontSize: 12 }}>{l}</Text>)}

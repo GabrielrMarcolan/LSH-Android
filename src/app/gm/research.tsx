@@ -11,7 +11,7 @@ import {
 import { canGrant, canRevoke, grantNeedsAsk, parseWhole, revokeQuestion } from '../../gm/format';
 import { Choices, GmShell, LoadState, st } from '../../gm/Shell';
 import { Button, Field, Muted, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 
 export default function GmResearchRoute() {
   const signedIn = useRequireSession('/gm/research');
@@ -69,10 +69,10 @@ function GmResearchScreen() {
       {userId !== null && !state ? <LoadState loadError={loadError} retry={() => pick(userId)} what="THE RESEARCH" /> : null}
       {state ? (
         <View>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>{topLine(state)}</Text>
+          <Text style={{ color: colors.accent, fontWeight: '700' }}>{topLine(state)}</Text>
           {groupTrees(state.nodes).map((g) => (
             <View key={g.tree}>
-              <Text style={{ color: g.color, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>{g.title}</Text>
+              <Text style={{ color: g.color, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>{g.title}</Text>
               {g.nodes.map((node) => {
                 const done = String(node.status).toUpperCase() === 'DONE';
                 const active = String(node.status).toUpperCase() === 'ACTIVE';
@@ -81,8 +81,8 @@ function GmResearchScreen() {
                   <View key={node.node_key} style={{ borderLeftWidth: 3, borderLeftColor: done ? g.color : active ? ACTIVE_COLOR : colors.line, paddingLeft: spacing.sm, marginLeft: (Number(node.tier) - 1) * 8, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line }}>
                     <Text style={{ color: done || isReady(node) ? colors.text : colors.muted, fontWeight: '700' }}>{`${tierLabel(Number(node.tier))} · ${node.name}`}</Text>
                     <Muted>{String(node.effect || '')}</Muted>
-                    <Text style={{ color: colors.muted, fontFamily: font.mono }}>{costLine(node)}</Text>
-                    <Text style={{ color: done ? g.color : active ? ACTIVE_COLOR : WARN_COLOR, fontFamily: font.mono }}>{statusLine(node)}</Text>
+                    <Text style={{ color: colors.muted }}>{costLine(node)}</Text>
+                    <Text style={{ color: done ? g.color : active ? ACTIVE_COLOR : WARN_COLOR }}>{statusLine(node)}</Text>
                     {done && node.choice ? <Text style={st.muted}>{`CHOICE: ${choiceLabel(node)}`}</Text> : null}
                     <Row>
                       {canGrant(node) ? <View style={{ flex: 1 }}><Button label="GRANT" onPress={() => grant(node)} disabled={busy} /></View> : null}
@@ -94,7 +94,7 @@ function GmResearchScreen() {
                         <Text style={{ color: colors.text, marginBottom: spacing.xs }}>{choiceQuestion(node)}</Text>
                         {choiceOptions(node).length === 0 ? <Text style={{ color: WARN_COLOR }}>{NO_POWER_TEXT}</Text> : choiceOptions(node).map((o) => (
                           <Pressable key={o.value} onPress={() => setAsk({ ...a, choice: o.value })} accessibilityRole="radio" accessibilityState={{ selected: a.choice === o.value }}>
-                            <Text style={{ color: a.choice === o.value ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>{`${a.choice === o.value ? '◉' : '○'} ${o.label}`}</Text>
+                            <Text style={{ color: a.choice === o.value ? colors.accent : colors.text, paddingVertical: spacing.xs }}>{`${a.choice === o.value ? '◉' : '○'} ${o.label}`}</Text>
                           </Pressable>
                         ))}
                         <Row>

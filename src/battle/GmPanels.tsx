@@ -7,20 +7,20 @@ import { useRouter } from 'expo-router';
 import { useGmBattle } from '../store/gmBattle';
 import type { ConditionAdd, MenuItem, RequestRow } from '../api/gmBattle';
 import { Chip } from './Panels';
+import { FV_COLOR } from '../ficha/format';
 import { Stepper } from '../ui/Stepper';
 import { Field } from '../ui/kit';
 import {
-  attackKeys, attackLabel, attributeLabel, conditionLines, fvBar, hpBar, turnLine, vitalsLine,
+  CONDITION_COLOR, attackKeys, attackLabel, attributeLabel, conditionLines, fvBar, hpBar, turnLine, vitalsLine,
 } from './format';
 import {
   DELETE_PIN_QUESTION, bulkAmounts, menuActions, menuSignature, pinSignature, requestAmount, requestBody, submenu, wholeOf, type RequestLocal,
 } from './gm';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Loose = { [key: string]: any };
-const mono = { fontFamily: font.mono } as const;
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm } as const;
-const label = { color: colors.muted, ...mono, fontSize: 10 } as const;
+const label = { color: colors.muted, fontSize: type.caption } as const;
 type Run = <T>(call: () => Promise<T>, after?: (r: T) => void) => Promise<boolean>;
 
 // ------------------------------------------------------------------ pin card
@@ -65,20 +65,20 @@ export function PinPanel({ state, pin, busy, run }: { state: Loose; pin: Loose; 
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: colors.green, ...mono, fontWeight: '700' }} numberOfLines={1}>
+      <Text style={{ color: colors.accent, fontWeight: '700' }} numberOfLines={1}>
         {String(pin.name)}  //  {String(pin.kind)}{pin.hidden ? '  //  HIDDEN' : ''}{turn ? '  //  ITS TURN' : ''}
       </Text>
-      <Text style={{ color: colors.text, ...mono, fontSize: 12 }}>{vitalsLine(pin, phase) || '-'}</Text>
+      <Text style={{ color: colors.text, fontSize: type.caption }}>{vitalsLine(pin, phase) || '-'}</Text>
       {hp ? <Bar fraction={hp.fraction} color={hp.color} /> : null}
-      {fv !== null ? <Bar fraction={fv} color="#4da3ff" /> : null}
-      {turn && pin.actions ? <Text style={{ color: colors.green, ...mono, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
+      {fv !== null ? <Bar fraction={fv} color={FV_COLOR} /> : null}
+      {turn && pin.actions ? <Text style={{ color: colors.accent, fontSize: type.caption }}>{turnLine(pin)}</Text> : null}
       {!turn && pin.move_left !== null && pin.move_left !== undefined && phase === 'BATTLE' ? (
-        <Text style={{ color: colors.muted, ...mono, fontSize: 11 }}>👣 {pin.move_left} BLOCKS LEFT</Text>
+        <Text style={{ color: colors.muted, fontSize: type.caption }}>👣 {pin.move_left} BLOCKS LEFT</Text>
       ) : null}
 
       {conditions.map((c, i) => (
         <View key={`${c.name}-${i}`} style={{ gap: spacing.xs }}>
-          <Text style={{ color: '#ffb36b', fontSize: 12 }}>{lines[i]}</Text>
+          <Text style={{ color: CONDITION_COLOR, fontSize: type.caption }}>{lines[i]}</Text>
           <View style={wrap}>
             {c.custom?.save ? <Chip label="ROLL SAVE" tone="amber" disabled={busy} onPress={() => { void run(() => store().rollSave(pid, String(c.name))); }} /> : null}
             <Chip label="REMOVE" tone="red" disabled={busy} onPress={() => { void run(() => store().removeCondition(pid, String(c.name))); }} />
@@ -190,13 +190,13 @@ function AddCondition({ pin, pins, choices, busy, onAdd }: {
     onAdd(body);
   }
   return (
-    <View style={{ gap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: 6 }}>
+    <View style={{ gap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md }}>
       <View style={wrap}>
         {choices.map((c) => <Chip key={c.name} label={c.name + (c.summary ? `  //  ${c.summary}` : '')} tone="amber" selected={name === c.name} onPress={() => pick(c)} />)}
       </View>
       {choice ? (
         <>
-          {choice.tip ? <Text style={{ color: colors.muted, fontSize: 11 }}>{choice.tip}</Text> : null}
+          {choice.tip ? <Text style={{ color: colors.muted, fontSize: type.caption }}>{choice.tip}</Text> : null}
           <Stepper label="ROUNDS" hint="0 = until it is removed" value={rounds} range={{ min: 0, max: 99 }} onChange={setRounds} />
           <Text style={label}>ORIGIN</Text>
           <View style={wrap}>
@@ -234,14 +234,14 @@ function NpcAttacks({ pid, busy, run, list }: {
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={label}>NPC ATTACKS (tap = aim, hold = edit)</Text>
-      {list === null ? <Text style={{ color: colors.muted, fontSize: 12 }}>Loading…</Text>
-        : list.attacks.length === 0 ? <Text style={{ color: colors.muted, fontSize: 12 }}>{list.empty_text}</Text>
+      {list === null ? <Text style={{ color: colors.muted, fontSize: type.caption }}>Loading…</Text>
+        : list.attacks.length === 0 ? <Text style={{ color: colors.muted, fontSize: type.caption }}>{list.empty_text}</Text>
           : list.attacks.map((a) => (
             <View key={a.index} style={{ gap: spacing.xs }}>
               <Chip label={a.text} selected={aim?.pin === pid && aim.index === a.index} disabled={busy || !a.enabled}
                 onPress={() => { setMenu(null); void store().startAim({ pin: pid, key: `npc:${a.index}`, label: a.name, index: a.index, name: a.name }); }}
                 onLongPress={() => setMenu(menu === a.index ? null : a.index)} />
-              <Text style={{ color: colors.muted, fontSize: 11 }}>{a.tip}</Text>
+              <Text style={{ color: colors.muted, fontSize: type.caption }}>{a.tip}</Text>
               {menu === a.index ? (
                 <View style={wrap}>
                   <Chip label="EDIT" onPress={() => router.push(`/gm/battle/attack?pin=${pid}&index=${a.index}&name=${encodeURIComponent(a.name)}` as any)} />
@@ -265,7 +265,7 @@ export function RequestsPanel({ rows, bulk, busy, run }: {
   const [locals, setLocals] = useState<Record<number, RequestLocal | undefined>>({});
   const store = useGmBattle.getState;
   const patch = (id: number, p: RequestLocal) => setLocals((l) => ({ ...l, [id]: { ...l[id], ...p } }));
-  if (rows.length === 0) return <Text style={{ color: colors.muted, fontSize: 12 }}>No requests or reactions waiting.</Text>;
+  if (rows.length === 0) return <Text style={{ color: colors.muted, fontSize: type.caption }}>No requests or reactions waiting.</Text>;
   return (
     <View style={{ gap: spacing.md }}>
       {bulk?.enabled ? (
@@ -285,7 +285,7 @@ export function RequestsPanel({ rows, bulk, busy, run }: {
 function NumBox({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <TextInput value={String(value)} keyboardType="number-pad" onChangeText={(t) => { const n = wholeOf(t.replace(/[^0-9]/g, '') || '0'); if (n !== null) onChange(n); }}
-      style={{ minWidth: 70, borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, color: colors.text, ...mono }} />
+      style={{ minWidth: 70, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm, color: colors.text, }} />
   );
 }
 
@@ -297,8 +297,8 @@ function RequestCard({ row, local, busy, onChange, onResolve }: {
   const enabled = new Set(picker?.perk_enabled[choice] ?? []);
   const ticks = local?.perks ?? [];
   return (
-    <View style={{ gap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: 6, backgroundColor: colors.panel }}>
-      {row.lines.map((l, i) => <Text key={i} style={{ color: i === 0 ? colors.text : colors.muted, fontSize: 12, fontWeight: i === 0 ? '700' : '400' }}>{l}</Text>)}
+    <View style={{ gap: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.card }}>
+      {row.lines.map((l, i) => <Text key={i} style={{ color: i === 0 ? colors.text : colors.muted, fontSize: type.caption, fontWeight: i === 0 ? '700' : '400' }}>{l}</Text>)}
       {row.amount_editable ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Text style={label}>AMOUNT</Text>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, StyleSheet, Switch, Text } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import * as link from '../../native/link';
@@ -9,13 +9,17 @@ import { useGm } from '../../store/gm';
 import { useGmCampaign } from '../../store/gmCampaign';
 import { API_LEVEL } from '../../api/client';
 import { KEEP_OPEN_TEXT, useUpdate } from '../../update/check';
-import { Body, Button, Card, ListRow, Muted, Row, Screen, Title } from '../../ui/kit';
+import { Body, Button, Card, ListRow, Muted, Row, Screen, SectionLabel, Title } from '../../ui/kit';
 import { Chip } from '../../ui/Chip';
 import { displayLabel } from '../../ui/look';
-import { colors, spacing, type } from '../../theme';
+import { PALETTES, PALETTE_NAMES, type PaletteName } from '../../palettes';
+import { colors, currentThemeName, loadThemeName, saveThemeName, spacing, themePickerNote, type } from '../../theme';
 
 const st = StyleSheet.create({
   list: { paddingVertical: spacing.xs },
+  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, marginBottom: spacing.sm },
+  swatch: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  swatchDot: { width: 16, height: 16, borderRadius: 8 },
   switchLabel: { color: colors.text, fontSize: type.body, flex: 1 },
 });
 
@@ -33,6 +37,7 @@ export default function Mais() {
   const [background, setBackground] = useState(false);
   const [note, setNote] = useState('');
   const [updateNote, setUpdateNote] = useState('');
+  const [picked, setPicked] = useState<PaletteName>(() => loadThemeName());
 
   const gameId = current?.game.gameId;
   useEffect(() => {
@@ -129,6 +134,25 @@ export default function Mais() {
         {user.is_admin || gmMenu ? nav('GM', '/gm') : null}
         {auditAllowed ? nav('AUDIT LOG', '/audit') : null}
         {nav('STORAGE', '/storage')}
+      </Card>
+
+      <SectionLabel>THEME</SectionLabel>
+      <Card>
+        <View style={st.swatches}>
+          {PALETTE_NAMES.map((name) => {
+            const p = PALETTES[name];
+            const on = picked === name;
+            return (
+              <Pressable key={name} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: on }}
+                onPress={() => { saveThemeName(name); setPicked(name); }}
+                style={[st.swatch, { backgroundColor: p.bg, borderWidth: on ? 3 : 1, borderColor: on ? colors.text : colors.line }]}>
+                <View style={[st.swatchDot, { backgroundColor: p.accent }]} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={{ color: colors.text, fontSize: type.small }}>{picked}</Text>
+        {themePickerNote(currentThemeName, picked) ? <Muted>{themePickerNote(currentThemeName, picked)}</Muted> : null}
       </Card>
 
       <Card>

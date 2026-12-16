@@ -7,7 +7,7 @@ import type { BankForm, BankRow } from '../../api/gmCampaign';
 import { CampaignShell } from '../../gm/CampaignShell';
 import { Choices, LoadState, st } from '../../gm/Shell';
 import { Button, Field, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 
 export default function BankRoute() {
   const signedIn = useRequireSession('/gm/bank');
@@ -54,7 +54,7 @@ function BankScreen() {
           <Button label="NEW" onPress={() => void open(null)} disabled={busy} />
           {rows.length === 0 ? <Text style={st.muted}>The bank is empty.</Text> : rows.map((r) => (
             <View key={r.id} style={st.card}>
-              <Text style={{ color: colors.text, fontFamily: font.mono }}>{r.label}</Text>
+              <Text style={{ color: colors.text }}>{r.label}</Text>
               <Row style={{ gap: spacing.sm, marginTop: spacing.sm }}>
                 <View style={{ flex: 1 }}><Button label="EDIT" kind="plain" onPress={() => void open(r.id)} disabled={busy} /></View>
                 <View style={{ flex: 1 }}><Button label="DELETE" kind="danger" onPress={() => confirmDelete(r)} disabled={busy} /></View>
@@ -67,6 +67,8 @@ function BankScreen() {
   );
 }
 
+/** (the form's previous-step button, not the screen header's back) */
+const STEP_BACK = 'BACK';
 const STEPS: { title: string; keys: string[] }[] = [
   { title: 'BASICS', keys: ['title', 'danger', 'description'] },
   { title: 'DETAILS', keys: ['threats', 'recommended_team', 'intel', 'relocation_risk', 'inferential_report', 'image_url', 'thumbnail_url'] },
@@ -114,15 +116,15 @@ function MissionForm({ form, id, onDone }: { form: BankForm; id: number | null; 
             return (
               <Pressable key={e.id} onPress={() => setEnemyIds(on ? enemyIds.filter((x) => x !== e.id) : [...enemyIds, e.id])}
                 accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={{ paddingVertical: spacing.xs }}>
-                <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono }}>{on ? '☑ ' : '☐ '}{e.label}</Text>
+                <Text style={{ color: on ? colors.accent : colors.text }}>{on ? '☑ ' : '☐ '}{e.label}</Text>
               </Pressable>
             );
           })}
         </View>
       ) : null}
-      {formError ? <Text style={{ color: colors.error, fontFamily: font.mono, marginTop: spacing.sm }}>{formError}</Text> : null}
+      {formError ? <Text style={{ color: colors.error, marginTop: spacing.sm }}>{formError}</Text> : null}
       <Row style={{ gap: spacing.sm, marginTop: spacing.lg }}>
-        <View style={{ flex: 1 }}><Button label="BACK" kind="plain" disabled={step === 0 || busy} onPress={() => setStep(step - 1)} /></View>
+        <View style={{ flex: 1 }}><Button label={STEP_BACK} kind="plain" disabled={step === 0 || busy} onPress={() => setStep(step - 1)} /></View>
         <View style={{ flex: 1 }}>
           {last ? <Button label="SAVE" disabled={busy || !(values.title ?? '').trim()} onPress={() => void save()} />
             : <Button label="NEXT" onPress={() => setStep(step + 1)} />}

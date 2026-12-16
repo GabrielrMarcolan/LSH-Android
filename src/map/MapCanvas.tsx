@@ -6,7 +6,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 import { Image, PanResponder, Pressable, Text, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Polygon, Polyline } from 'react-native-svg';
 import type { MapPlot } from '../api/map';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 import {
   MAP_HEIGHT, MAP_WIDTH, clampView, fitView, hitPlot, limitsFor, panBy, pinchView, polygonAnchor, toImage, toScreen, zoomAt,
   type Box, type Point, type View as MapView,
@@ -59,7 +59,7 @@ function Ping({ at, mission }: { at: Point; mission: any }) {
   const kind = pingKind(mission) as PingKind;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: at.x - 9, top: at.y - 9, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: color, backgroundColor: 'rgba(5,9,8,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color, fontSize: 10, fontWeight: '700', lineHeight: 12 }}>{GLYPH[kind]}</Text>
+      <Text style={{ color, fontSize: 12, fontWeight: '700', lineHeight: 14 }}>{GLYPH[kind]}</Text>
     </View>
   );
 }
@@ -68,9 +68,9 @@ function Plate({ at, plot, selected, below, compact }: { at: Point; plot: MapPlo
   const color = plotColor(plot);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: at.x - 90, width: 180, top: at.y + (below ? 15 : -14), alignItems: 'center' }}>
-      <View style={{ backgroundColor: 'rgba(5,9,8,0.91)', borderRadius: 4, borderWidth: selected ? 2 : 1, borderColor: selected ? ACCENT : color, paddingHorizontal: 6, paddingVertical: 1 }}>
-        <Text style={{ color: '#eef4ef', fontSize: 11, fontWeight: '700' }} numberOfLines={1}>{String(plot.name ?? '')}</Text>
-        {compact ? null : <Text style={{ color, fontSize: 8, fontWeight: '600' }} numberOfLines={1}>{labelTag(plot)}</Text>}
+      <View style={{ backgroundColor: colors.overlay, borderRadius: 6, borderWidth: selected ? 2 : 1, borderColor: selected ? ACCENT : color, paddingHorizontal: 6, paddingVertical: 1 }}>
+        <Text style={{ color: '#eef4ef', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>{String(plot.name ?? '')}</Text>
+        {compact ? null : <Text style={{ color, fontSize: 12, fontWeight: '600' }} numberOfLines={1}>{labelTag(plot)}</Text>}
       </View>
     </View>
   );
@@ -174,23 +174,23 @@ export function MapCanvas({ plots, imageUri, selected, onSelect, onMapTap, draft
           </React.Fragment>
         );
       })}
-      {!imageUri ? <Text pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: spacing.sm, textAlign: 'center', color: colors.muted, fontFamily: font.mono, fontSize: 11 }}>NO MAP IMAGE</Text> : null}
+      {!imageUri ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: spacing.sm, alignItems: 'center' }}><Text style={{ color: colors.muted, fontSize: 12, backgroundColor: colors.overlay, borderRadius: 6, overflow: 'hidden', paddingHorizontal: spacing.sm, paddingVertical: 2 }}>NO MAP IMAGE</Text></View> : null}
       <View style={{ position: 'absolute', right: spacing.sm, top: spacing.sm, gap: spacing.xs }}>
         {['+', '−', '⌖'].map((s) => (
           <Pressable key={s} onPress={() => (s === '⌖' ? apply(fitView(box)) : step(s === '+' ? 1.4 : 1 / 1.4))} accessibilityLabel={s === '⌖' ? 'CENTER MAP' : s === '+' ? 'ZOOM IN' : 'ZOOM OUT'}
-            style={{ width: 40, height: 40, borderRadius: 6, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(14,22,18,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: colors.green, fontSize: 20, fontFamily: font.mono }}>{s}</Text>
+            style={{ width: 40, height: 40, borderRadius: radius.md, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: colors.accent, fontSize: 20 }}>{s}</Text>
           </Pressable>
         ))}
       </View>
-      <View pointerEvents="box-none" style={{ position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: 'rgba(14,22,18,0.92)', borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.xs }}>
+      <View pointerEvents="box-none" style={{ position: 'absolute', left: spacing.sm, top: spacing.sm, backgroundColor: colors.overlay, borderRadius: radius.md, padding: spacing.sm }}>
         <Pressable onPress={() => setKeyOpen((o) => !o)} accessibilityLabel="MAP KEY">
-          <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 10, fontWeight: '700' }}>MAP KEY {keyOpen ? '−' : '+'}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '600' }}>MAP KEY {keyOpen ? '−' : '+'}</Text>
         </Pressable>
         {keyOpen ? legendRows().map((r) => (
           <View key={r.text} pointerEvents="none" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
             <View style={{ width: 12, height: 12, borderRadius: r.kind === 'ping' ? 6 : 2, backgroundColor: r.kind === 'fill' ? r.color : 'transparent', borderWidth: r.kind === 'ping' ? 2 : 0, borderColor: r.color }} />
-            <Text style={{ color: colors.text, fontFamily: font.mono, fontSize: 10 }}>{r.text}</Text>
+            <Text style={{ color: colors.text, fontSize: 12 }}>{r.text}</Text>
           </View>
         )) : null}
       </View>

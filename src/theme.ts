@@ -72,3 +72,8 @@ export function contrast(a: string, b: string): number {
 
 export const theme = { colors, font, spacing, radius, type };
 export default theme;
+
+// Shown under the picker after a pick: the palette is built once at startup, so it applies on the next open.
+export function themePickerNote(current: PaletteName, picked: PaletteName): string {
+  return current === picked ? '' : 'Close and reopen LSH to apply.';
+}

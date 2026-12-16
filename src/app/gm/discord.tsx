@@ -10,7 +10,7 @@ import { LoadState, st } from '../../gm/Shell';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Toast } from '../../ui/Toast';
 import { Button, Field, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing } from '../../theme';
 
 export default function DiscordRoute() {
   const signedIn = useRequireSession('/gm/discord');
@@ -67,8 +67,8 @@ function Webhooks() {
         return (
           <View key={c.key} style={st.card}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <Text style={{ color: colors.text, fontFamily: font.mono }}>{c.label}</Text>
-              <Text style={{ color: set ? colors.green : colors.muted, fontFamily: font.mono, fontWeight: '700' }}>{set ? 'SET' : 'NOT SET'}</Text>
+              <Text style={{ color: colors.text }}>{c.label}</Text>
+              <Text style={{ color: set ? colors.accent : colors.muted, fontWeight: '700' }}>{set ? 'SET' : 'NOT SET'}</Text>
             </Row>
             <Field label={set ? 'REPLACE WITH' : 'URL'} value={urls[c.key] ?? ''} onChangeText={(v) => setUrls({ ...urls, [c.key]: v })}
               secure placeholder="Leave blank to keep it" />

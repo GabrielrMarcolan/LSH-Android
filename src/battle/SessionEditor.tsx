@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import type { SessionForm } from '../api/gmBattle';
 import { Stepper } from '../ui/Stepper';
 import { Button, Field, Row } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
+import { displayLabel } from '../ui/look';
 
 export type SessionValues = { title: string; cols: number; rows: number };
 
@@ -26,8 +27,8 @@ export function SessionEditor({ form, initial, all, label, busy, onSubmit, onCan
   }
 
   return (
-    <View style={{ marginTop: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, borderRadius: 6 }}>
-      <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.sm }}>{label.toUpperCase()}</Text>
+    <View style={{ marginTop: spacing.md, padding: spacing.lg, backgroundColor: colors.card, borderRadius: radius.lg }}>
+      <Text style={{ color: colors.muted, fontSize: type.caption, fontWeight: '600', marginBottom: spacing.sm }}>{displayLabel(label)}</Text>
       <Field label={form.name.label.toUpperCase()} value={title} onChangeText={(v) => setTitle(v.slice(0, form.name.max))} placeholder={form.name.placeholder} autoCapitalize="sentences" />
       <Stepper label={form.cols.label} value={cols} range={{ min: form.cols.min, max: form.cols.max }} onChange={setCols} />
       <Stepper label={form.rows.label} value={rows} range={{ min: form.rows.min, max: form.rows.max }} onChange={setRows} />
