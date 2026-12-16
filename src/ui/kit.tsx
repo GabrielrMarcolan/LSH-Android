@@ -9,7 +9,8 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
+import { displayLabel } from './look';
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   if (!scroll) return <View style={st.screen}>{children}</View>;
@@ -43,27 +44,72 @@ export function Button({
   onPress,
   kind = 'primary',
   disabled,
+  small,
 }: {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'danger' | 'plain';
+  kind?: 'primary' | 'secondary' | 'danger' | 'plain';
   disabled?: boolean;
+  small?: boolean;
 }) {
+  const textColor =
+    kind === 'primary' ? colors.onAccent : kind === 'danger' ? colors.error : kind === 'plain' ? colors.muted : colors.text;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
       style={({ pressed }) => [
         st.btn,
+        small && st.btnSmall,
+        kind === 'primary' && { backgroundColor: colors.accent },
+        kind === 'secondary' && { backgroundColor: colors.cardHigh },
         kind === 'danger' && st.btnDanger,
-        kind === 'plain' && st.btnPlain,
         disabled && { opacity: 0.4 },
         pressed && { opacity: 0.7 },
       ]}
     >
-      <Text style={[st.btnText, kind === 'danger' && { color: colors.error }, kind === 'plain' && { color: colors.muted }]}>
-        {label.toUpperCase()}
-      </Text>
+      <Text style={[st.btnText, small && { fontSize: type.small }, { color: textColor }]}>{displayLabel(label)}</Text>
+    </Pressable>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[st.card, style]}>{children}</View>;
+}
+
+export function SectionLabel({ children }: { children: React.ReactNode }) {
+  return <Text style={st.section}>{typeof children === 'string' ? displayLabel(children) : children}</Text>;
+}
+
+/** A row meant to sit inside a Card; pass `first` on the first row of a list to omit the hairline above it. */
+export function ListRow({
+  title,
+  subtitle,
+  right,
+  onPress,
+  chevron,
+  first,
+}: {
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+  chevron?: boolean;
+  first?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={({ pressed }) => [st.listRow, !first && st.listRowLine, pressed && { opacity: 0.7 }]}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={st.listTitle}>{title}</Text>
+        {subtitle ? <Text style={st.listSub}>{subtitle}</Text> : null}
+      </View>
+      {right}
+      {chevron ? <Text style={st.chevron}>›</Text> : null}
     </Pressable>
   );
 }
@@ -85,9 +131,10 @@ export function Field({
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   multiline?: boolean;
 }) {
+  const [focused, setFocused] = React.useState(false);
   return (
     <View style={{ marginBottom: spacing.md }}>
-      <Text style={st.label}>{label}</Text>
+      <Text style={st.label}>{displayLabel(label)}</Text>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -97,7 +144,9 @@ export function Field({
         placeholder={placeholder}
         multiline={multiline}
         placeholderTextColor={colors.muted}
-        style={[st.input, multiline && { minHeight: 90, textAlignVertical: 'top' }]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[st.input, focused && { borderColor: colors.accent }, multiline && { minHeight: 90, textAlignVertical: 'top' }]}
       />
     </View>
   );
@@ -106,31 +155,38 @@ export function Field({
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: spacing.lg },
-  title: { color: colors.green, fontFamily: font.mono, fontSize: 22, fontWeight: '700', marginBottom: spacing.md },
-  body: { color: colors.text, fontSize: 15, marginBottom: spacing.sm },
-  muted: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm },
+  title: { color: colors.text, fontSize: type.title, fontWeight: '600', marginBottom: spacing.md },
+  body: { color: colors.text, fontSize: type.body, marginBottom: spacing.sm },
+  muted: { color: colors.muted, fontSize: type.small, marginBottom: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   btn: {
-    borderWidth: 1,
-    borderColor: colors.green,
-    borderRadius: 6,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    minHeight: 48,
+    borderRadius: radius.pill,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xl,
     alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: spacing.sm,
   },
-  btnDanger: { borderColor: colors.error },
-  btnPlain: { borderColor: 'transparent' },
-  btnText: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  btnSmall: { minHeight: 36, paddingHorizontal: spacing.lg },
+  btnDanger: { borderWidth: 1, borderColor: colors.error, backgroundColor: 'transparent' },
+  btnText: { fontWeight: '600', fontSize: type.body, textAlign: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.md },
+  section: { color: colors.muted, fontSize: type.caption, fontWeight: '600', marginTop: spacing.md, marginBottom: spacing.sm },
+  listRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  listRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  listTitle: { color: colors.text, fontSize: type.body },
+  listSub: { color: colors.muted, fontSize: type.small, marginTop: 2 },
+  chevron: { color: colors.muted, fontSize: type.heading },
+  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   input: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.card,
     color: colors.text,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: 6,
+    borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    fontSize: 15,
+    fontSize: type.body,
   },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { stepValue, type Range } from '../ficha/edit';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 /** − value +, inside `range` (none: unbounded). */
 export function Stepper({ label, value, range, onChange, hint, step = 1 }: {
@@ -26,10 +26,10 @@ export function Stepper({ label, value, range, onChange, hint, step = 1 }: {
 }
 
 const st = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.line },
-  label: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
-  hint: { color: colors.muted, fontSize: 11 },
-  btn: { width: 44, height: 40, borderWidth: 1, borderColor: colors.green, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  btnText: { color: colors.green, fontFamily: font.mono, fontSize: 20, fontWeight: '700' },
-  value: { width: 36, textAlign: 'center', color: colors.text, fontFamily: font.mono, fontSize: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  label: { color: colors.text, fontSize: type.body },
+  hint: { color: colors.muted, fontSize: type.caption },
+  btn: { width: 44, height: 44, backgroundColor: colors.cardHigh, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  btnText: { color: colors.text, fontSize: 20, fontWeight: '600' },
+  value: { minWidth: 36, textAlign: 'center', color: colors.text, fontSize: type.body },
 });

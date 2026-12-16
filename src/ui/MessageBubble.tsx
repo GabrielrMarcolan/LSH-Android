@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'rea
 import type { Attachment, Message } from '../api/chat';
 import { formatSize } from '../chat/attachmentRules';
 import { formatTime } from '../chat/format';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Props = {
   message: Message;
@@ -32,7 +32,7 @@ export function MessageBubble({ message, mine, showSender, busyAttachmentId, onO
               <View style={st.chip}>
                 <Text style={st.chipName} numberOfLines={1}>{a.file_name}</Text>
                 <Text style={st.chipSize}>{formatSize(a.size_bytes)}</Text>
-                {busyAttachmentId === a.id ? <ActivityIndicator size="small" color={colors.green} /> : null}
+                {busyAttachmentId === a.id ? <ActivityIndicator size="small" color={colors.accent} /> : null}
               </View>
             </Pressable>
           ))}
@@ -59,19 +59,19 @@ const st = StyleSheet.create({
   wrapMine: { justifyContent: 'flex-end' },
   wrapOther: { justifyContent: 'flex-start' },
   column: { maxWidth: '80%' },
-  bubble: { backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: spacing.sm },
-  mine: { borderColor: colors.green },
-  sender: { color: colors.amber, fontFamily: font.mono, fontSize: 12, marginBottom: 2 },
-  text: { color: colors.text, fontSize: 15 },
-  time: { color: colors.muted, fontSize: 11, alignSelf: 'flex-end', marginTop: 2 },
+  bubble: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.sm },
+  mine: { backgroundColor: colors.cardHigh },
+  sender: { color: colors.warning, fontSize: type.caption, fontWeight: '600', marginBottom: 2 },
+  text: { color: colors.text, fontSize: type.body },
+  time: { color: colors.muted, fontSize: type.caption, alignSelf: 'flex-end', marginTop: 2 },
   attachment: { marginBottom: spacing.xs },
-  thumb: { width: 200, height: 200, borderRadius: 6, backgroundColor: colors.bg },
+  thumb: { width: 200, height: 200, borderRadius: radius.md, backgroundColor: colors.bg },
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs },
-  chipName: { flexShrink: 1, color: colors.green, fontFamily: font.mono, fontSize: 13 },
-  chipSize: { color: colors.muted, fontSize: 12 },
+  chipName: { flexShrink: 1, color: colors.accent, fontSize: type.small },
+  chipSize: { color: colors.muted, fontSize: type.caption },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 3 },
   reactionsMine: { justifyContent: 'flex-end' },
-  reaction: { borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingHorizontal: spacing.sm, paddingVertical: 2, backgroundColor: colors.panel },
-  reactionMine: { borderColor: colors.green, backgroundColor: colors.bg },
-  reactionText: { color: colors.text, fontSize: 13 },
+  reaction: { borderWidth: 1, borderColor: 'transparent', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2, backgroundColor: colors.card },
+  reactionMine: { borderColor: colors.accent, backgroundColor: colors.bg },
+  reactionText: { color: colors.text, fontSize: type.small },
 });

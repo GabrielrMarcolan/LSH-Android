@@ -65,7 +65,7 @@ describe('tab icons', () => {
     const layout = fs.readFileSync(path.join(ROOT, 'src/app/(tabs)/_layout.tsx'), 'utf8');
     expect(layout).not.toContain("display: 'none'");
     for (const name of TAB_NAMES) expect(layout).toContain(`tabBarIcon: tabIcon('${name}')`);
-    expect(layout).toContain('tabBarActiveTintColor: colors.green');
+    expect(layout).toContain('tabBarActiveTintColor: colors.accent');
     expect(layout).toContain('tabBarInactiveTintColor: colors.muted');
   });
 });

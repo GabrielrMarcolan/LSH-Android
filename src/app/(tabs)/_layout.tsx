@@ -6,7 +6,7 @@ import { totalUnread, useChat } from '../../store/chat';
 import * as chatApi from '../../api/chat';
 import { rememberRoute, toGamesList } from '../../notify/pending';
 import { resumableTab } from '../../notify/route';
-import { colors, font } from '../../theme';
+import { colors } from '../../theme';
 import { TAB_ICONS, type TabName } from '../../ui/icons';
 
 /** The tab's glyph (assets/icons/tabs, drawn like the PC's arsenal icons), tinted green when active, muted if not. */
@@ -75,10 +75,10 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarStyle: { backgroundColor: colors.panel, borderTopColor: colors.line },
-        tabBarActiveTintColor: colors.green,
+        tabBarStyle: { backgroundColor: colors.card, borderTopWidth: 0, elevation: 0 },
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontFamily: font.mono, fontSize: 11, fontWeight: '700' },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
       }}
     >
       <Tabs.Screen name="chat" options={{ title: 'CHAT', tabBarIcon: tabIcon('chat'), tabBarBadge: unread > 0 ? unread : undefined }} />

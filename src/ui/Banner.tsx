@@ -6,7 +6,7 @@ import { addLinkListener } from '../native/link';
 import { useLinkAlert } from '../store/session';
 import { useChat } from '../store/chat';
 import { openRoute, routeFor, shouldBanner } from '../notify/route';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Note = { title: string; body: string; route: string | null };
 
@@ -68,15 +68,15 @@ const st = StyleSheet.create({
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    backgroundColor: colors.panel,
-    borderColor: colors.green,
-    borderWidth: 1,
-    borderRadius: 6,
+    backgroundColor: colors.card,
+    borderLeftColor: colors.info,
+    borderLeftWidth: 4,
+    borderRadius: radius.lg,
     padding: spacing.md,
     zIndex: 10,
     elevation: 10,
   },
-  alert: { borderColor: colors.error },
-  title: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
-  body: { color: colors.text, fontSize: 14, marginTop: spacing.xs },
+  alert: { borderLeftColor: colors.error },
+  title: { color: colors.text, fontWeight: '600', fontSize: type.body },
+  body: { color: colors.muted, fontSize: type.small, marginTop: spacing.xs },
 });

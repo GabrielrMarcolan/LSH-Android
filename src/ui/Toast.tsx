@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createToastTimer, feedback, getFeedbackSeq, subscribeFeedbackSeq, toastKey } from './feedback';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 /** The bar pinned above the bottom inset: red refusals, green results. Tap to dismiss; it dismisses itself
  *  after a few seconds, and a new message restarts the wait. `onDismiss` clears whatever fed it. */
@@ -28,12 +28,12 @@ export function Toast({ error, notice, onDismiss }: { error?: string | null; not
       accessibilityRole="alert"
       style={{
         position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: insets.bottom + spacing.lg,
-        backgroundColor: colors.panel, borderWidth: 1, borderColor: fb.kind === 'error' ? colors.error : colors.green,
-        borderRadius: 6, padding: spacing.md,
+        backgroundColor: colors.card, borderLeftWidth: 4, borderLeftColor: fb.kind === 'error' ? colors.error : colors.accent,
+        borderRadius: radius.lg, padding: spacing.md,
       }}
     >
-      <Text style={{ color: fb.kind === 'error' ? colors.error : colors.green }}>{fb.text}</Text>
-      <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 11, marginTop: spacing.xs }}>TAP TO DISMISS</Text>
+      <Text style={{ color: fb.kind === 'error' ? colors.error : colors.accent, fontSize: type.body }}>{fb.text}</Text>
+      <Text style={{ color: colors.muted, fontSize: type.caption, marginTop: spacing.xs }}>Tap to dismiss</Text>
     </Pressable>
   );
 }
