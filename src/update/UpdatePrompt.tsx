@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEEP_OPEN_TEXT, useUpdate } from './check';
-import { colors, font, radius, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 
 /** "UPDATE AVAILABLE X.Y.Z" with UPDATE / LATER; LATER hides it until the next start. */
 export function UpdatePrompt() {

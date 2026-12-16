@@ -10,6 +10,8 @@ export function Chip({ label, color = colors.muted, selected, onPress }: {
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={onPress ? { selected: !!selected } : undefined}
       style={[st.chip, { borderColor: color }, selected && { backgroundColor: colors.cardHigh }]}
     >
       <Text style={[st.text, { color }, selected && { fontWeight: '600' }]}>{label}</Text>

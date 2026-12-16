@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as link from '../native/link';
 import { Button } from '../ui/kit';
-import { colors, font, radius, spacing } from '../theme';
+import { colors, radius, spacing } from '../theme';
 
 export const CRASH_TITLE = 'LSH closed unexpectedly last time.';
 

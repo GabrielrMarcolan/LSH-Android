@@ -18,6 +18,8 @@ describe('displayLabel', () => {
     ['ESQUADRÕES', 'Esquadrões'],
     ['AÇÃO É ÓTIMA', 'Ação é ótima'],
     ['D&D SYSTEM', 'D&D system'],
+    ['FV', 'FV'],
+    ['ROLL FV', 'Roll FV'],
   ])('%s -> %s', (a, b) => expect(displayLabel(a)).toBe(b));
 });
 

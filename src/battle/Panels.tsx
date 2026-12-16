@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { colors, radius, spacing, type } from '../theme';
 import { Meter } from '../ui/Meter';
+import { FV_COLOR, VIDA_COLOR } from '../ficha/format';
 import type { PerkOption } from '../api/battle';
 import {
   CONDITION_COLOR, INSTINCT_PERK, KIND_COLORS, REACTION_HELP, STATE_COLORS, STEEL_PERK, TARGET_COLORS, attackKeys, attackLabel, attributeLabel,
@@ -46,7 +47,7 @@ export function TurnStrip({ state, selected, onPick }: { state: Loose; selected:
                 <Text style={{ color: colors.muted, fontSize: type.caption }}>{current ? '▶ NOW' : next ? 'NEXT' : ''} {badge}</Text>
               </View>
             </View>
-            <Text numberOfLines={1} style={{ color: STATE_COLORS[pin.state] ?? colors.accent, fontSize: type.caption, marginTop: 3 }}>
+            <Text style={{ color: STATE_COLORS[pin.state] ?? colors.accent, fontSize: type.caption, marginTop: 3 }}>
               {stateText(pin)}{hp ? `  ${hp.text}` : ''}
             </Text>
             {conditions.length ? <Text numberOfLines={1} style={{ color: CONDITION_COLOR, fontSize: type.caption }}>{conditions.join(' · ')}</Text> : null}
@@ -75,8 +76,8 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
     <View style={{ padding: spacing.md, gap: spacing.sm }}>
       <Text style={{ color: colors.accent, fontWeight: '700' }}>YOU // {pin.name}</Text>
       {vitalsRest ? <Text style={{ color: colors.text, fontSize: 12 }}>{vitalsRest}</Text> : null}
-      {hasHp ? <Meter label="VIDA" current={pin.hp} max={pin.max_hp} color={hpBar(pin)?.color} /> : null}
-      {hasFv ? <Meter label="FV" current={pin.fv} max={pin.max_fv} color={colors.info} /> : null}
+      {hasHp ? <Meter label="VIDA" current={pin.hp} max={pin.max_hp} color={VIDA_COLOR} /> : null}
+      {hasFv ? <Meter label="FV" current={pin.fv} max={pin.max_fv} color={FV_COLOR} /> : null}
       {pin.actions ? <Text style={{ color: colors.accent, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
       {lines.map((l, i) => <Text key={i} style={{ color: l.startsWith('⏳') ? colors.warning : CONDITION_COLOR, fontSize: 12 }}>{l}</Text>)}
       {!pin.sheet_id ? <Text style={{ color: colors.muted, fontSize: 12 }}>No ficha linked: only d20 rolls.</Text> : null}

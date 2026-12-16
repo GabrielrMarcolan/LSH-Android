@@ -8,7 +8,7 @@ import { EmptyState, LoadingState } from '../../ui/States';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
-import { colors, spacing, radius, type } from '../../theme';
+import { colors, spacing, radius, type as fontSize } from '../../theme';
 
 export default function NewRoute() {
   const signedIn = useRequireSession('/documents/new');
@@ -98,10 +98,10 @@ function NewScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: type.caption },
+  muted: { color: colors.muted, fontSize: fontSize.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
+  label: { color: colors.muted, fontSize: fontSize.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chip: { color: colors.muted, fontSize: fontSize.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   chipOn: { color: colors.accent, borderColor: colors.accent, backgroundColor: colors.cardHigh },
 });

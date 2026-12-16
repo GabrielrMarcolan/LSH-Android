@@ -78,6 +78,7 @@ export default function FichaTab() {
               chevron
               right={line.down ? <View style={st.downDot} /> : undefined}
               title={line.title}
+              color={line.down ? colors.error : undefined}
               subtitle={line.stats}
               onPress={() => router.push(`/ficha/${item.id}`)}
             />

@@ -1,6 +1,6 @@
 import { colors } from '../theme';
 
-const ACRONYMS = new Set(['GM', 'HP', 'LSH', 'PC', 'BP', 'ID', 'QR', 'SAN', 'XP', 'AP', 'DM', 'OK', 'URL', 'PIN', 'API', 'NPC', 'D&D']);
+const ACRONYMS = new Set(['GM', 'HP', 'LSH', 'PC', 'BP', 'ID', 'QR', 'SAN', 'XP', 'AP', 'DM', 'OK', 'URL', 'PIN', 'API', 'NPC', 'FV', 'D&D']);
 
 /** All-caps labels (every cased letter uppercase) become sentence case, keeping known acronyms; anything else is returned as is. */
 export function displayLabel(s: string): string {

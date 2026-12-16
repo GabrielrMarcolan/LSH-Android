@@ -90,6 +90,7 @@ export function ListRow({
   onPress,
   chevron,
   first,
+  color,
 }: {
   title: string;
   subtitle?: string;
@@ -97,16 +98,19 @@ export function ListRow({
   onPress?: () => void;
   chevron?: boolean;
   first?: boolean;
+  /** Tints the title and subtitle (e.g. a down character in red). */
+  color?: string;
 }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
       style={({ pressed }) => [st.listRow, !first && st.listRowLine, pressed && { opacity: 0.7 }]}
     >
       <View style={{ flex: 1 }}>
-        <Text style={st.listTitle}>{title}</Text>
-        {subtitle ? <Text style={st.listSub}>{subtitle}</Text> : null}
+        <Text style={[st.listTitle, color ? { color } : null]}>{title}</Text>
+        {subtitle ? <Text style={[st.listSub, color ? { color } : null]}>{subtitle}</Text> : null}
       </View>
       {right}
       {chevron ? <Text style={st.chevron}>›</Text> : null}
