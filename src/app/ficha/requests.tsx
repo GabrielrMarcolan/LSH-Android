@@ -9,8 +9,10 @@ import * as api from '../../api/sheets';
 import type { SheetRequest } from '../../api/sheets';
 import { decidedLine, requestRow } from '../../ficha/edit';
 import { formatTime } from '../../chat/format';
-import { Button, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { Button, Card, Row, SectionLabel } from '../../ui/kit';
+import { EmptyState } from '../../ui/States';
+import { colors, radius, spacing, type } from '../../theme';
 
 export default function RequestsRoute() {
   const { game } = useLocalSearchParams<{ game?: string }>();
@@ -61,19 +63,15 @@ function RequestsScreen() {
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={() => router.back()} /></View>
-        <Text style={st.title}>{admin ? 'FICHA REQUESTS' : 'MY FICHA REQUESTS'}</Text>
-        <View style={{ width: 90 }} />
-      </View>
+      <ScreenHeader title={admin ? 'FICHA REQUESTS' : 'MY FICHA REQUESTS'} onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
         {error ? <Text style={st.error}>{error}</Text> : null}
-        <Text style={st.section}>{`WAITING (${pending.length})`}</Text>
-        {pending.length === 0 ? <Text style={st.muted}>Nothing waiting.</Text> : null}
+        <SectionLabel>{`WAITING (${pending.length})`}</SectionLabel>
+        {pending.length === 0 ? <EmptyState title="Nothing waiting." /> : null}
         {pending.map((r) => {
           const row = requestRow(r);
           return (
-            <View key={r.id} style={st.card}>
+            <Card key={r.id}>
               <Text style={st.who}>{`${row.who} // ${row.ficha || '-'}`}</Text>
               <Text style={st.muted}>{`${row.what}  ·  ${formatTime(row.when)}`}</Text>
               <Text style={st.summary}>{row.summary}</Text>
@@ -91,12 +89,12 @@ function RequestsScreen() {
               ) : (
                 <Button label="TAKE BACK" kind="danger" disabled={busy} onPress={() => void takeBack(r)} />
               )}
-            </View>
+            </Card>
           );
         })}
-        <Text style={st.section}>DECIDED (LATEST)</Text>
-        {done.length === 0 ? <Text style={st.muted}>Nothing decided yet.</Text> : null}
-        {done.map((r) => <Text key={r.id} style={st.done}>{decidedLine(r)}</Text>)}
+        <SectionLabel>DECIDED (LATEST)</SectionLabel>
+        {done.length === 0 ? <EmptyState title="Nothing decided yet." /> : null}
+        {done.length > 0 ? <Card>{done.map((r) => <Text key={r.id} style={st.done}>{decidedLine(r)}</Text>)}</Card> : null}
       </ScrollView>
     </View>
   );
@@ -104,14 +102,10 @@ function RequestsScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 16, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  section: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14, marginTop: spacing.md, marginBottom: spacing.sm },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.sm },
   error: { color: colors.error, marginBottom: spacing.sm },
-  card: { borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.md, marginBottom: spacing.md },
-  who: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
-  summary: { color: colors.text, fontSize: 14, marginBottom: spacing.sm },
-  input: { backgroundColor: colors.panel, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginBottom: spacing.sm },
-  done: { color: colors.text, fontSize: 13, marginBottom: spacing.xs },
+  who: { color: colors.text, fontWeight: '600', fontSize: type.body },
+  summary: { color: colors.text, fontSize: type.small, marginBottom: spacing.sm },
+  input: { backgroundColor: colors.cardHigh, color: colors.text, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: type.body, marginBottom: spacing.sm },
+  done: { color: colors.text, fontSize: type.small, marginBottom: spacing.xs },
 });

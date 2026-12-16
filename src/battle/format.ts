@@ -58,6 +58,10 @@ export function hpBar(pin: Loose): { fraction: number; color: string; text: stri
   return { fraction, color: fraction > 0.6 ? '#45db88' : fraction > 0.3 ? '#e6c45a' : '#ff4d5a', text: `${pin.hp}/${pin.max_hp}` };
 }
 
+/** The orange of condition lines and tags on the phone (text) and its border tint. */
+export const CONDITION_COLOR = '#ffb36b';
+export const CONDITION_BORDER = '#8a5a2a';
+
 /** The FV bar (only the pins whose ficha the viewer owns carry it). */
 export function fvBar(pin: Loose): number | null {
   if (pin.fv === null || pin.fv === undefined || !pin.max_fv) return null;

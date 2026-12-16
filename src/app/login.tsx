@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { login, type LshError } from '../api/client';
@@ -10,8 +10,10 @@ import * as accountsStore from '../store/accounts';
 import type { SavedAccount } from '../store/accounts';
 import { openAfterSignIn } from '../notify/pending';
 import { Avatar } from '../ui/Avatar';
-import { Button, Field, Muted, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Button, Field, Muted } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { LoadingState } from '../ui/States';
+import { colors, radius, spacing, type } from '../theme';
 
 function nameOf(a: SavedAccount): string {
   return a.displayName || a.username || 'Saved account';
@@ -45,11 +47,9 @@ export default function Login() {
 
   if (!game) {
     return (
-      <Screen>
-        <Title>SIGN IN</Title>
-        <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{messages.unknownGame}</Text>
-        <Button label="BACK" onPress={() => router.replace('/')} />
-      </Screen>
+      <PushedScreen title="SIGN IN" onBack={() => router.replace('/')}>
+        <Text style={st.error}>{messages.unknownGame}</Text>
+      </PushedScreen>
     );
   }
 
@@ -119,9 +119,8 @@ export default function Login() {
 
   if (!showForm) {
     return (
-      <Screen>
-        <Title>{game.name}</Title>
-        {saved === null ? <Muted>Loading...</Muted> : <Muted>Choose an account</Muted>}
+      <PushedScreen title={game.name} onBack={() => router.replace('/')}>
+        {saved === null ? <LoadingState text="Loading..." /> : <Muted>Choose an account</Muted>}
         {(saved ?? []).map((a) => (
           <Pressable
             key={a.userId}
@@ -129,37 +128,38 @@ export default function Login() {
             onLongPress={() => confirmForget(a)}
             disabled={busy !== null}
             accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.panel, borderColor: colors.line,
-              borderWidth: 1, borderRadius: 6, padding: spacing.md, marginTop: spacing.sm,
-              opacity: busy !== null && busy !== a.userId ? 0.5 : 1 }}
+            style={({ pressed }) => [st.account, { opacity: busy !== null && busy !== a.userId ? 0.5 : pressed ? 0.7 : 1 }]}
           >
             {/* No userId: the picture cache belongs to the session, maybe of another game. */}
             <Avatar name={nameOf(a)} />
             <View style={{ marginLeft: spacing.md, flex: 1 }}>
-              <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 16 }}>{nameOf(a)}</Text>
+              <Text style={st.accountName}>{nameOf(a)}</Text>
               <Muted>{a.username || 'Name appears after the next sign-in'}</Muted>
               {busy === a.userId ? <Muted>Connecting...</Muted> : null}
             </View>
           </Pressable>
         ))}
         {saved && saved.length > 0 ? <Muted>Long-press an account to forget it.</Muted> : null}
-        {error ? <Text style={{ color: colors.error, marginVertical: spacing.sm }}>{error}</Text> : null}
+        {error ? <Text style={[st.error, { marginVertical: spacing.sm }]}>{error}</Text> : null}
         <Button label="ADD ANOTHER ACCOUNT" onPress={addAnother} disabled={busy !== null} />
-        <Button label="BACK" kind="plain" onPress={() => router.replace('/')} />
-      </Screen>
+      </PushedScreen>
     );
   }
 
   return (
-    <Screen>
-      <Title>{game.name}</Title>
+    <PushedScreen title={game.name} onBack={() => {
+        if (saved && saved.length > 0) { setForm(false); setError(''); } else router.replace('/');
+      }}>
       <Field label="USERNAME" value={username} onChangeText={setUsername} />
       <Field label="PASSWORD" value={password} onChangeText={setPassword} secure />
-      {error ? <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error}</Text> : null}
+      {error ? <Text style={[st.error, { marginBottom: spacing.sm }]}>{error}</Text> : null}
       <Button label="SIGN IN" onPress={() => void submit()} disabled={busy !== null || !username.trim() || !password} />
-      <Button label="BACK" kind="plain" onPress={() => {
-        if (saved && saved.length > 0) { setForm(false); setError(''); } else router.replace('/');
-      }} />
-    </Screen>
+    </PushedScreen>
   );
 }
+
+const st = StyleSheet.create({
+  error: { color: colors.error, fontSize: type.body },
+  account: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.sm },
+  accountName: { color: colors.text, fontWeight: '600', fontSize: type.body },
+});

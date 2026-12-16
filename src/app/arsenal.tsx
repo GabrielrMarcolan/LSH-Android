@@ -13,16 +13,18 @@ import { actionFailure } from '../ui/feedback';
 import { ItemIcon } from '../ui/ItemIcon';
 import { rowIconKey } from '../ui/icons';
 import { Toast } from '../ui/Toast';
-import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Body, Button, Card, Muted, Row, SectionLabel } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { ErrorState, LoadingState } from '../ui/States';
+import { colors, spacing } from '../theme';
 
 export default function ArsenalRoute() {
   const signedIn = useRequireSession('/arsenal');
   return signedIn ? <ArsenalScreen /> : null;
 }
 
-function Heading({ children }: { children: React.ReactNode }) {
-  return <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>{children}</Text>;
+function Heading({ children }: { children: string }) {
+  return <SectionLabel>{children}</SectionLabel>;
 }
 
 function ArsenalScreen() {
@@ -65,29 +67,16 @@ function ArsenalScreen() {
     void useResources.getState().loadHistory();
   }
 
-  const header = (
-    <>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Title>ARSENAL & RECURSOS</Title>
-        <Pressable onPress={() => router.back()} accessibilityRole="button"><Text style={{ color: colors.muted, fontFamily: font.mono }}>BACK</Text></Pressable>
-      </Row>
-    </>
-  );
-
   const toast = <Toast error={fail || error} notice={notice} onDismiss={() => { setNotice(''); setFail(''); useResources.getState().clearError(); }} />;
 
   if (!data) {
     return (
       <View style={{ flex: 1 }}>
-      <Screen>
-        {header}
+      <PushedScreen title="ARSENAL & RECURSOS" onBack={() => router.back()}>
         {loadErrors.arsenal ? (
-          <>
-            <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadErrors.arsenal}</Text>
-            <Button label="RETRY" onPress={retry} />
-          </>
-        ) : <Muted>LOADING THE ARSENAL...</Muted>}
-      </Screen>
+          <ErrorState message={loadErrors.arsenal} onRetry={retry} />
+        ) : <LoadingState text="LOADING THE ARSENAL..." />}
+      </PushedScreen>
       {toast}
       </View>
     );
@@ -127,8 +116,7 @@ function ArsenalScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-    <Screen>
-      {header}
+    <PushedScreen title="ARSENAL & RECURSOS" onBack={() => router.back()}>
       <Body>{balanceLine(offer.grade, offer.resources, offer.data)}</Body>
 
       <Heading>MY LOADOUT (THE CART)</Heading>
@@ -137,24 +125,24 @@ function ArsenalScreen() {
         const id = (row.id ?? row.item_id) as number;
         const q = Number(row.quantity) || 0;
         return (
-          <View key={id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
+          <Card key={id}>
             <Row style={{ justifyContent: 'space-between' }}>
               <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.category} size={32} inactive={!isActive(row.active)} /></View>
               <Text style={{ color: colors.text, flex: 1 }}>{`${roman(Number(row.tier) || 1)}  ${row.name}${q > 1 ? `  ×${q}` : ''}`}</Text>
-              <Text style={{ color: colors.amber, fontFamily: font.mono, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
+              <Text style={{ color: colors.warning, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
               <View style={{ width: 56 }}><Button label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>
               <View style={{ width: 56 }}><Button label="+" onPress={() => run(() => useResources.getState().cartAdd(id))} /></View>
             </Row>
             <Muted>{cartDetail(row)}</Muted>
-          </View>
+          </Card>
         );
       })}
       <Body>{cartTotalLine(total, offer.resources, offer.data, empty)}</Body>
-      {short && !empty ? <Text style={{ color: colors.error, fontWeight: '700', marginBottom: spacing.sm }}>{NOT_ENOUGH}</Text> : null}
-      <Text style={{ color: colors.muted, fontFamily: font.mono, marginBottom: spacing.xs }}>BUY FOR</Text>
+      {short && !empty ? <Text style={{ color: colors.error, fontWeight: '600', marginBottom: spacing.sm }}>{NOT_ENOUGH}</Text> : null}
+      <SectionLabel>BUY FOR</SectionLabel>
       {options.map((o) => (
         <Pressable key={o.id} onPress={() => setPicked(o.id)} accessibilityRole="radio" accessibilityState={{ selected: o.id === target.id }}>
-          <Text style={{ color: o.id === target.id ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>
+          <Text style={{ color: o.id === target.id ? colors.accent : colors.text, paddingVertical: spacing.xs }}>
             {`${o.id === target.id ? '◉' : '○'} ${o.label}`}
           </Text>
         </Pressable>
@@ -169,34 +157,31 @@ function ArsenalScreen() {
       <Heading>AVAILABLE ARSENAL</Heading>
       {categories.map((c) => (
         <View key={c}>
-          <Text style={{ color: colors.amber, fontFamily: font.mono, marginTop: spacing.sm, marginBottom: spacing.xs }}>{c}</Text>
+          <SectionLabel>{c}</SectionLabel>
           {offer.items.filter((it) => String(it.category || 'UTILIDADES').toUpperCase() === c).map((it) => (
-            <View key={it.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm, opacity: it.locked ? 0.55 : 1 }}>
+            <Card key={it.id} style={{ opacity: it.locked ? 0.55 : 1 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(it)} category={c} inactive={!isActive(it.active)} /></View>
-                <Text style={{ color: colors.text, flex: 1, fontWeight: '700' }}>{arsenalTitle(it)}</Text>
-                <Text style={{ color: colors.amber, fontFamily: font.mono }}>{priceText(it.resource_cost, it.data_cost)}</Text>
+                <Text style={{ color: colors.text, flex: 1, fontWeight: '600' }}>{arsenalTitle(it)}</Text>
+                <Text style={{ color: colors.warning }}>{priceText(it.resource_cost, it.data_cost)}</Text>
               </Row>
-              {it.effect ? <Text style={{ color: colors.green, fontFamily: font.mono }}>{String(it.effect)}</Text> : null}
+              {it.effect ? <Text style={{ color: colors.accent }}>{String(it.effect)}</Text> : null}
               {it.description ? <Muted>{String(it.description)}</Muted> : null}
               <Muted>{detailLine(it, admin)}</Muted>
               <Button label="ADD TO CART" onPress={() => run(() => useResources.getState().cartAdd(it.id))} disabled={!!it.locked || !isActive(it.active)} />
-            </View>
+            </Card>
           ))}
         </View>
       ))}
 
       <Heading>ECONOMY HISTORY</Heading>
       {loadErrors.history ? (
-        <>
-          <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadErrors.history}</Text>
-          <Button label="RETRY" onPress={retry} />
-        </>
-      ) : history === null ? <Muted>LOADING...</Muted>
+        <ErrorState message={loadErrors.history} onRetry={retry} />
+      ) : history === null ? <LoadingState text="LOADING..." />
         : history.length === 0 ? <Muted>NOTHING YET</Muted>
           : history.map((h, i) => <Muted key={h.id ?? i}>{historyLine(h)}</Muted>)}
       <View style={{ height: 120 }} />
-    </Screen>
+    </PushedScreen>
     {toast}
     </View>
   );

@@ -5,7 +5,8 @@ import { RESET_CODE, useResources } from '../store/resources';
 import { useSession } from '../store/session';
 import { useGmCatalog } from '../store/gmCatalog';
 import { GmGive } from './GmGive';
-import { Button, Row } from '../ui/kit';
+import { Button, Card, Row, SectionLabel } from '../ui/kit';
+import { ErrorState, LoadingState } from '../ui/States';
 import { ItemIcon } from '../ui/ItemIcon';
 import { rowIconKey } from '../ui/icons';
 import { QuantityAsk } from './QuantityAsk';
@@ -13,7 +14,7 @@ import {
   canChangeLoad, donateQuestion, donateResultText, donateWorth, effectText, initialLoad, inventoryNote, itemTitle, kindLabel,
   loadQuestion, needsQuantity, resultText, rowButtons, stateText, useQuestion,
 } from './format';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
 
 type Ask = 'donate' | 'mine' | 'shared' | 'remove' | null;
 
@@ -43,7 +44,7 @@ export function InventorySection({ sid, editable, onResult, onFail }: {
     }
   }
 
-  const head = <Text style={st.section}>INVENTÁRIO  ·  what this ficha has (only these can be equipped)</Text>;
+  const head = <SectionLabel>INVENTÁRIO  ·  what this ficha has (only these can be equipped)</SectionLabel>;
 
   if (revoked === sid) {
     return <View>{head}<Text style={st.error}>{error || 'The server does not let you see this inventory.'}</Text></View>;
@@ -53,11 +54,8 @@ export function InventorySection({ sid, editable, onResult, onFail }: {
       <View>
         {head}
         {loadError ? (
-          <>
-            <Text style={st.error}>{loadError}</Text>
-            <Button label="RETRY" onPress={() => void useResources.getState().openInventory(sid)} />
-          </>
-        ) : <Text style={st.muted}>LOADING INVENTORY...</Text>}
+          <ErrorState message={loadError} onRetry={() => void useResources.getState().openInventory(sid)} />
+        ) : <LoadingState text="LOADING INVENTORY..." />}
       </View>
     );
   }
@@ -125,10 +123,10 @@ function ItemRow({ row, editable, admin, act, onResult, onFail }: {
   }
 
   return (
-    <View style={[st.item, row.equipped && { borderColor: colors.green }]}>
+    <Card style={[st.item, row.equipped && { borderColor: colors.accent }]}>
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.icon_category} size={32} /></View>
-        <Text style={[st.name, row.equipped && { color: colors.green }]}>{itemTitle(row)}</Text>
+        <Text style={[st.name, row.equipped && { color: colors.accent }]}>{itemTitle(row)}</Text>
         <Text style={st.kind}>{kindLabel(row)}</Text>
       </Row>
       {stateText(row) ? <Text style={st.state}>{stateText(row)}</Text> : null}
@@ -143,7 +141,7 @@ function ItemRow({ row, editable, admin, act, onResult, onFail }: {
           <Row style={{ flexWrap: 'wrap' }}>
             {b.loads.map((l) => (
               <Pressable key={l} onPress={() => setPicked(l)} accessibilityRole="radio" accessibilityState={{ selected: l === picked }}>
-                <Text style={{ color: l === picked ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs, paddingRight: spacing.md }}>
+                <Text style={{ color: l === picked ? colors.accent : colors.text, paddingVertical: spacing.xs, paddingRight: spacing.md }}>
                   {`${l === picked ? '◉' : '○'} ${l}`}
                 </Text>
               </Pressable>
@@ -173,16 +171,15 @@ function ItemRow({ row, editable, admin, act, onResult, onFail }: {
           onCancel={() => setAsk(null)}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const st = StyleSheet.create({
-  section: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14, marginTop: spacing.md, marginBottom: spacing.sm },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.xs },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   error: { color: colors.error, marginBottom: spacing.sm },
-  item: { borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.md, marginBottom: spacing.sm },
-  name: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 14, flex: 1 },
-  kind: { color: colors.muted, fontFamily: font.mono, fontSize: 12 },
-  state: { color: colors.amber, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  item: { borderWidth: 1, borderColor: 'transparent', borderRadius: radius.lg, marginBottom: spacing.sm },
+  name: { color: colors.text, fontWeight: '600', fontSize: type.body, flex: 1 },
+  kind: { color: colors.muted, fontSize: type.caption },
+  state: { color: colors.warning, fontSize: type.caption, marginBottom: spacing.xs },
 });

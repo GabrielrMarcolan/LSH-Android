@@ -5,8 +5,9 @@ import { useChat } from '../../store/chat';
 import { conversationTitle, filterConversations, formatTime, sortConversations } from '../../chat/format';
 import { useAvatars } from '../../chat/avatars';
 import { Avatar } from '../../ui/Avatar';
-import { Button, Row, Title } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Button, Card, Row, Title } from '../../ui/kit';
+import { EmptyState } from '../../ui/States';
+import { colors, radius, spacing, type } from '../../theme';
 
 export default function ChatTab() {
   const router = useRouter();
@@ -34,16 +35,17 @@ export default function ChatTab() {
         <TextInput value={search} onChangeText={setSearch} placeholder="Search conversations" placeholderTextColor={colors.muted}
           autoCapitalize="none" autoCorrect={false} style={st.search} />
       </View>
+      <Card style={st.listCard}>
       <FlatList
         data={rows}
         keyExtractor={(c) => String(c.id)}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}
-        ListEmptyComponent={<Text style={st.empty}>{search ? 'No conversations match.' : 'No conversations yet.'}</Text>}
-        renderItem={({ item: c }) => {
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}
+        ListEmptyComponent={<EmptyState title={search ? 'No conversations match.' : 'No conversations yet.'} />}
+        renderItem={({ item: c, index }) => {
           const title = conversationTitle(c);
           const isOnline = c.type === 'DM' && c.dm_user_id != null && online.includes(c.dm_user_id);
           return (
-            <Pressable style={st.item} onPress={() => router.push(`/chat/${c.id}`)}>
+            <Pressable style={({ pressed }) => [st.item, index > 0 && st.itemLine, pressed && { opacity: 0.7 }]} onPress={() => router.push(`/chat/${c.id}`)}>
               <View>
                 <Avatar userId={c.type === 'DM' ? c.dm_user_id : null} name={title} />
                 {isOnline ? <View style={st.dot} /> : null}
@@ -57,6 +59,7 @@ export default function ChatTab() {
           );
         }}
       />
+      </Card>
     </View>
   );
 }
@@ -64,12 +67,13 @@ export default function ChatTab() {
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   head: { padding: spacing.lg, paddingBottom: spacing.sm },
-  search: { backgroundColor: colors.panel, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line },
-  name: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 15 },
-  tag: { color: colors.muted, fontFamily: font.mono, fontSize: 11 },
-  dot: { position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.green, borderWidth: 2, borderColor: colors.bg },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  badgeText: { color: colors.bg, fontFamily: font.mono, fontWeight: '700', fontSize: 12 },
-  empty: { color: colors.muted, textAlign: 'center', padding: spacing.xl },
+  search: { backgroundColor: colors.card, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: type.body },
+  listCard: { flex: 1, marginHorizontal: spacing.lg, paddingVertical: spacing.xs },
+  item: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  itemLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  name: { color: colors.text, fontWeight: '600', fontSize: type.body },
+  tag: { color: colors.muted, fontSize: type.caption, marginTop: 2 },
+  dot: { position: 'absolute', right: 0, bottom: 0, width: 11, height: 11, borderRadius: 6, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.card },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  badgeText: { color: colors.onAccent, fontWeight: '700', fontSize: type.caption },
 });

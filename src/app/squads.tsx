@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useRequireSession } from '../notify/useRequireSession';
 import { RESET_CODE } from '../store/resources';
@@ -13,15 +13,15 @@ import {
   toggle, userLabel,
 } from '../squads/format';
 import { Toast } from '../ui/Toast';
-import { Body, Button, Field, Muted, Row, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Body, Button, Card, Field, Muted, Row, SectionLabel } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { EmptyState, ErrorState, LoadingState } from '../ui/States';
+import { colors, spacing, type } from '../theme';
 
 export default function SquadsRoute() {
   const signedIn = useRequireSession('/squads');
   return signedIn ? <SquadsScreen /> : null;
 }
-
-const box = { marginTop: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel } as const;
 
 function SquadsScreen() {
   const router = useRouter();
@@ -73,13 +73,6 @@ function SquadsScreen() {
   const leaderId = leader !== null && leaders.some((u) => u.id === leader) ? leader : leaders[0]?.id ?? null;
 
   const toast = <Toast error={fail || error} notice={notice} onDismiss={() => { setNotice(''); setFail(''); useSquads.getState().clearError(); }} />;
-  const header = (
-    <Row style={{ justifyContent: 'space-between' }}>
-      <Title>ESQUADRÕES</Title>
-      <Pressable onPress={() => router.back()} accessibilityRole="button"><Text style={{ color: colors.muted, fontFamily: font.mono }}>BACK</Text></Pressable>
-    </Row>
-  );
-
   function create() {
     if (!name.trim()) { setFail('Choose a squad name, members, and a member as operations leader.'); return; }
     const ids = memberIds(chosen, me!.id, admin);
@@ -102,47 +95,41 @@ function SquadsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
-        {header}
-        {loadError ? (
-          <>
-            <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadError}</Text>
-            <Button label="RETRY" onPress={retry} />
-          </>
-        ) : null}
-        {squads === null && !loadError ? <Muted>LOADING SQUADS...</Muted> : null}
+      <PushedScreen title="ESQUADRÕES" onBack={() => router.back()}>
+        {loadError ? <ErrorState message={loadError} onRetry={retry} /> : null}
+        {squads === null && !loadError ? <LoadingState text="LOADING SQUADS..." /> : null}
 
         {squads !== null ? (
           <>
             <Button label={creating ? 'CANCEL' : 'CREATE SQUAD'} kind={creating ? 'plain' : 'primary'} onPress={() => setCreating(!creating)} />
             {creating ? (
-              <View style={box}>
+              <Card>
                 <Field label="SQUAD NAME" value={name} onChangeText={setName} autoCapitalize="sentences" />
-                <Text style={{ color: colors.muted, fontFamily: font.mono, marginBottom: spacing.xs }}>CHOOSE SQUAD MEMBERS</Text>
+                <SectionLabel>CHOOSE SQUAD MEMBERS</SectionLabel>
                 {pickable(users, me.id).map((u) => {
                   const on = chosen.includes(u.id);
                   return (
                     <Pressable key={u.id} onPress={() => setChosen(toggle(chosen, u.id))} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-                      <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>{`${on ? '[x]' : '[ ]'} ${userLabel(u)}`}</Text>
+                      <Text style={{ color: on ? colors.accent : colors.text, paddingVertical: spacing.xs }}>{`${on ? '[x]' : '[ ]'} ${userLabel(u)}`}</Text>
                     </Pressable>
                   );
                 })}
-                <Text style={{ color: colors.muted, fontFamily: font.mono, marginTop: spacing.sm, marginBottom: spacing.xs }}>OPERATIONS LEADER</Text>
+                <SectionLabel>OPERATIONS LEADER</SectionLabel>
                 {leaders.map((u) => (
                   <Pressable key={u.id} onPress={() => setLeader(u.id)} accessibilityRole="radio" accessibilityState={{ selected: leaderId === u.id }}>
-                    <Text style={{ color: leaderId === u.id ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>{`${leaderId === u.id ? '◉' : '○'} ${userLabel(u)}`}</Text>
+                    <Text style={{ color: leaderId === u.id ? colors.accent : colors.text, paddingVertical: spacing.xs }}>{`${leaderId === u.id ? '◉' : '○'} ${userLabel(u)}`}</Text>
                   </Pressable>
                 ))}
                 <Button label="CREATE SQUAD" onPress={create} disabled={busy} />
-              </View>
+              </Card>
             ) : null}
 
-            {squads.length === 0 ? <Muted>{NO_SQUADS}</Muted> : null}
+            {squads.length === 0 ? <EmptyState title={NO_SQUADS} /> : null}
             {squads.map((s) => {
               const lead = leaderName(s, users);
               return (
-                <View key={s.id} style={box}>
-                  <Text style={{ color: isMember(s) ? colors.green : colors.text, fontFamily: font.mono }}>{squadLine(s)}</Text>
+                <Card key={s.id}>
+                  <Text style={{ color: isMember(s) ? colors.accent : colors.text, fontSize: type.body, fontWeight: '600' }}>{squadLine(s)}</Text>
                   {lead ? <Muted>{`LEADER: ${lead}`}</Muted> : null}
                   {joining === s.id ? (
                     <>
@@ -155,24 +142,24 @@ function SquadsScreen() {
                   ) : (
                     <Button label="ASK TO JOIN" onPress={() => { setJoining(s.id); setText(''); }} disabled={isMember(s) || busy} />
                   )}
-                </View>
+                </Card>
               );
             })}
 
-            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.md }}>SQUAD REQUESTS</Text>
-            {requests !== null && requests.length === 0 ? <Muted>{NO_REQUESTS}</Muted> : null}
+            <SectionLabel>SQUAD REQUESTS</SectionLabel>
+            {requests !== null && requests.length === 0 ? <EmptyState title={NO_REQUESTS} /> : null}
             {(requests ?? []).map((r) => (
-              <View key={r.id} style={box}>
+              <Card key={r.id}>
                 <Body>{requestLine(r)}</Body>
                 <Row>
                   <View style={{ flex: 1 }}><Button label="ACCEPT" onPress={() => void run(async () => { await useSquads.getState().review(r.id, true); return `REQUEST #${r.id} APPROVED`; })} disabled={busy} /></View>
                   <View style={{ flex: 1 }}><Button label="DENY" kind="danger" onPress={() => void run(async () => { await useSquads.getState().review(r.id, false); return `REQUEST #${r.id} REJECTED`; })} disabled={busy} /></View>
                 </Row>
-              </View>
+              </Card>
             ))}
           </>
         ) : null}
-      </Screen>
+      </PushedScreen>
       {toast}
     </View>
   );

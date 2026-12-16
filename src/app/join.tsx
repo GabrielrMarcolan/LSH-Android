@@ -6,8 +6,9 @@ import { decodePhoneInvite } from '../api/invite';
 import { hello, type LshError } from '../api/client';
 import { messages } from '../api/messages';
 import { useGames } from '../store/games';
-import { Button, Field, Muted, Screen, Title } from '../ui/kit';
-import { colors, spacing } from '../theme';
+import { Button, Field, Muted } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { colors, radius, spacing } from '../theme';
 
 export default function Join() {
   const router = useRouter();
@@ -51,10 +52,9 @@ export default function Join() {
   }
 
   return (
-    <Screen>
-      <Title>JOIN A GAME</Title>
+    <PushedScreen title="JOIN A GAME" onBack={() => router.back()}>
       {scanning ? (
-        <View style={{ height: 320, marginBottom: spacing.md, borderRadius: 6, overflow: 'hidden' }}>
+        <View style={{ height: 320, marginBottom: spacing.md, borderRadius: radius.lg, overflow: 'hidden' }}>
           <CameraView
             style={{ flex: 1 }}
             facing="back"
@@ -70,7 +70,6 @@ export default function Join() {
       {error ? <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error}</Text> : null}
       {busy ? <Muted>Contacting the GM's PC...</Muted> : null}
       <Button label="JOIN" onPress={() => void join(code)} disabled={busy || !code.trim()} />
-      <Button label="BACK" kind="plain" onPress={() => router.back()} />
-    </Screen>
+    </PushedScreen>
   );
 }

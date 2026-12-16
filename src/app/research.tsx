@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useRequireSession } from '../notify/useRequireSession';
 import { RESET_CODE } from '../store/resources';
@@ -10,8 +10,10 @@ import {
   groupTrees, isReady, needsChoice, startedText, statusLine, tierLabel, topLine,
 } from '../research/format';
 import { Toast } from '../ui/Toast';
-import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Body, Button, Card, Muted, Row } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { ErrorState, LoadingState } from '../ui/States';
+import { colors, radius, spacing, type } from '../theme';
 
 export default function ResearchRoute() {
   const signedIn = useRequireSession('/research');
@@ -60,25 +62,14 @@ function ResearchScreen() {
   }
 
   const toast = <Toast error={fail || error} notice={notice} onDismiss={() => { setNotice(''); setFail(''); useResearch.getState().clearError(); }} />;
-  const header = (
-    <Row style={{ justifyContent: 'space-between' }}>
-      <Title>PESQUISA</Title>
-      <Pressable onPress={() => router.back()} accessibilityRole="button"><Text style={{ color: colors.muted, fontFamily: font.mono }}>BACK</Text></Pressable>
-    </Row>
-  );
-
   if (!state) {
     return (
       <View style={{ flex: 1 }}>
-        <Screen>
-          {header}
+        <PushedScreen title="PESQUISA" onBack={() => router.back()}>
           {error ? (
-            <>
-              <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error}</Text>
-              <Button label="RETRY" onPress={() => void useResearch.getState().load()} />
-            </>
-          ) : <Muted>LOADING THE RESEARCH...</Muted>}
-        </Screen>
+            <ErrorState message={error} onRetry={() => void useResearch.getState().load()} />
+          ) : <LoadingState text="LOADING THE RESEARCH..." />}
+        </PushedScreen>
       </View>
     );
   }
@@ -87,13 +78,13 @@ function ResearchScreen() {
     const options = choiceOptions(a.node);
     const needs = needsChoice(a.node) !== null;
     return (
-      <View style={{ marginTop: spacing.sm, padding: spacing.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel }}>
+      <View style={st.ask}>
         {needs ? (
           <>
             <Text style={{ color: colors.text, marginBottom: spacing.xs }}>{choiceQuestion(a.node)}</Text>
             {options.length === 0 ? <Text style={{ color: WARN_COLOR }}>{NO_POWER_TEXT}</Text> : options.map((o) => (
               <Pressable key={o.value} onPress={() => setAsk({ ...a, choice: o.value })} accessibilityRole="radio" accessibilityState={{ selected: a.choice === o.value }}>
-                <Text style={{ color: a.choice === o.value ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>
+                <Text style={{ color: a.choice === o.value ? colors.accent : colors.text, paddingVertical: spacing.xs }}>
                   {`${a.choice === o.value ? '◉' : '○'} ${o.label}`}
                 </Text>
               </Pressable>
@@ -113,15 +104,14 @@ function ResearchScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
-        {header}
+      <PushedScreen title="PESQUISA" onBack={() => router.back()}>
         <Muted>{RESEARCH_HINT}</Muted>
         {/* (a refusal shows once, in the toast) */}
-        <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.md }}>{topLine(state)}</Text>
+        <Text style={st.top}>{topLine(state)}</Text>
 
         {groupTrees(state.nodes).map((g) => (
           <View key={g.tree}>
-            <Text style={{ color: g.color, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>{g.title}</Text>
+            <Text style={[st.tree, { color: g.color }]}>{g.title}</Text>
             {g.nodes.map((node) => {
               const done = String(node.status).toUpperCase() === 'DONE';
               const active = String(node.status).toUpperCase() === 'ACTIVE';
@@ -130,23 +120,30 @@ function ResearchScreen() {
               const pick = canPickPower(node);
               const open = ask && ask.node.node_key === node.node_key;
               return (
-                <View key={node.node_key} style={{ borderLeftWidth: 3, borderLeftColor: accent, paddingLeft: spacing.sm, marginLeft: (Number(node.tier) - 1) * 8, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-                  <Text style={{ color: done || ready ? colors.text : colors.muted, fontWeight: '700' }}>{`${tierLabel(Number(node.tier))} · ${node.name}`}</Text>
+                <Card key={node.node_key} style={[st.node, { borderLeftColor: accent, marginLeft: (Number(node.tier) - 1) * 8 }]}>
+                  <Text style={{ color: done || ready ? colors.text : colors.muted, fontWeight: '600' }}>{`${tierLabel(Number(node.tier))} · ${node.name}`}</Text>
                   <Muted>{String(node.effect || '')}</Muted>
-                  <Text style={{ color: colors.muted, fontFamily: font.mono }}>{costLine(node)}</Text>
-                  <Text style={{ color: done ? g.color : active ? ACTIVE_COLOR : ready ? colors.green : WARN_COLOR, fontFamily: font.mono }}>{statusLine(node)}</Text>
+                  <Text style={{ color: colors.muted, fontSize: type.small }}>{costLine(node)}</Text>
+                  <Text style={{ color: done ? g.color : active ? ACTIVE_COLOR : ready ? colors.accent : WARN_COLOR, fontSize: type.small }}>{statusLine(node)}</Text>
                   {done && node.choice ? <Body>{`CHOICE: ${choiceLabel(node)}`}</Body> : null}
                   {ready ? <Button label="START ▸" onPress={() => setAsk({ node, mode: 'start' })} /> : null}
                   {pick ? <Button label="PICK THE POWER ▸" onPress={() => setAsk({ node, mode: 'pick' })} /> : null}
                   {open ? panel(ask as Ask) : null}
-                </View>
+                </Card>
               );
             })}
           </View>
         ))}
         <View style={{ height: 120 }} />
-      </Screen>
+      </PushedScreen>
       {toast}
     </View>
   );
 }
+
+const st = StyleSheet.create({
+  ask: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.cardHigh },
+  top: { color: colors.accent, fontWeight: '600', fontSize: type.body, marginTop: spacing.md },
+  tree: { fontSize: type.heading, fontWeight: '600', marginTop: spacing.lg, marginBottom: spacing.sm },
+  node: { borderLeftWidth: 3, borderRadius: radius.md, marginBottom: spacing.sm },
+});

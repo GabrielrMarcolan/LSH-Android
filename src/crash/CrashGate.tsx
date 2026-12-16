@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as link from '../native/link';
 import { Button } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { colors, font, radius, spacing } from '../theme';
 
 export const CRASH_TITLE = 'LSH closed unexpectedly last time.';
 
@@ -48,8 +48,8 @@ export function CrashGate() {
 
 const st = StyleSheet.create({
   cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.bg, padding: spacing.lg, paddingTop: spacing.xl * 2, zIndex: 100 },
-  title: { color: colors.error, fontFamily: font.mono, fontWeight: '700', fontSize: 16 },
+  title: { color: colors.error, fontWeight: '600', fontSize: 16 },
   hint: { color: colors.muted, fontSize: 12, marginVertical: spacing.sm },
-  box: { flex: 1, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, borderRadius: 6, marginBottom: spacing.md },
-  mono: { color: colors.text, fontFamily: font.mono, fontSize: 11 },
+  box: { flex: 1, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: radius.md, marginBottom: spacing.md },
+  mono: { color: colors.text, fontSize: 11 },
 });

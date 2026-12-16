@@ -11,10 +11,12 @@ import {
   formFromSheet, hasDuplicateDice, isDirty, newDie, shouldReload, savedToast, type DieForm, type EditForm,
 } from '../../../ficha/edit';
 import type { Sheet } from '../../../api/sheets';
-import { Button } from '../../../ui/kit';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
+import { Button, Card, SectionLabel } from '../../../ui/kit';
+import { ErrorState, LoadingState } from '../../../ui/States';
 import { Stepper } from '../../../ui/Stepper';
 import { AttackShapeForm } from '../../../battle/AttackShapeForm';
-import { colors, font, spacing } from '../../../theme';
+import { colors, radius, spacing, type } from '../../../theme';
 
 export default function EditRoute() {
   const { id, game } = useLocalSearchParams<{ id: string; game?: string }>();
@@ -113,13 +115,9 @@ function EditScreen() {
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={back} /></View>
-        <Text style={st.title} numberOfLines={1}>{original ? `EDIT ${original.name}` : 'EDIT'}</Text>
-        <View style={{ width: 90 }} />
-      </View>
+      <ScreenHeader title={original ? `EDIT ${original.name}` : 'EDIT'} onBack={back} />
       {!form || !original ? (
-        <Text style={shownError ? st.errorBig : st.empty}>{shownError || 'Loading…'}</Text>
+        shownError ? <ErrorState message={shownError} /> : <LoadingState text="Loading…" />
       ) : (
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
           {changedElsewhere ? (
@@ -130,7 +128,7 @@ function EditScreen() {
           ) : null}
           {shownError ? <Text style={st.error}>{shownError}</Text> : good ? <Text style={st.good}>{good}</Text> : dirty ? <Text style={st.muted}>Unsaved changes</Text> : null}
 
-          <Text style={st.section}>ATTRIBUTES</Text>
+          <SectionLabel>ATTRIBUTES</SectionLabel>
           {ATTRIBUTES.map((a) => (
             <View key={a}>
               <Stepper
@@ -149,7 +147,7 @@ function EditScreen() {
             </View>
           ))}
 
-          <Text style={st.section}>POWERS</Text>
+          <SectionLabel>POWERS</SectionLabel>
           {POWERS.map((p) => (
             <Stepper
               key={p} label={POWER_LABELS[p]} value={form.powers[p]}
@@ -159,7 +157,7 @@ function EditScreen() {
             />
           ))}
 
-          <Text style={st.section}>CUSTOM DICE</Text>
+          <SectionLabel>CUSTOM DICE</SectionLabel>
           {form.dice.map((d, i) => {
             const extra = advancedText(d.origin !== null ? original.data.dados?.custom?.[d.origin] : undefined);
             return (
@@ -184,7 +182,7 @@ function EditScreen() {
 
           {admin ? (
             <View>
-              <Text style={st.section}>EQUIPMENT (GM)</Text>
+              <SectionLabel>EQUIPMENT (GM)</SectionLabel>
               {[...EQUIPMENT_SLOTS, 'apetrecho1', 'apetrecho2'].map((slot) => (
                 <View key={slot} style={{ marginBottom: spacing.sm }}>
                   <Text style={st.muted}>{SLOT_LABELS[slot]}</Text>
@@ -210,17 +208,12 @@ function EditScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  empty: { color: colors.muted, textAlign: 'center', padding: spacing.xl },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.sm },
   error: { color: colors.error, marginBottom: spacing.sm },
-  errorBig: { color: colors.error, textAlign: 'center', padding: spacing.xl },
-  good: { color: colors.green, marginBottom: spacing.sm },
-  section: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14, marginTop: spacing.md, marginBottom: spacing.sm },
+  good: { color: colors.accent, marginBottom: spacing.sm },
   modes: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  die: { borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, marginBottom: spacing.md, gap: spacing.xs },
-  input: { backgroundColor: colors.panel, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15 },
-  warn: { borderWidth: 1, borderColor: colors.amber, borderRadius: 6, padding: spacing.md, marginBottom: spacing.md },
-  warnText: { color: colors.amber, marginBottom: spacing.sm },
+  die: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md, gap: spacing.xs },
+  input: { backgroundColor: colors.cardHigh, color: colors.text, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: type.body },
+  warn: { borderWidth: 1, borderColor: colors.warning, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  warnText: { color: colors.warning, marginBottom: spacing.sm },
 });

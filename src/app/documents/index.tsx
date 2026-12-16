@@ -7,8 +7,10 @@ import { useDocuments } from '../../store/documents';
 import { rowLine, stamp } from '../../documents/format';
 import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { Button, Field, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Button, Card, Field, Row } from '../../ui/kit';
+import { Chip } from '../../ui/Chip';
+import { EmptyState, ErrorState, LoadingState } from '../../ui/States';
+import { colors, spacing, type } from '../../theme';
 
 const TYPES = ['GENERAL', 'PERSONNEL', 'EXPERIMENT', 'MISSION', 'REPORT'];
 
@@ -55,24 +57,21 @@ function DocumentsScreen() {
           {isAdmin ? <View style={{ flex: 1 }}><Button label="TRASH" kind="plain" onPress={() => router.push('/documents/trash')} /></View> : null}
         </Row>
         <Field label="Search" value={q} onChangeText={setQ} placeholder="title or text" />
-        <Row style={{ flexWrap: 'wrap', marginBottom: spacing.md }}>
+        <Row style={{ flexWrap: 'wrap', marginBottom: spacing.md, gap: spacing.sm }}>
           {['', ...TYPES].map((t) => (
-            <Pressable key={t || 'all'} onPress={() => void useDocuments.getState().setFilter(q, t)} accessibilityRole="button"
-              accessibilityState={{ selected: typeFilter === t }}>
-              <Text style={[st.chip, typeFilter === t && st.chipOn]}>{t || 'ALL'}</Text>
-            </Pressable>
+            <Chip key={t || 'all'} label={t || 'ALL'} selected={typeFilter === t} color={typeFilter === t ? colors.accent : colors.muted}
+              onPress={() => void useDocuments.getState().setFilter(q, t)} />
           ))}
         </Row>
         {loadError && list === null ? (
-          <>
-            <Text style={st.error}>{loadError}</Text>
-            <Button label="RETRY" onPress={() => void useDocuments.getState().refresh()} />
-          </>
-        ) : list === null ? <Text style={st.muted}>LOADING THE DOCUMENTS...</Text>
-          : list.length === 0 ? <Text style={st.muted}>No documents.</Text> : list.map((d) => (
-            <Pressable key={d.id} onPress={() => router.push(`/documents/${d.id}`)} accessibilityRole="button" style={st.card}>
-              <Text style={st.docTitle}>{d.title}</Text>
-              <Text style={st.muted}>{`${rowLine(d)}  ·  ${stamp(d.updated_at)}`}</Text>
+          <ErrorState message={loadError} onRetry={() => void useDocuments.getState().refresh()} />
+        ) : list === null ? <LoadingState text="LOADING THE DOCUMENTS..." />
+          : list.length === 0 ? <EmptyState title="No documents." /> : list.map((d) => (
+            <Pressable key={d.id} onPress={() => router.push(`/documents/${d.id}`)} accessibilityRole="button">
+              <Card style={st.card}>
+                <Text style={st.docTitle}>{d.title}</Text>
+                <Text style={st.muted}>{`${rowLine(d)}  ·  ${stamp(d.updated_at)}`}</Text>
+              </Card>
             </Pressable>
           ))}
       </ScrollView>
@@ -83,10 +82,8 @@ function DocumentsScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginBottom: spacing.sm, borderRadius: 6 },
-  docTitle: { color: colors.text, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.xs },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
+  card: { marginBottom: spacing.sm },
+  docTitle: { color: colors.text, fontWeight: '600', marginBottom: spacing.xs },
 });

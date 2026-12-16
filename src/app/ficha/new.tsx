@@ -7,9 +7,10 @@ import { useSession } from '../../store/session';
 import { useSheets } from '../../store/sheets';
 import { ATTRIBUTES, ATTRIBUTE_LABELS } from '../../ficha/format';
 import { newSheetNote, savedToast } from '../../ficha/edit';
+import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, type } from '../../theme';
 
 export default function NewRoute() {
   const { game } = useLocalSearchParams<{ game?: string }>();
@@ -50,11 +51,7 @@ function NewScreen() {
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={() => router.back()} /></View>
-        <Text style={st.title}>NEW FICHA</Text>
-        <View style={{ width: 90 }} />
-      </View>
+      <ScreenHeader title="NEW FICHA" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
         <Field label="Name" value={name} onChangeText={setName} placeholder="one word, like on Discord" />
         {ATTRIBUTES.map((a) => (
@@ -76,8 +73,6 @@ function NewScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  muted: { color: colors.muted, fontSize: 12, marginVertical: spacing.md },
+  muted: { color: colors.muted, fontSize: type.caption, marginVertical: spacing.md },
   error: { color: colors.error, marginBottom: spacing.sm },
 });

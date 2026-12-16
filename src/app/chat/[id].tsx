@@ -17,8 +17,9 @@ import { draftId, draftSignature } from '../../chat/clientId';
 import type { DraftId } from '../../chat/clientId';
 import { Avatar } from '../../ui/Avatar';
 import { MessageBubble } from '../../ui/MessageBubble';
-import { Button, Muted, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Button, Muted, Row, Title } from '../../ui/kit';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { colors, radius, spacing, type } from '../../theme';
 
 const TYPING_EVERY_MS = 3000;
 const NO_MESSAGES: api.Message[] = [];
@@ -182,11 +183,7 @@ function ConversationScreen() {
 
   return (
     <KeyboardAvoidingView style={[st.screen, { paddingTop: insets.top }]} behavior="padding">
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={() => router.back()} /></View>
-        <Text style={st.title} numberOfLines={1}>{title}</Text>
-        <View style={{ width: 110 }}><Button label="MEMBERS" onPress={() => setShowMembers(true)} /></View>
-      </View>
+      <ScreenHeader title={title} onBack={() => router.back()} right={<Button label="MEMBERS" small onPress={() => setShowMembers(true)} />} />
       <FlatList
         style={{ flex: 1 }}
         inverted
@@ -282,7 +279,7 @@ function MembersModal({ visible, cid, type, onClose, onGone }: { visible: boolea
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[st.screen, { padding: spacing.lg }]}>
-        <Text style={st.title}>MEMBERS</Text>
+        <Title>MEMBERS</Title>
         {error ? <Text style={st.error}>{error}</Text> : null}
         <FlatList
           data={list}
@@ -308,20 +305,18 @@ function MembersModal({ visible, cid, type, onClose, onGone }: { visible: boolea
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  typing: { color: colors.muted, fontFamily: font.mono, fontSize: 12, paddingHorizontal: spacing.lg, paddingVertical: 2 },
+  typing: { color: colors.muted, fontSize: type.caption, paddingHorizontal: spacing.lg, paddingVertical: 2 },
   error: { color: colors.error, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   pending: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: spacing.sm, paddingTop: spacing.xs },
   pendingItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
-  pendingName: { flexShrink: 1, color: colors.green, fontFamily: font.mono, fontSize: 13 },
+  pendingName: { flexShrink: 1, color: colors.accent, fontSize: type.small },
   pendingSize: { color: colors.muted, fontSize: 12 },
   remove: { color: colors.error, fontSize: 22, paddingHorizontal: spacing.sm },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.panel, borderTopWidth: 1, borderTopColor: colors.line, padding: spacing.lg, gap: spacing.sm },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
   emojiRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   emojiBtn: { padding: spacing.sm },
   emoji: { fontSize: 30 },
-  input: { flex: 1, maxHeight: 120, backgroundColor: colors.panel, color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 15, marginBottom: spacing.sm },
+  input: { flex: 1, maxHeight: 120, backgroundColor: colors.card, color: colors.text, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: type.body, marginBottom: spacing.sm },
 });

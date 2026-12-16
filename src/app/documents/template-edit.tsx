@@ -8,7 +8,7 @@ import * as api from '../../api/documents';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { templateRenameNote } from '../../documents/format';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, radius, type } from '../../theme';
 
 // The PC's default body for a new template.
 const DEFAULT_TEMPLATE_BODY_PATTERN =
@@ -139,13 +139,13 @@ function TemplateEditScreen({ name: editing }: { name: string | null }) {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  title: { color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', marginBottom: spacing.md },
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  title: { color: colors.accent, fontSize: type.heading, fontWeight: '700', marginBottom: spacing.md },
+  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginBottom: spacing.sm, borderRadius: 6 },
-  cardText: { color: colors.text, fontFamily: font.mono },
+  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent, backgroundColor: colors.cardHigh },
+  card: { backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
+  cardText: { color: colors.text },
 });

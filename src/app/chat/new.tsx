@@ -9,8 +9,9 @@ import { useChat } from '../../store/chat';
 import { useSession } from '../../store/session';
 import { useAvatars } from '../../chat/avatars';
 import { Avatar } from '../../ui/Avatar';
-import { Button, Field, Muted, Row, Title } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Button, Field, Muted, Row } from '../../ui/kit';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { colors, spacing, type } from '../../theme';
 
 export default function NewChat() {
   const router = useRouter();
@@ -49,9 +50,9 @@ export default function NewChat() {
   }
 
   return (
-    <View style={[st.screen, { paddingTop: insets.top + spacing.sm, paddingBottom: insets.bottom }]}>
+    <View style={[st.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <ScreenHeader title={group ? 'NEW GROUP' : 'NEW MESSAGE'} onBack={() => router.back()} />
       <View style={{ paddingHorizontal: spacing.lg }}>
-        <Title>{group ? 'NEW GROUP' : 'NEW MESSAGE'}</Title>
         {group ? <Field label="GROUP NAME" value={name} onChangeText={setName} autoCapitalize="sentences" placeholder="Group name" /> : null}
         {error ? <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error}</Text> : null}
         {users && others.length === 0 && !error ? <Muted>No other active users are available.</Muted> : null}
@@ -66,10 +67,10 @@ export default function NewChat() {
             <Pressable style={st.item} disabled={busy} onPress={() => (group ? toggle(item.id) : void run(() => api.openDm(item.id)))}>
               <Avatar userId={item.id} name={item.display_name} size={36} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontSize: 15 }}>{item.display_name}</Text>
+                <Text style={{ color: colors.text, fontSize: type.body }}>{item.display_name}</Text>
                 <Muted>{item.username}</Muted>
               </View>
-              {group ? <Text style={{ color: on ? colors.green : colors.muted, fontFamily: font.mono, fontSize: 18 }}>{on ? '[x]' : '[ ]'}</Text> : null}
+              {group ? <Text style={{ color: on ? colors.accent : colors.muted, fontSize: type.heading }}>{on ? '[x]' : '[ ]'}</Text> : null}
             </Pressable>
           );
         }}
@@ -88,5 +89,5 @@ export default function NewChat() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line },
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
 });

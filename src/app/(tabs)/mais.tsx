@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, Pressable, Switch, Text } from 'react-native';
+import { Alert, PermissionsAndroid, Platform, StyleSheet, Switch, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import * as link from '../../native/link';
@@ -9,8 +9,15 @@ import { useGm } from '../../store/gm';
 import { useGmCampaign } from '../../store/gmCampaign';
 import { API_LEVEL } from '../../api/client';
 import { KEEP_OPEN_TEXT, useUpdate } from '../../update/check';
-import { Body, Button, Muted, Row, Screen, Title } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { Body, Button, Card, ListRow, Muted, Row, Screen, Title } from '../../ui/kit';
+import { Chip } from '../../ui/Chip';
+import { displayLabel } from '../../ui/look';
+import { colors, spacing, type } from '../../theme';
+
+const st = StyleSheet.create({
+  list: { paddingVertical: spacing.xs },
+  switchLabel: { color: colors.text, fontSize: type.body, flex: 1 },
+});
 
 const VERSION = Constants.expoConfig?.version ?? '0.0.0';
 
@@ -99,80 +106,38 @@ export default function Mais() {
   const placeholders: [string, number][] = [
   ];
 
+  const nav = (title: string, route: string, right?: React.ReactNode, first?: boolean) => (
+    <ListRow key={route} first={first} title={displayLabel(title)} chevron right={right} onPress={() => router.push(route as any)} />
+  );
+
   return (
     <Screen>
       <Title>MAIS</Title>
       <Body>{user.display_name || user.username}</Body>
       <Muted>{`${user.role}${user.is_admin ? ' · GM' : ''} · ${game.name}`}</Muted>
-      {update ? <Text style={{ color: colors.amber, fontFamily: font.mono, marginBottom: spacing.sm }}>{`UPDATE AVAILABLE: ${update.version}`}</Text> : null}
+      {update ? <Chip label={`UPDATE AVAILABLE: ${update.version}`} color={colors.warning} /> : null}
 
-      <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>NOTIFICATIONS</Text>
-          <Text style={{ color: unreadNotes > 0 ? colors.green : colors.muted, fontFamily: font.mono, fontWeight: '700' }}>
+      <Card style={st.list}>
+        {nav('NOTIFICATIONS', '/notifications',
+          <Text style={{ color: unreadNotes > 0 ? colors.accent : colors.muted, fontSize: type.small, fontWeight: '600' }}>
             {unreadNotes > 0 ? `${unreadNotes} UNREAD` : 'NONE UNREAD'}
-          </Text>
+          </Text>, true)}
+        {nav('ARSENAL & RECURSOS', '/arsenal')}
+        {nav('PESQUISA', '/research')}
+        {nav('ESQUADRÕES', '/squads')}
+        {nav('DOCUMENTOS', '/documents')}
+        {user.is_admin || gmMenu ? nav('GM', '/gm') : null}
+        {auditAllowed ? nav('AUDIT LOG', '/audit') : null}
+        {nav('STORAGE', '/storage')}
+      </Card>
+
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text style={st.switchLabel}>{displayLabel('BACKGROUND NOTIFICATIONS')}</Text>
+          <Switch value={background} onValueChange={(v) => void toggleBackground(v)}
+            trackColor={{ true: colors.accent, false: colors.line }} thumbColor={colors.text} />
         </Row>
-      </Pressable>
-
-      <Pressable onPress={() => router.push('/arsenal')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>ARSENAL & RECURSOS</Text>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-        </Row>
-      </Pressable>
-
-      <Pressable onPress={() => router.push('/research')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>PESQUISA</Text>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-        </Row>
-      </Pressable>
-
-      <Pressable onPress={() => router.push('/squads')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>ESQUADRÕES</Text>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-        </Row>
-      </Pressable>
-
-      <Pressable onPress={() => router.push('/documents')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>DOCUMENTOS</Text>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-        </Row>
-      </Pressable>
-
-      {user.is_admin || gmMenu ? (
-        <Pressable onPress={() => router.push('/gm' as any)} accessibilityRole="button">
-          <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-            <Text style={{ color: colors.text, fontFamily: font.mono }}>GM</Text>
-            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-          </Row>
-        </Pressable>
-      ) : null}
-
-      {auditAllowed ? (
-        <Pressable onPress={() => router.push('/audit' as any)} accessibilityRole="button">
-          <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-            <Text style={{ color: colors.text, fontFamily: font.mono }}>AUDIT LOG</Text>
-            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-          </Row>
-        </Pressable>
-      ) : null}
-
-      <Pressable onPress={() => router.push('/storage')} accessibilityRole="button">
-        <Row style={{ justifyContent: 'space-between', marginTop: spacing.md }}>
-          <Text style={{ color: colors.text, fontFamily: font.mono }}>STORAGE</Text>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700' }}>OPEN</Text>
-        </Row>
-      </Pressable>
-
-      <Row style={{ justifyContent: 'space-between', marginVertical: spacing.md }}>
-        <Text style={{ color: colors.text, fontFamily: font.mono }}>BACKGROUND NOTIFICATIONS</Text>
-        <Switch value={background} onValueChange={(v) => void toggleBackground(v)}
-          trackColor={{ true: colors.green, false: colors.line }} thumbColor={colors.text} />
-      </Row>
+      </Card>
       {note ? <Muted>{note}</Muted> : null}
 
       {update ? <Button label={downloading ? `DOWNLOADING ${progress}%` : 'UPDATE'} onPress={() => void useUpdate.getState().startUpdate()} /> : null}
@@ -185,7 +150,7 @@ export default function Mais() {
 
       {placeholders.map(([name, stage]) => (
         <Row key={name} style={{ justifyContent: 'space-between', paddingVertical: spacing.sm }}>
-          <Text style={{ color: colors.muted, fontFamily: font.mono }}>{name}</Text>
+          <Text style={{ color: colors.muted }}>{name}</Text>
           <Muted>{`arrives in stage ${stage}`}</Muted>
         </Row>
       ))}

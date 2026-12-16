@@ -2,23 +2,23 @@
 // Everything shown comes from the server's payload (see format.ts for the texts copied from the PC).
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { colors, font, spacing } from '../theme';
+import { colors, radius, spacing, type } from '../theme';
+import { Meter } from '../ui/Meter';
 import type { PerkOption } from '../api/battle';
 import {
-  INSTINCT_PERK, KIND_COLORS, REACTION_HELP, STATE_COLORS, STEEL_PERK, TARGET_COLORS, attackKeys, attackLabel, attributeLabel,
+  CONDITION_COLOR, INSTINCT_PERK, KIND_COLORS, REACTION_HELP, STATE_COLORS, STEEL_PERK, TARGET_COLORS, attackKeys, attackLabel, attributeLabel,
   conditionLines, hpBar, initiativeBadge, initials, panelButtons, perkBlocked, perkHow, perkParams, reactionButtons,
   stateText, turnCards, turnLine, vitalsLine, waitingLines, NO_PERKS_TEXT, type ReactionButton,
 } from './format';
 
 type Loose = { [key: string]: any };
-const mono = { fontFamily: font.mono } as const;
 
 export function Chip({ label, onPress, onLongPress, disabled, tone = 'green', selected }: { label: string; onPress: () => void; onLongPress?: () => void; disabled?: boolean; tone?: 'green' | 'amber' | 'red' | 'plain'; selected?: boolean }) {
-  const c = tone === 'amber' ? colors.amber : tone === 'red' ? colors.error : tone === 'plain' ? colors.muted : colors.green;
+  const c = tone === 'amber' ? colors.warning : tone === 'red' ? colors.error : tone === 'plain' ? colors.muted : colors.accent;
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityLabel={label}
-      style={({ pressed }) => ({ borderWidth: 1, borderColor: c, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: selected ? 'rgba(84,245,161,0.18)' : colors.panel, opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
-      <Text style={{ color: c, ...mono, fontSize: 12, fontWeight: '700' }}>{label}</Text>
+      style={({ pressed }) => ({ borderWidth: 1, borderColor: c, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 36, justifyContent: 'center', backgroundColor: selected ? colors.cardHigh : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
+      <Text style={{ color: c, fontSize: type.small, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -36,21 +36,21 @@ export function TurnStrip({ state, selected, onPick }: { state: Loose; selected:
         const conditions = (pin.conditions ?? []).map((c: Loose) => String(c.name));
         return (
           <Pressable key={pin.id} onPress={() => onPick(pin.id)} accessibilityLabel={`PIN ${pin.name}`}
-            style={{ width: 150, borderRadius: 7, borderWidth: current ? 1.5 : 1, borderColor: current ? colors.green : pin.id === selected ? '#ffffff' : colors.line, backgroundColor: current ? 'rgba(84,245,161,0.14)' : 'rgba(255,255,255,0.04)', padding: 6, opacity: down ? 0.6 : 1 }}>
+            style={{ width: 150, borderRadius: radius.md, borderWidth: current ? 1.5 : 1, borderColor: current ? colors.accent : pin.id === selected ? colors.text : colors.line, backgroundColor: current ? colors.cardHigh : colors.card, padding: spacing.sm, opacity: down ? 0.6 : 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: down ? '#3a3f3a' : kind, borderWidth: 2, borderColor: STATE_COLORS[pin.state] ?? kind, alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>{initials(pin.name)}</Text>
+              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: down ? colors.cardHigh : kind, borderWidth: 2, borderColor: STATE_COLORS[pin.state] ?? kind, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#fff', fontSize: type.caption, fontWeight: '700' }}>{initials(pin.name)}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text numberOfLines={1} style={{ color: down ? '#8a948e' : '#eef4ef', fontWeight: '700', fontSize: 12 }}>{pin.name}</Text>
-                <Text style={{ color: colors.muted, ...mono, fontSize: 9 }}>{current ? '▶ NOW' : next ? 'NEXT' : ''} {badge}</Text>
+                <Text numberOfLines={1} style={{ color: down ? colors.muted : colors.text, fontWeight: '700', fontSize: 12 }}>{pin.name}</Text>
+                <Text style={{ color: colors.muted, fontSize: type.caption }}>{current ? '▶ NOW' : next ? 'NEXT' : ''} {badge}</Text>
               </View>
             </View>
-            <Text numberOfLines={1} style={{ color: STATE_COLORS[pin.state] ?? colors.green, ...mono, fontSize: 9, marginTop: 3 }}>
+            <Text numberOfLines={1} style={{ color: STATE_COLORS[pin.state] ?? colors.accent, fontSize: type.caption, marginTop: 3 }}>
               {stateText(pin)}{hp ? `  ${hp.text}` : ''}
             </Text>
-            {conditions.length ? <Text numberOfLines={1} style={{ color: '#ffb36b', fontSize: 9 }}>{conditions.join(' · ')}</Text> : null}
-            {current && turnLine(pin) ? <Text numberOfLines={1} style={{ color: colors.green, ...mono, fontSize: 9 }}>{turnLine(pin)}</Text> : null}
+            {conditions.length ? <Text numberOfLines={1} style={{ color: CONDITION_COLOR, fontSize: type.caption }}>{conditions.join(' · ')}</Text> : null}
+            {current && turnLine(pin) ? <Text numberOfLines={1} style={{ color: colors.accent, fontSize: type.caption }}>{turnLine(pin)}</Text> : null}
           </Pressable>
         );
       })}
@@ -67,12 +67,18 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
   const b = panelButtons(state, pin);
   const phase = state.session.phase;
   const lines = [...conditionLines(pin), ...waitingLines(state, pin)];
+  const hasHp = pin.hp !== null && pin.hp !== undefined;
+  const hasFv = pin.fv !== null && pin.fv !== undefined;
+  // (the numbers VIDA / FV show in the meters below; the line keeps the rest: DOWN, no initiative yet)
+  const vitalsRest = vitalsLine(pin, phase).split(' · ').filter((p) => !/^(VIDA|FV) /.test(p)).join(' · ');
   return (
     <View style={{ padding: spacing.md, gap: spacing.sm }}>
-      <Text style={{ color: colors.green, ...mono, fontWeight: '700' }}>YOU // {pin.name}</Text>
-      <Text style={{ color: colors.text, ...mono, fontSize: 12 }}>{vitalsLine(pin, phase)}</Text>
-      {pin.actions ? <Text style={{ color: colors.green, ...mono, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
-      {lines.map((l, i) => <Text key={i} style={{ color: l.startsWith('⏳') ? colors.amber : '#ffb36b', fontSize: 12 }}>{l}</Text>)}
+      <Text style={{ color: colors.accent, fontWeight: '700' }}>YOU // {pin.name}</Text>
+      {vitalsRest ? <Text style={{ color: colors.text, fontSize: 12 }}>{vitalsRest}</Text> : null}
+      {hasHp ? <Meter label="VIDA" current={pin.hp} max={pin.max_hp} color={hpBar(pin)?.color} /> : null}
+      {hasFv ? <Meter label="FV" current={pin.fv} max={pin.max_fv} color={colors.info} /> : null}
+      {pin.actions ? <Text style={{ color: colors.accent, fontSize: 12 }}>{turnLine(pin)}</Text> : null}
+      {lines.map((l, i) => <Text key={i} style={{ color: l.startsWith('⏳') ? colors.warning : CONDITION_COLOR, fontSize: 12 }}>{l}</Text>)}
       {!pin.sheet_id ? <Text style={{ color: colors.muted, fontSize: 12 }}>No ficha linked: only d20 rolls.</Text> : null}
       {b.awaitingRoll ? <Chip label="🎲 ROLL INITIATIVE (1d20)" onPress={onInitiative} disabled={busy} tone="amber" /> : null}
       {mode !== 'idle' ? <Chip label="✕ CANCEL" tone="amber" onPress={onCancel} /> : null}
@@ -89,7 +95,7 @@ export function MePanel({ state, pin, busy, mode, onMove, onAttack, onDash, onAu
           {b.saves.map((s) => <Chip key={s.condition} label={`🛡 ${s.label}`} onPress={() => onSave(s.condition)} disabled={busy || s.disabled} tone="amber" />)}
         </View>
       ) : null}
-      <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>ROLL</Text>
+      <Text style={{ color: colors.muted, fontSize: type.caption }}>ROLL</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {b.attributes.map((a) => <Chip key={a} label={attributeLabel(a)} onPress={() => onRoll(a)} disabled={busy} tone="plain" />)}
         {b.d20 ? <Chip label="D20" onPress={() => onRoll('d20')} disabled={busy} tone="plain" /> : null}
@@ -103,9 +109,9 @@ export function AttackPicker({ visible, pin, onPick, onClose, toast }: { toast?:
   const keys = attackKeys(pin);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: spacing.lg }}>
-        <View style={{ backgroundColor: colors.panel, borderRadius: 8, borderWidth: 1, borderColor: colors.line, padding: spacing.md, maxHeight: '80%' }}>
-          <Text style={{ color: colors.green, ...mono, fontWeight: '700', marginBottom: spacing.xs }}>ATTACKS</Text>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, maxHeight: '80%' }}>
+          <Text style={{ color: colors.accent, fontWeight: '700', marginBottom: spacing.xs }}>ATTACKS</Text>
           <Text style={{ color: colors.muted, fontSize: 12, marginBottom: spacing.sm }}>Pick one, then tap the target on the board.</Text>
           <ScrollView>
             <View style={{ gap: spacing.sm }}>
@@ -132,8 +138,8 @@ export function AimBar({ attackKey, preview, aimCell, busy, onConfirm, onCancel 
     else text = hits.length ? `HITS: ${hits.join(', ')}` : shot?.placement ? 'Place it here.' : 'Nothing there: a guess.';
   }
   return (
-    <View style={{ padding: spacing.sm, backgroundColor: colors.panel, borderTopWidth: 1, borderColor: colors.line, gap: spacing.xs }}>
-      <Text style={{ color: TARGET_COLORS.valid, ...mono, fontSize: 12, fontWeight: '700' }}>🎯 AIMING // {attackKey}</Text>
+    <View style={{ padding: spacing.sm, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, gap: spacing.xs }}>
+      <Text style={{ color: TARGET_COLORS.valid, fontSize: 12, fontWeight: '700' }}>🎯 AIMING // {attackKey}</Text>
       <Text style={{ color: preview?.aim && !preview.can_fire ? colors.error : colors.text, fontSize: 12 }}>{text}</Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <Chip label="CONFIRM" onPress={onConfirm} disabled={busy || !current || !preview?.can_fire} />
@@ -158,23 +164,23 @@ export function ReactionModal({ item, count, busy, onReact, toast }: { toast?: R
   const send = (b: ReactionButton) => onReact(item.id, b.key, b.key === 'CONTRA' ? counter : null, ticks);
   if (aside) {
     return (
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.sm, backgroundColor: colors.panel, borderTopWidth: 1, borderColor: colors.amber, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Text style={{ flex: 1, color: colors.amber, ...mono, fontSize: 12, fontWeight: '700' }} numberOfLines={2}>⚔ REACT! {item.attacker} → {item.target}{count > 1 ? ` (${count})` : ''}</Text>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: spacing.sm, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.warning, flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text style={{ flex: 1, color: colors.warning, fontSize: 12, fontWeight: '700' }} numberOfLines={2}>⚔ REACT! {item.attacker} → {item.target}{count > 1 ? ` (${count})` : ''}</Text>
         <Chip label="SHOW" onPress={() => setAside(false)} />
       </View>
     );
   }
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => setAside(true)}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: spacing.lg }}>
-        <View style={{ backgroundColor: colors.panel, borderRadius: 8, borderWidth: 1, borderColor: colors.amber, padding: spacing.md, maxHeight: '90%' }}>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.warning, padding: spacing.lg, maxHeight: '90%' }}>
           <ScrollView>
-            <Text style={{ color: colors.amber, ...mono, fontWeight: '700', fontSize: 15 }}>⚔ REACT!{count > 1 ? ` (${count})` : ''}</Text>
+            <Text style={{ color: colors.warning, fontWeight: '700', fontSize: 15 }}>⚔ REACT!{count > 1 ? ` (${count})` : ''}</Text>
             <Text style={{ color: colors.text, marginTop: spacing.sm }}>
               <Text style={{ fontWeight: '700' }}>{item.attacker}</Text> attacks <Text style={{ fontWeight: '700' }}>{item.target}</Text> with <Text style={{ fontWeight: '700' }}>{item.label}</Text>
             </Text>
             <Text style={{ color: colors.muted, fontSize: 12 }}>Listen to the GM's description, then pick.</Text>
-            {item.second ? <Text style={{ color: colors.amber, fontSize: 12 }}>2nd reaction this round: costs 2 FV</Text> : null}
+            {item.second ? <Text style={{ color: colors.warning, fontSize: 12 }}>2nd reaction this round: costs 2 FV</Text> : null}
             <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
               {steel ? <Chip label={`🛡 ${String(steel.name).toUpperCase()} · ½ DAMAGE, NO ROLL`} disabled={busy || !!item.spent} onPress={() => onReact(item.id, 'BLOQUEIO', null, [STEEL_PERK])} /> : null}
               {others.map((p) => {
@@ -185,14 +191,14 @@ export function ReactionModal({ item, count, busy, onReact, toast }: { toast?: R
               {buttons.map((b) => <Chip key={b.key} label={b.label} disabled={busy || b.disabled} onPress={() => send(b)} tone={b.key === 'NENHUMA' ? 'plain' : 'green'} />)}
               {(item.counter_dice ?? []).length ? (
                 <View style={{ gap: spacing.xs }}>
-                  <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>STRIKE BACK WITH</Text>
+                  <Text style={{ color: colors.muted, fontSize: type.caption }}>STRIKE BACK WITH</Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                     {(item.counter_dice as string[]).map((d) => <Chip key={d} label={d} tone="plain" selected={counter === d} onPress={() => setCounter(d)} />)}
                   </View>
                 </View>
               ) : null}
             </View>
-            <Text style={{ color: item.spent ? colors.amber : colors.muted, fontSize: 11, marginTop: spacing.md }}>{item.spent || REACTION_HELP}</Text>
+            <Text style={{ color: item.spent ? colors.warning : colors.muted, fontSize: type.caption, marginTop: spacing.md }}>{item.spent || REACTION_HELP}</Text>
           </ScrollView>
         </View>
         {toast}
@@ -221,20 +227,20 @@ export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose, t
   const missing = params && ((params.target && target === null) || (params.choices && !choice && !params.optionalChoice) || (range && (amountNumber === null || !Number.isFinite(amountNumber) || amountNumber < range[0] || amountNumber > range[1])));
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.75)', justifyContent: 'center', padding: spacing.lg }}>
-        <View style={{ backgroundColor: colors.panel, borderRadius: 8, borderWidth: 1, borderColor: colors.line, padding: spacing.md, maxHeight: '90%' }}>
-          <Text style={{ color: colors.amber, ...mono, fontWeight: '700', marginBottom: spacing.sm }}>✨ USAR PERK</Text>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.lg }}>
+        <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, maxHeight: '90%' }}>
+          <Text style={{ color: colors.warning, fontWeight: '700', marginBottom: spacing.sm }}>✨ USAR PERK</Text>
           <ScrollView keyboardShouldPersistTaps="handled">
             {options === null ? <Text style={{ color: colors.muted }}>Loading…</Text> : !options.length ? <Text style={{ color: colors.muted }}>{NO_PERKS_TEXT}</Text> : (
               <View style={{ gap: spacing.sm }}>
                 {options.map((o) => <Chip key={o.key} tone="amber" selected={picked === o.key} label={`${o.name}${o.limit ? ` · ${String(o.limit).toUpperCase()}` : ''}`} onPress={() => { setPicked(o.key); setTarget(null); setChoice(null); setAmount(''); setNote(''); }} />)}
                 {option && params ? (
                   <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-                    <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>{String(option.tree_name ?? '').toUpperCase()}  ·  {perkHow(option).text}</Text>
+                    <Text style={{ color: colors.muted, fontSize: type.caption }}>{String(option.tree_name ?? '').toUpperCase()}  ·  {perkHow(option).text}</Text>
                     <Text style={{ color: colors.text, fontSize: 13 }}>{option.effect || '-'}</Text>
                     {params.target ? (
                       <>
-                        <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>ON WHOM  ·  {params.target}</Text>
+                        <Text style={{ color: colors.muted, fontSize: type.caption }}>ON WHOM  ·  {params.target}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                           {pins.map((p) => <Chip key={p.id} tone="plain" selected={target === p.id} label={`${p.name}${p.id === pin.id ? ' (you)' : ''}`} onPress={() => setTarget(p.id)} />)}
                         </View>
@@ -242,7 +248,7 @@ export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose, t
                     ) : null}
                     {params.choices ? (
                       <>
-                        <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>PICK ONE</Text>
+                        <Text style={{ color: colors.muted, fontSize: type.caption }}>PICK ONE</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
                           {params.choices.map((c) => <Chip key={c.value} tone="plain" selected={choice === c.value} label={c.label} onPress={() => setChoice(c.value)} />)}
                         </View>
@@ -250,14 +256,14 @@ export function PerkModal({ visible, options, pin, pins, busy, onUse, onClose, t
                     ) : null}
                     {range ? (
                       <>
-                        <Text style={{ color: colors.muted, ...mono, fontSize: 10 }}>HOW MUCH VIDA ({range[0]}-{range[1]})</Text>
+                        <Text style={{ color: colors.muted, fontSize: type.caption }}>HOW MUCH VIDA ({range[0]}-{range[1]})</Text>
                         <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder={String(range[1])} placeholderTextColor={colors.muted}
-                          style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, color: colors.text, ...mono }} />
+                          style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm, color: colors.text }} />
                       </>
                     ) : null}
                     {params.note ? <TextInput value={note} onChangeText={setNote} maxLength={200} placeholder={params.note} placeholderTextColor={colors.muted}
-                      style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.sm, color: colors.text }} /> : null}
-                    {blocked ? <Text style={{ color: colors.amber, fontSize: 12 }}>{blocked}</Text> : null}
+                      style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm, color: colors.text }} /> : null}
+                    {blocked ? <Text style={{ color: colors.warning, fontSize: 12 }}>{blocked}</Text> : null}
                     <Chip label={params.button} disabled={busy || !!blocked || !!missing}
                       onPress={() => onUse(option.key, note, { target: params.target ? target : null, choice: params.choices ? choice : null, amount: range ? amountNumber : null })} />
                   </View>

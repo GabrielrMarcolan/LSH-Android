@@ -11,8 +11,10 @@ import {
 import { Toast } from '../ui/Toast';
 import { ItemIcon } from '../ui/ItemIcon';
 import { rowIconKey } from '../ui/icons';
-import { Body, Button, Muted, Row, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Body, Button, Card, Muted, Row, SectionLabel } from '../ui/kit';
+import { PushedScreen } from '../ui/PushedScreen';
+import { EmptyState, ErrorState, LoadingState } from '../ui/States';
+import { colors, spacing } from '../theme';
 
 export default function StorageRoute() {
   const signedIn = useRequireSession('/storage');
@@ -60,22 +62,15 @@ function StorageScreen() {
 
   const toast = <Toast error={fail || error} notice={notice} onDismiss={() => { setNotice(''); setFail(''); useResources.getState().clearError(); }} />;
 
-  const header = (
-    <Row style={{ justifyContent: 'space-between' }}>
-      <Title>STORAGE</Title>
-      <Pressable onPress={() => router.back()} accessibilityRole="button"><Text style={{ color: colors.muted, fontFamily: font.mono }}>BACK</Text></Pressable>
-    </Row>
-  );
-
   const renderRows = (rows: StorageRow[], shared: boolean) => {
-    if (!rows.length) return <Muted>{shared ? STORAGE_EMPTY.shared : STORAGE_EMPTY.mine}</Muted>;
+    if (!rows.length) return <EmptyState title={shared ? STORAGE_EMPTY.shared : STORAGE_EMPTY.mine} />;
     return (
       <>
         {rows.map((r) => (
-          <View key={r.id} style={{ borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.sm }}>
+          <Card key={r.id}>
             <Row>
               <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(r)} category={r.icon_category} size={32} /></View>
-              <Text style={{ color: colors.text, fontWeight: '700', flex: 1 }}>{storageTitle(r)}</Text>
+              <Text style={{ color: colors.text, fontWeight: '600', flex: 1 }}>{storageTitle(r)}</Text>
             </Row>
             <Muted>{storageDetails(r, shared)}</Muted>
             <Button label="TAKE ▸" onPress={() => onTake(r, shared)} disabled={!target} />
@@ -85,7 +80,7 @@ function StorageScreen() {
                 onOk={(n) => { setAsking(null); void take(r, n); }} onCancel={() => setAsking(null)}
               />
             ) : null}
-          </View>
+          </Card>
         ))}
       </>
     );
@@ -94,15 +89,11 @@ function StorageScreen() {
   if (!storage) {
     return (
       <View style={{ flex: 1 }}>
-        <Screen>
-          {header}
+        <PushedScreen title="STORAGE" onBack={() => router.back()}>
           {loadError ? (
-            <>
-              <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadError}</Text>
-              <Button label="RETRY" onPress={() => void useResources.getState().loadStorage()} />
-            </>
-          ) : <Muted>LOADING THE STORAGE...</Muted>}
-        </Screen>
+            <ErrorState message={loadError} onRetry={() => void useResources.getState().loadStorage()} />
+          ) : <LoadingState text="LOADING THE STORAGE..." />}
+        </PushedScreen>
         {toast}
       </View>
     );
@@ -110,25 +101,24 @@ function StorageScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
-        {header}
+      <PushedScreen title="STORAGE" onBack={() => router.back()}>
         <Muted>{STORAGE_HINT}</Muted>
-        <Text style={{ color: colors.muted, fontFamily: font.mono, marginTop: spacing.md, marginBottom: spacing.xs }}>FICHA (TAKE puts the item in its INVENTÁRIO)</Text>
-        {fichas === null ? <Muted>LOADING...</Muted> : fichas.length === 0 ? <Body>{'NO FICHA LINKED (PREFERENCES > LINK DISCORD)'}</Body> : fichas.map((f) => (
+        <SectionLabel>FICHA (TAKE puts the item in its INVENTÁRIO)</SectionLabel>
+        {fichas === null ? <LoadingState text="LOADING..." /> : fichas.length === 0 ? <Body>{'NO FICHA LINKED (PREFERENCES > LINK DISCORD)'}</Body> : fichas.map((f) => (
           <Pressable key={f.id} onPress={() => setPicked(f.id)} accessibilityRole="radio" accessibilityState={{ selected: f.id === target?.id }}>
-            <Text style={{ color: f.id === target?.id ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>
+            <Text style={{ color: f.id === target?.id ? colors.accent : colors.text, paddingVertical: spacing.xs }}>
               {`${f.id === target?.id ? '◉' : '○'} ${fichaLabel(f)}`}
             </Text>
           </Pressable>
         ))}
         {loadError ? <Text style={{ color: colors.error, marginTop: spacing.sm }}>{loadError}</Text> : null}
 
-        <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>MY STORAGE</Text>
+        <SectionLabel>MY STORAGE</SectionLabel>
         {renderRows(storage.mine, false)}
-        <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.lg, marginBottom: spacing.sm }}>SHARED STORAGE</Text>
+        <SectionLabel>SHARED STORAGE</SectionLabel>
         {renderRows(storage.shared, true)}
         <View style={{ height: 120 }} />
-      </Screen>
+      </PushedScreen>
       {toast}
     </View>
   );

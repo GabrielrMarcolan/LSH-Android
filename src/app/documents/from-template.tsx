@@ -6,10 +6,11 @@ import { useRequireSession } from '../../notify/useRequireSession';
 import { useDocuments } from '../../store/documents';
 import * as api from '../../api/documents';
 import type { TemplateForm } from '../../api/documents';
+import { EmptyState, LoadingState } from '../../ui/States';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, radius, type } from '../../theme';
 
 export default function FromTemplateRoute() {
   const signedIn = useRequireSession('/documents/from-template');
@@ -97,8 +98,8 @@ function FromTemplateScreen() {
     <View style={[st.screen, { paddingTop: insets.top }]}>
       <ScreenHeader title="NEW FROM TEMPLATE" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
-        {templates === null ? <Text style={st.muted}>LOADING THE TEMPLATES...</Text>
-          : templates.length === 0 ? <Text style={st.muted}>No templates.</Text> : (
+        {templates === null ? <LoadingState text="LOADING THE TEMPLATES..." />
+          : templates.length === 0 ? <EmptyState title="No templates." /> : (
             <View style={{ marginBottom: spacing.md }}>
               <Text style={st.label}>Template</Text>
               {templates.map((t) => (
@@ -109,7 +110,7 @@ function FromTemplateScreen() {
               ))}
             </View>
           )}
-        {name && !form && !error ? <Text style={st.muted}>LOADING THE FORM...</Text> : null}
+        {name && !form && !error ? <LoadingState text="LOADING THE FORM..." /> : null}
         {form ? (
           <>
             <Field label="Title" value={title} onChangeText={setTitle} autoCapitalize="sentences" />
@@ -137,13 +138,13 @@ function FromTemplateScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginBottom: spacing.sm, borderRadius: 6 },
-  cardOn: { borderColor: colors.green },
-  cardText: { color: colors.text, fontFamily: font.mono },
+  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent, backgroundColor: colors.cardHigh },
+  card: { backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
+  cardOn: { borderColor: colors.accent },
+  cardText: { color: colors.text },
 });

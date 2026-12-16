@@ -26,7 +26,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <View style={st.wrap}>
       <Text style={[st.title, { color: colors.error }]}>{message}</Text>
-      {onRetry ? <Button label="Try again" onPress={onRetry} kind="secondary" /> : null}
+      {onRetry ? <Button label="RETRY" onPress={onRetry} kind="secondary" /> : null}
     </View>
   );
 }

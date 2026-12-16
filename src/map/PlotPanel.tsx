@@ -1,10 +1,11 @@
 // The panel under the map: the selected plot's card (server fields only), the action picker from `map_actions`
 // and PERFORM ACTION. DEFEND asks "Did the defense succeed?" like the PC.
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ManualRecon, MapPlot } from '../api/map';
-import { Button, Row } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Button, Card, Row, SectionLabel } from '../ui/kit';
+import { EmptyState } from '../ui/States';
+import { colors, radius, spacing, type } from '../theme';
 import { actionOptions, needsPlot, plotInfo, SELECT_PLOT } from './format';
 
 export function PlotPanel({ plot, actions, recon, busy, onPerform, onNotice }: {
@@ -27,44 +28,44 @@ export function PlotPanel({ plot, actions, recon, busy, onPerform, onNotice }: {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.panel, borderTopWidth: 1, borderTopColor: colors.line }} contentContainerStyle={{ padding: spacing.md }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={st.panel} contentContainerStyle={st.content} keyboardShouldPersistTaps="handled">
       {info ? (
-        <View style={{ marginBottom: spacing.md }}>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 16, fontWeight: '700' }}>{info.name} <Text style={{ color: colors.muted, fontSize: 11 }}>#{info.id}</Text></Text>
-          <Text style={{ color: info.ownerColor, fontFamily: font.mono, fontWeight: '700', marginTop: 2 }}>■ {info.owner}</Text>
+        <Card>
+          <Text style={st.plotName}>{info.name} <Text style={st.plotId}>#{info.id}</Text></Text>
+          <Text style={[st.owner, { color: info.ownerColor }]}>■ {info.owner}</Text>
           {info.sections.map((s) => (
-            <View key={s.heading} style={{ marginTop: spacing.sm }}>
-              <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 10, fontWeight: '700' }}>{s.heading}</Text>
+            <View key={s.heading} style={st.section}>
+              <SectionLabel>{s.heading}</SectionLabel>
               {s.status ? <Text style={{ color: s.status.color, fontWeight: '700' }}>{s.status.text}</Text> : null}
               {s.rows?.map(([k, v]) => (
-                <Text key={k} style={{ color: colors.text, fontSize: 13 }}><Text style={{ color: colors.muted }}>{k}  </Text>{v}</Text>
+                <Text key={k} style={st.rowText}><Text style={{ color: colors.muted }}>{k}  </Text>{v}</Text>
               ))}
-              {s.text ? <Text style={{ color: colors.text, fontSize: 13 }}>{s.text}</Text> : null}
+              {s.text ? <Text style={st.rowText}>{s.text}</Text> : null}
             </View>
           ))}
-        </View>
-      ) : <Text style={{ color: colors.muted, marginBottom: spacing.sm }}>Tap a territory on the map to see its details.</Text>}
+        </Card>
+      ) : <EmptyState title="Tap a territory on the map to see its details." />}
 
-      <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 10, fontWeight: '700', marginBottom: spacing.xs }}>ACTION</Text>
-      {options.map((o) => {
-        const on = o.code === code && o.enabled;
-        return (
-          <Pressable key={o.code} disabled={!o.enabled} onPress={() => setCode(o.code)} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !o.enabled }}
-            style={{ borderWidth: 1, borderColor: on ? colors.green : colors.line, borderRadius: 6, padding: spacing.sm, marginBottom: spacing.xs, opacity: o.enabled ? 1 : 0.55 }}>
-            <Text style={{ color: on ? colors.green : colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 13 }}>{on ? '● ' : '○ '}{o.label}</Text>
-            {!o.enabled && o.reason ? <Text style={{ color: colors.amber, fontSize: 12, marginTop: 2 }}>{o.reason}</Text> : null}
-          </Pressable>
-        );
-      })}
-      <View style={{ marginTop: spacing.sm }}>
-        <Button label="PERFORM ACTION" onPress={perform} disabled={!chosen || busy} />
-      </View>
+      <SectionLabel>ACTION</SectionLabel>
+      <Card style={st.actions}>
+        {options.map((o, i) => {
+          const on = o.code === code && o.enabled;
+          return (
+            <Pressable key={o.code} disabled={!o.enabled} onPress={() => setCode(o.code)} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !o.enabled }}
+              style={[st.option, i > 0 && st.optionLine, { opacity: o.enabled ? 1 : 0.55 }]}>
+              <Text style={[st.optionText, on && { color: colors.accent, fontWeight: '600' }]}>{on ? '● ' : '○ '}{o.label}</Text>
+              {!o.enabled && o.reason ? <Text style={st.reason}>{o.reason}</Text> : null}
+            </Pressable>
+          );
+        })}
+      </Card>
+      <Button label="PERFORM ACTION" onPress={perform} disabled={!chosen || busy} />
 
       <Modal transparent visible={asking} animationType="fade" onRequestClose={() => setAsking(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: spacing.xl }}>
-          <View style={{ backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: spacing.lg }}>
-            <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 16, marginBottom: spacing.sm }}>DEFENSE RESULT</Text>
-            <Text style={{ color: colors.text, marginBottom: spacing.lg }}>Did the defense succeed?</Text>
+        <View style={st.scrim}>
+          <View style={st.dialog}>
+            <Text style={st.dialogTitle}>DEFENSE RESULT</Text>
+            <Text style={st.dialogBody}>Did the defense succeed?</Text>
             <Row>
               <View style={{ flex: 1 }}><Button label="YES" onPress={() => { setAsking(false); if (plot) onPerform('defend', plot.id, true); }} /></View>
               <View style={{ flex: 1 }}><Button label="NO" kind="danger" onPress={() => { setAsking(false); if (plot) onPerform('defend', plot.id, false); }} /></View>
@@ -76,3 +77,22 @@ export function PlotPanel({ plot, actions, recon, busy, onPerform, onNotice }: {
     </ScrollView>
   );
 }
+
+const st = StyleSheet.create({
+  panel: { backgroundColor: colors.bg },
+  content: { padding: spacing.lg },
+  plotName: { color: colors.text, fontSize: type.heading, fontWeight: '600' },
+  plotId: { color: colors.muted, fontSize: type.caption },
+  owner: { fontWeight: '600', marginTop: 2 },
+  section: { marginTop: spacing.xs },
+  rowText: { color: colors.text, fontSize: type.small },
+  actions: { paddingVertical: spacing.xs },
+  option: { minHeight: 44, justifyContent: 'center', paddingVertical: spacing.sm },
+  optionLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  optionText: { color: colors.text, fontSize: type.body },
+  reason: { color: colors.warning, fontSize: type.small, marginTop: 2 },
+  scrim: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: spacing.xl },
+  dialog: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg },
+  dialogTitle: { color: colors.text, fontSize: type.heading, fontWeight: '600', marginBottom: spacing.sm },
+  dialogBody: { color: colors.text, fontSize: type.body, marginBottom: spacing.lg },
+});

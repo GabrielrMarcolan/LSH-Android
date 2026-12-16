@@ -10,7 +10,7 @@ import { Toast } from '../../ui/Toast';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, radius, type } from '../../theme';
 
 export default function DocumentRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -155,9 +155,9 @@ function DocumentScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
-  docTitle: { color: colors.text, fontFamily: font.mono, fontSize: 18, fontWeight: '700', marginBottom: spacing.xs },
-  body: { color: colors.text, fontSize: 15, marginVertical: spacing.md },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginBottom: spacing.sm, borderRadius: 6 },
-  hTitle: { color: colors.text, fontFamily: font.mono, marginBottom: spacing.xs },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.sm },
+  docTitle: { color: colors.text, fontSize: type.heading, fontWeight: '600', marginBottom: spacing.xs },
+  body: { color: colors.text, fontSize: type.body, marginVertical: spacing.md },
+  card: { backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
+  hTitle: { color: colors.text, marginBottom: spacing.xs },
 });

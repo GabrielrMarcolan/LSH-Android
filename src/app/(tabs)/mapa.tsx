@@ -9,10 +9,11 @@ import { PlotPanel } from '../../map/PlotPanel';
 import { OperationPanel } from '../../map/OperationPanel';
 import { GmMapScreen } from '../../map/GmMapScreen';
 import { balanceLine, onlineCount, operationLine, resultText } from '../../map/format';
-import { Button, Title } from '../../ui/kit';
+import { Card, Title } from '../../ui/kit';
+import { ErrorState } from '../../ui/States';
 import { Toast } from '../../ui/Toast';
 import { actionFailure } from '../../ui/feedback';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, type } from '../../theme';
 
 export default function MapaTab() {
   const signedIn = useRequireSession('/mapa');
@@ -72,17 +73,18 @@ function PlayerMap() {
         <Title>MAPA</Title>
         {map ? (
           <Pressable onPress={openOperation} accessibilityLabel="OPEN OPERATION">
-            <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 12 }}>{balanceLine(map.operation, map.balances, userId)}</Text>
-            <Text style={{ color: colors.text, fontFamily: font.mono, fontSize: 12 }}>
-              {operationLine(map.operation)}{map.operation?.present ? `  //  ${onlineCount(map.operation, map.online)} ONLINE` : ''}  ›
-            </Text>
+            <Card style={{ marginBottom: 0 }}>
+              <Text style={{ color: colors.accent, fontSize: type.small }}>{balanceLine(map.operation, map.balances, userId)}</Text>
+              <Text style={{ color: colors.text, fontSize: type.small, marginTop: 2 }}>
+                {operationLine(map.operation)}{map.operation?.present ? `  //  ${onlineCount(map.operation, map.online)} ONLINE` : ''}  ›
+              </Text>
+            </Card>
           </Pressable>
         ) : null}
       </View>
       {loadError ? (
         <View style={{ paddingHorizontal: spacing.lg }}>
-          <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadError}</Text>
-          <Button label="RETRY" onPress={() => { void useMap.getState().loadMap(); }} />
+          <ErrorState message={loadError} onRetry={() => { void useMap.getState().loadMap(); }} />
         </View>
       ) : null}
       <View style={{ flex: 3, minHeight: 200 }}>

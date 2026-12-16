@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGames, type SavedGame } from '../store/games';
 import { useSession } from '../store/session';
 import * as accounts from '../store/accounts';
 import { clearPendingRoute, gameToResume, hasPendingRoute, openAfterSignIn, pendingGame } from '../notify/pending';
 import type { LshError } from '../api/client';
-import { Body, Button, Muted, Screen, Title } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Button, Muted, Screen, Title } from '../ui/kit';
+import { EmptyState, ErrorState } from '../ui/States';
+import { colors, radius, spacing, type } from '../theme';
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -66,30 +67,31 @@ export default function Index() {
   return (
     <Screen>
       <Title>SAVED GAMES</Title>
-      {games.length === 0 ? <Muted>No games yet. Join one with the GM's phone invite.</Muted> : null}
+      {games.length === 0 ? <EmptyState title="No games yet." body="Join one with the GM's phone invite." /> : null}
       {games.map((g) => (
         <Pressable
           key={g.gameId}
           onPress={() => open(g)}
           onLongPress={() => confirmForget(g)}
           disabled={busy !== null}
-          style={{ backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 6,
-            padding: spacing.md, marginBottom: spacing.sm, opacity: busy && busy !== g.gameId ? 0.5 : 1 }}
+          style={({ pressed }) => [st.game, { opacity: busy && busy !== g.gameId ? 0.5 : pressed ? 0.7 : 1 }]}
         >
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 16 }}>{g.name}</Text>
+          <Text style={st.gameName}>{g.name}</Text>
           <Muted>{`${g.system} · last used ${when(g.lastUsed)}`}</Muted>
           {busy === g.gameId ? <Muted>Connecting...</Muted> : null}
         </Pressable>
       ))}
       {games.length > 0 ? <Muted>Long-press a game to forget it.</Muted> : null}
       {error ? (
-        <>
-          <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{error.message}</Text>
-          <Button label="RETRY" onPress={() => open(error.game)} />
-        </>
+        <ErrorState message={error.message} onRetry={() => open(error.game)} />
       ) : null}
-      <Body> </Body>
+      <View style={{ height: spacing.md }} />
       <Button label="JOIN A GAME" onPress={() => router.push('/join')} />
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  game: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.sm },
+  gameName: { color: colors.text, fontWeight: '600', fontSize: type.heading },
+});

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Text } from 'react-native';
+import { colors } from '../theme';
 import { useFocusEffect } from 'expo-router';
 import { useRequireSession } from '../notify/useRequireSession';
 import { useGmCampaign } from '../store/gmCampaign';
@@ -25,7 +26,7 @@ function AuditScreen() {
     <CampaignShell title="AUDIT LOG">
       {audit === null ? <LoadState loadError={loadError} retry={load} what="THE AUDIT LOG" />
         : audit.lines.length === 0 ? <Text style={st.muted}>No audit records found.</Text>
-          : audit.lines.map((l, i) => <Text key={i} style={[st.muted, { color: '#d8d8d8' }]}>{l}</Text>)}
+          : audit.lines.map((l, i) => <Text key={i} style={[st.muted, { color: colors.text }]}>{l}</Text>)}
     </CampaignShell>
   );
 }

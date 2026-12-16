@@ -111,3 +111,7 @@ export function pinBox(width: number, height: number): { width: number; height: 
 export function pinTooBig(b64: string): boolean {
   return b64.length > PIN_MAX_B64;
 }
+
+/** The fixed colours of the VIDA and FORÇA DE VONTADE bars on the ficha (game state, not theme chrome). */
+export const VIDA_COLOR = '#45db88';
+export const FV_COLOR = '#4aa3ff';

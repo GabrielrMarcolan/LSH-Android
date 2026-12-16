@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRequireSession } from '../../notify/useRequireSession';
 import { useDocuments } from '../../store/documents';
+import { EmptyState, LoadingState } from '../../ui/States';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button, Field } from '../../ui/kit';
 import { Stepper } from '../../ui/Stepper';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, radius, type } from '../../theme';
 
 export default function NewRoute() {
   const signedIn = useRequireSession('/documents/new');
@@ -71,7 +72,7 @@ function NewScreen() {
     <View style={[st.screen, { paddingTop: insets.top }]}>
       <ScreenHeader title="NEW DOCUMENT" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
-        {!form ? <Text style={st.muted}>LOADING THE FORM...</Text> : (
+        {!form ? <LoadingState text="LOADING THE FORM..." /> : (
           <>
             <Field label="Title" value={title} onChangeText={setTitle} autoCapitalize="sentences" />
             <Choices label="Type" options={form.doc_types} value={type} onPick={setDocType} />
@@ -97,10 +98,10 @@ function NewScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12 },
+  muted: { color: colors.muted, fontSize: type.caption },
   error: { color: colors.error, marginBottom: spacing.sm },
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
+  label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { color: colors.muted, fontFamily: font.mono, fontSize: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  chipOn: { color: colors.green, borderColor: colors.green },
+  chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  chipOn: { color: colors.accent, borderColor: colors.accent, backgroundColor: colors.cardHigh },
 });

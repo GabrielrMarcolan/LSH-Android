@@ -9,8 +9,10 @@ import { useChat } from '../store/chat';
 import { formatTime } from '../chat/format';
 import { isUnread, opensChat } from '../notify/route';
 import { useRequireSession } from '../notify/useRequireSession';
-import { Button } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Button, Card } from '../ui/kit';
+import { ScreenHeader } from '../ui/ScreenHeader';
+import { EmptyState, ErrorState } from '../ui/States';
+import { colors, spacing, type } from '../theme';
 
 /** Without a session (opened from a notification on a cold start) the games list comes first. */
 export default function NotificationsRoute() {
@@ -87,33 +89,31 @@ function NotificationsScreen() {
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={() => router.back()} /></View>
-        <Text style={st.title} numberOfLines={1}>NOTIFICATIONS</Text>
-        <View style={{ width: 90 }} />
-      </View>
+      <ScreenHeader title="NOTIFICATIONS" onBack={() => router.back()} />
       <View style={st.actions}>
         <Button label="MARK ALL READ" onPress={() => void markAll()} disabled={!anyUnread} />
       </View>
-      {error ? <Text style={st.error}>{error}</Text> : null}
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
       <FlatList
         style={{ flex: 1 }}
         data={rows}
         keyExtractor={(n) => String(n.id)}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.green} />}
-        ListEmptyComponent={loaded && !error ? <Text style={st.empty}>No notifications.</Text> : undefined}
-        contentContainerStyle={{ paddingBottom: insets.bottom + spacing.lg }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}
+        ListEmptyComponent={loaded && !error ? <EmptyState title="No notifications." /> : undefined}
+        contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + spacing.lg, gap: spacing.sm }}
         renderItem={({ item: n }) => {
           const unread = isUnread(n);
           const meta = [n.actor_name, formatTime(n.created_at)].filter(Boolean).join(' · ');
           return (
-            <Pressable style={[st.item, unread && st.itemUnread]} onPress={() => void tap(n)}>
+            <Pressable onPress={() => void tap(n)}>
+              <Card style={[st.item, unread && st.itemUnread]}>
               <View style={{ flex: 1 }}>
                 <Text style={[st.name, !unread && { color: colors.muted }]} numberOfLines={2}>{n.title}</Text>
                 {n.body ? <Text style={st.body}>{n.body}</Text> : null}
                 {meta ? <Text style={st.tag}>{meta}</Text> : null}
               </View>
               {unread ? <View style={st.dot} /> : null}
+              </Card>
             </Pressable>
           );
         }}
@@ -124,15 +124,11 @@ function NotificationsScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  actions: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm },
-  error: { color: colors.error, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.line, borderLeftWidth: 3, borderLeftColor: 'transparent' },
-  itemUnread: { borderLeftColor: colors.green, backgroundColor: colors.panel },
-  name: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 15 },
-  body: { color: colors.text, fontSize: 14, marginTop: 2 },
-  tag: { color: colors.muted, fontFamily: font.mono, fontSize: 11, marginTop: 2 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green },
-  empty: { color: colors.muted, textAlign: 'center', padding: spacing.xl },
+  actions: { paddingHorizontal: spacing.lg },
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: 0, borderLeftWidth: 3, borderLeftColor: 'transparent' },
+  itemUnread: { borderLeftColor: colors.accent },
+  name: { color: colors.text, fontWeight: '600', fontSize: type.body },
+  body: { color: colors.text, fontSize: type.small, marginTop: 2 },
+  tag: { color: colors.muted, fontSize: type.caption, marginTop: 2 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
 });

@@ -6,14 +6,17 @@ import { useRequireSession } from '../../notify/useRequireSession';
 import { useSession } from '../../store/session';
 import { useSheets } from '../../store/sheets';
 import {
-  ATTRIBUTES, ATTRIBUTE_LABELS, POWERS, POWER_LABELS, barFraction, deleteQuestion, explainLines, ownerLine, refusalAlert, rollKey, rollLine, visibleDice,
+  ATTRIBUTES, ATTRIBUTE_LABELS, FV_COLOR, POWERS, POWER_LABELS, barFraction, deleteQuestion, explainLines, ownerLine, refusalAlert, rollKey, rollLine, VIDA_COLOR, visibleDice,
 } from '../../ficha/format';
 import { pickPin } from '../../ficha/pin';
+import { CONDITION_COLOR } from '../../battle/format';
 import { InventorySection } from '../../inventory/InventorySection';
 import { useResources } from '../../store/resources';
 import { Toast } from '../../ui/Toast';
-import { Button, Row } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { ScreenHeader } from '../../ui/ScreenHeader';
+import { Button, Card, Row, SectionLabel } from '../../ui/kit';
+import { ErrorState, LoadingState } from '../../ui/States';
+import { colors, radius, spacing, type } from '../../theme';
 
 const DELTAS = [-5, -1, 1, 5];
 
@@ -27,15 +30,18 @@ function Bar({ label, current, max, color, onDelta, disabled }: {
   label: string; current: number; max: number; color: string; onDelta: (d: number) => void; disabled: boolean;
 }) {
   return (
-    <View style={{ marginBottom: spacing.md }}>
-      <Text style={st.label}>{`${label}   ${current} / ${max}`}</Text>
+    <Card>
+      <View style={st.barHead}>
+        <Text style={st.label}>{label}</Text>
+        <Text style={st.barValue}>{`${current} / ${max}`}</Text>
+      </View>
       <View style={st.track}><View style={[st.fill, { backgroundColor: color, width: `${Math.round(barFraction(current, max) * 100)}%` }]} /></View>
       <Row>
         {DELTAS.map((d) => (
-          <View key={d} style={{ flex: 1 }}><Button label={d > 0 ? `+${d}` : `${d}`} onPress={() => onDelta(d)} disabled={disabled} /></View>
+          <View key={d} style={{ flex: 1 }}><Button small kind="secondary" label={d > 0 ? `+${d}` : `${d}`} onPress={() => onDelta(d)} disabled={disabled} /></View>
         ))}
       </Row>
-    </View>
+    </Card>
   );
 }
 
@@ -163,23 +169,16 @@ function SheetScreen() {
 
   return (
     <View style={[st.screen, { paddingTop: insets.top }]}>
-      <View style={st.header}>
-        <View style={{ width: 90 }}><Button label="BACK" kind="plain" onPress={leave} /></View>
-        <Text style={st.title} numberOfLines={1}>{sheet ? sheet.name + (data?.principal ? ' ★' : '') : 'FICHA'}</Text>
-        <View style={{ width: 90 }} />
-      </View>
+      <ScreenHeader title={sheet ? sheet.name + (data?.principal ? ' ★' : '') : 'FICHA'} onBack={leave} />
       {!sheet || !data ? (
-        <View>
-          <Text style={shownError ? st.errorBig : st.empty}>{shownError || 'Loading…'}</Text>
-          {shownError ? <View style={{ padding: spacing.lg }}><Button label="RETRY" onPress={retry} /></View> : null}
-        </View>
+        shownError ? <ErrorState message={shownError} onRetry={retry} /> : <LoadingState text="Loading…" />
       ) : (
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
           <Text style={st.muted}>{ownerLine(sheet)}</Text>
           {shownError ? <Text style={st.error}>{shownError}</Text> : good ? <Text style={st.good}>{good}</Text> : null}
 
-          <Bar label="❤ VIDA" current={data.vida_atual} max={data.vida} color="#45db88" disabled={!editable} onDelta={(d) => adjust('vida', d)} />
-          <Bar label="💡 FORÇA DE VONTADE" current={data.forca_vontade_atual} max={data.forca_vontade} color="#4aa3ff" disabled={!editable} onDelta={(d) => adjust('fv', d)} />
+          <Bar label="❤ VIDA" current={data.vida_atual} max={data.vida} color={VIDA_COLOR} disabled={!editable} onDelta={(d) => adjust('vida', d)} />
+          <Bar label="💡 FORÇA DE VONTADE" current={data.forca_vontade_atual} max={data.forca_vontade} color={FV_COLOR} disabled={!editable} onDelta={(d) => adjust('fv', d)} />
 
           {lastRoll && lastRoll.name ? <Text style={st.roll}>{rollLine(lastRoll)}</Text> : null}
 
@@ -190,12 +189,13 @@ function SheetScreen() {
             </View>
           ) : null}
 
-          <Text style={st.section}>ATTRIBUTES</Text>
-          {ATTRIBUTES.map((a) => {
+          <SectionLabel>ATTRIBUTES</SectionLabel>
+          <Card style={st.rows}>
+          {ATTRIBUTES.map((a, i) => {
             const spec = data.dados?.[a] ?? {};
             const expr = String(spec.expr || '');
             return (
-              <View key={a} style={st.rowLine}>
+              <View key={a} style={[st.rowLine, i > 0 && st.rowLineTop]}>
                 <View style={{ flex: 1 }}>
                   <Text style={st.rowName}>{`${ATTRIBUTE_LABELS[a]}  ${data.atributos?.[a] ?? 0}`}</Text>
                   <Text style={st.muted}>{spec.modo ?? 'qualitativo'}</Text>
@@ -204,24 +204,25 @@ function SheetScreen() {
               </View>
             );
           })}
+          </Card>
           <Text style={st.muted}>
             {'Limite: ' + ATTRIBUTES.map((a) => `${ATTRIBUTE_LABELS[a]} ${caps[a] ?? '-'}`).join(' · ')
               + '  (o mestre muda o limite; pesquisas aumentam o de um personagem)' + (research ? `\nPESQUISA (ficha principal): ${research}` : '')}
           </Text>
 
-          <Text style={st.section}>POWERS</Text>
-          <Text style={st.body}>{POWERS.map((p) => `${POWER_LABELS[p]} ${data.poderes?.[p] ?? 0}`).join('   ')}</Text>
+          <SectionLabel>POWERS</SectionLabel>
+          <Card><Text style={st.body}>{POWERS.map((p) => `${POWER_LABELS[p]} ${data.poderes?.[p] ?? 0}`).join('   ')}</Text></Card>
 
-          <Text style={st.section}>CUSTOM DICE</Text>
-          {visibleDice(data.dados?.custom).map((d) => (
-            <View key={d.name} style={st.rowLine}>
+          <SectionLabel>CUSTOM DICE</SectionLabel>
+          {visibleDice(data.dados?.custom).length > 0 ? <Card style={st.rows}>{visibleDice(data.dados?.custom).map((d, i) => (
+            <View key={d.name} style={[st.rowLine, i > 0 && st.rowLineTop]}>
               <View style={{ flex: 1 }}>
                 <Text style={st.rowName}>{d.name}</Text>
                 <Text style={st.muted}>{`${d.spec.expr ?? ''}  ${d.spec.modo ?? 'quantitativo'}`}</Text>
               </View>
               <View style={{ width: 110 }}><Button label="ROLL" onPress={() => roll(rollKey(d.name))} disabled={!editable} /></View>
             </View>
-          ))}
+          ))}</Card> : null}
           {visibleDice(data.dados?.custom).length === 0 ? <Text style={st.muted}>No custom dice.</Text> : null}
 
           <Pressable2 label={`WHY THESE NUMBERS  ${showWhy ? 'HIDE' : 'SHOW'}`} onPress={() => setShowWhy((v) => !v)} />
@@ -255,24 +256,23 @@ function Pressable2({ label, onPress }: { label: string; onPress: () => void }) 
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingTop: spacing.sm },
-  title: { flex: 1, color: colors.green, fontFamily: font.mono, fontSize: 18, fontWeight: '700', textAlign: 'center', marginBottom: spacing.sm },
-  empty: { color: colors.muted, textAlign: 'center', padding: spacing.xl },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
-  body: { color: colors.text, fontFamily: font.mono, fontSize: 13, marginBottom: spacing.sm },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.sm },
+  body: { color: colors.text, fontSize: type.small },
   error: { color: colors.error, marginBottom: spacing.sm },
-  errorBig: { color: colors.error, textAlign: 'center', padding: spacing.xl },
-  good: { color: colors.green, marginBottom: spacing.sm },
-  label: { color: colors.muted, fontFamily: font.mono, fontSize: 12, marginBottom: spacing.xs },
-  track: { height: 14, backgroundColor: colors.panel, borderWidth: 1, borderColor: colors.line, borderRadius: 4, overflow: 'hidden', marginBottom: spacing.sm },
-  fill: { height: '100%' },
-  roll: { color: colors.amber, fontFamily: font.mono, fontSize: 13, marginBottom: spacing.md },
-  request: { borderWidth: 1, borderColor: colors.amber, borderRadius: 6, padding: spacing.md, marginBottom: spacing.md },
-  requestText: { color: colors.amber, marginBottom: spacing.sm },
-  section: { color: colors.green, fontFamily: font.mono, fontWeight: '700', fontSize: 14, marginTop: spacing.md, marginBottom: spacing.sm },
-  rowLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line, paddingVertical: spacing.xs },
-  rowName: { color: colors.text, fontFamily: font.mono, fontWeight: '700', fontSize: 14 },
-  why: { color: colors.text, fontSize: 13, marginBottom: spacing.xs },
-  whyHead: { color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.sm },
-  condition: { color: '#ffb36b' },
+  good: { color: colors.accent, marginBottom: spacing.sm },
+  barHead: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.xs },
+  label: { flexShrink: 1, color: colors.muted, fontSize: type.small },
+  barValue: { color: colors.text, fontSize: type.small },
+  track: { height: 8, backgroundColor: colors.cardHigh, borderRadius: radius.pill, overflow: 'hidden', marginBottom: spacing.md },
+  fill: { height: 8, borderRadius: radius.pill },
+  roll: { color: colors.warning, fontSize: type.small, marginBottom: spacing.md },
+  request: { borderWidth: 1, borderColor: colors.warning, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
+  requestText: { color: colors.warning, marginBottom: spacing.sm },
+  rows: { paddingVertical: spacing.xs },
+  rowLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  rowLineTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  rowName: { color: colors.text, fontWeight: '600', fontSize: type.body },
+  why: { color: colors.text, fontSize: type.small, marginBottom: spacing.xs },
+  whyHead: { color: colors.accent, fontWeight: '600', marginTop: spacing.sm },
+  condition: { color: CONDITION_COLOR },
 });

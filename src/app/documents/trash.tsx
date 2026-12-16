@@ -6,9 +6,10 @@ import { useRequireSession } from '../../notify/useRequireSession';
 import { useDocuments } from '../../store/documents';
 import { NOT_IN_TRASH, RESTORED, rowLine, stamp } from '../../documents/format';
 import { Toast } from '../../ui/Toast';
+import { EmptyState, LoadingState } from '../../ui/States';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Button } from '../../ui/kit';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, radius, type } from '../../theme';
 
 export default function TrashRoute() {
   const signedIn = useRequireSession('/documents/trash');
@@ -51,8 +52,8 @@ function TrashScreen() {
       <ScreenHeader title="TRASH" onBack={() => router.back()} />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: insets.bottom + spacing.xl * 3 }}>
         {loadError && trash === null ? <Text style={st.error}>{loadError}</Text>
-          : trash === null ? <Text style={st.muted}>LOADING THE TRASH...</Text>
-            : trash.length === 0 ? <Text style={st.muted}>The trash is empty.</Text> : trash.map((d) => (
+          : trash === null ? <LoadingState text="LOADING THE TRASH..." />
+            : trash.length === 0 ? <EmptyState title="The trash is empty." /> : trash.map((d) => (
               <View key={d.id} style={st.card}>
                 <Text style={st.docTitle}>{d.title}</Text>
                 <Text style={st.muted}>{`${rowLine(d)}  ·  deleted ${stamp(d.deleted_at)}`}</Text>
@@ -67,8 +68,8 @@ function TrashScreen() {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  muted: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
+  muted: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.sm },
   error: { color: colors.error, marginBottom: spacing.sm },
-  card: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, padding: spacing.md, marginBottom: spacing.sm, borderRadius: 6 },
-  docTitle: { color: colors.text, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.xs },
+  card: { backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
+  docTitle: { color: colors.text, fontWeight: '600', marginBottom: spacing.xs },
 });

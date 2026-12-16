@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSession } from '../../store/session';
 import { RESET_CODE, useBattle } from '../../store/battle';
@@ -12,9 +12,10 @@ import {
 } from '../../battle/format';
 import type { PerkOption } from '../../api/battle';
 import { Button, Title } from '../../ui/kit';
+import { EmptyState, ErrorState } from '../../ui/States';
 import { Toast } from '../../ui/Toast';
 import { actionFailure } from '../../ui/feedback';
-import { colors, font, spacing } from '../../theme';
+import { colors, spacing, type } from '../../theme';
 
 export default function BatalhaTab() {
   const signedIn = useRequireSession('/batalha');
@@ -81,14 +82,8 @@ export default function BatalhaTab() {
       <View style={{ flex: 1, backgroundColor: colors.bg, padding: spacing.lg }}>
         {gmButton}
         <Title>BATALHA</Title>
-        <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginTop: spacing.md }}>NO BATTLE RIGHT NOW</Text>
-        <Text style={{ color: colors.muted, marginTop: spacing.sm }}>{message || (loadError ? '' : NO_BATTLE_TEXT)}</Text>
-        {loadError ? (
-          <View style={{ marginTop: spacing.md }}>
-            <Text style={{ color: colors.error, marginBottom: spacing.sm }}>{loadError}</Text>
-            <Button label="RETRY" onPress={() => { void useBattle.getState().loadBattle(); }} />
-          </View>
-        ) : null}
+        <EmptyState title="NO BATTLE RIGHT NOW" body={message || (loadError ? '' : NO_BATTLE_TEXT)} />
+        {loadError ? <ErrorState message={loadError} onRetry={() => { void useBattle.getState().loadBattle(); }} /> : null}
         {toast}
       </View>
     );
@@ -131,7 +126,7 @@ export default function BatalhaTab() {
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs }}>
         {gmButton}
         <Title>BATALHA</Title>
-        <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 12 }} numberOfLines={1}>
+        <Text style={{ color: colors.accent, fontSize: type.small }} numberOfLines={1}>
           {battle.title}  //  {session.phase === 'ROLLING' ? 'ROLLING INITIATIVE' : `ROUND ${round}`}
         </Text>
       </View>
@@ -147,8 +142,8 @@ export default function BatalhaTab() {
         <AimBar attackKey={aimKey} preview={preview} aimCell={aimCell} busy={busy} onCancel={() => useBattle.getState().cancel()}
           onConfirm={() => { void run(() => useBattle.getState().confirmAttack(), rollText); }} />
       ) : mode === 'move' ? (
-        <View style={{ padding: spacing.sm, backgroundColor: colors.panel, borderTopWidth: 1, borderColor: colors.line }}>
-          <Text style={{ color: colors.green, fontFamily: font.mono, fontSize: 12, fontWeight: '700' }}>
+        <View style={{ padding: spacing.md, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line }}>
+          <Text style={{ color: colors.accent, fontSize: type.small, fontWeight: '600' }}>
             👣 MOVE // {reach ? (reach.on_turn ? `tap a green cell (${reach.budget} of ${reach.speed} blocks)` : session.phase === 'BATTLE' ? 'not your turn: tap a cell, the GM decides' : 'tap a cell to place your pin') : 'loading…'}
           </Text>
         </View>
@@ -169,14 +164,14 @@ export default function BatalhaTab() {
               onInitiative={() => { void run(() => useBattle.getState().initiative(), (v) => `INITIATIVE // you rolled ${typeof v === 'number' ? v : JSON.stringify(v)}`); }}
             />
           ) : (
-            <Text style={{ color: colors.muted, padding: spacing.md }}>You are watching: you have no pin in this battle.</Text>
+            <EmptyState title="You are watching: you have no pin in this battle." />
           )}
           <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl }}>
             <Pressable onPress={() => setLogOpen((o) => !o)} accessibilityLabel="BATTLE LOG">
-              <Text style={{ color: colors.muted, fontFamily: font.mono, fontSize: 11, fontWeight: '700' }}>BATTLE LOG {logOpen ? '−' : '+'}</Text>
+              <Text style={{ color: colors.muted, fontSize: type.caption, fontWeight: '600' }}>BATTLE LOG {logOpen ? '−' : '+'}</Text>
             </Pressable>
             {logOpen ? [...(session.log ?? [])].slice(-40).reverse().map((line: string, i: number) => (
-              <Text key={i} style={{ color: colors.text, fontSize: 12, marginTop: 2 }}>{line}</Text>
+              <Text key={i} style={{ color: colors.text, fontSize: type.small, marginTop: 2 }}>{line}</Text>
             )) : null}
           </View>
         </ScrollView>
