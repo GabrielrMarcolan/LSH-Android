@@ -139,12 +139,12 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 12-15 | phone | after an in-app update, closed-app notifications stopped until LSH was opened again | the background connection restarts after an update (0.12.1) |
 | 12-15 | phone | a phone newer than the GM's LSH stopped trying for good; it came back only when the app was reopened | it retries every 10 minutes; publish the PC release first |
 
-## Before testing stages 2–7c
+## Before testing stages 2–7d
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
-3. The dev phone service runs the stage 7c code (API level 11; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.10.0.apk` over the old one (it includes stages 2–7b-3 and polish 1) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+3. The dev phone service runs the stage 7d code (PC 11.1.1-dev, API level 11; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
+4. Install `teste/LSH-Android-0.12.1.apk` over the old one (it includes stages 2–7d and polish 1; from 0.12.0 on the app updates itself) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 
