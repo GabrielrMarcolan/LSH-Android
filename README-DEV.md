@@ -291,3 +291,22 @@ Against a dev **Motus** game hosted on the PC (ProjectConsole 11.0.20-dev, phone
 | 15 | Documents: edit a template and change its name, SAVE > a new template under the new name, the old one stays, with the note "Saving under a new name creates a copy.". | |
 | 16 | Send a chat message with the PC slow or the phone offline, let it time out, retry > it is stored once. | |
 | 17 | Two GM games hosted on the PC: set different webhooks in each (DISCORD WEBHOOKS) > each game keeps its own, and a capture or briefing posts to its own. | |
+
+## Polish 2 checklist (0.13.0, new look and themes)
+
+Test build only (`teste/LSH-Android-0.13.0.apk`, install by hand; no GitHub release). Visual only: nothing the phone sends or computes changed, API stays 11, no PC change. The look is the GM's pick "B, clean modern" (mockup: `dist/polish2-mockup.html`, option 1). Emulators can't run the app on the dev PC, so this list is what to look at on a real phone. Do steps 1–4 once with the normal font and once with Android's largest font size.
+
+| # | What to look at | OK? |
+|---|---|---|
+| 1 | Every tab and pushed screen: big title, "‹ Back" below the status bar (not under it), rounded cards, pill buttons, nothing cut off at the right edge. | |
+| 2 | Chat: open a conversation; the composer's "+" and "Send" show whole words. | |
+| 3 | Arsenal with an item in the cart: the − / + buttons. FICHA > EDIT > a custom die: the qualitativo/quantitativo pills. | |
+| 4 | FICHA tab as a player: the two top buttons (casing reads well), a downed character row is red with a dot; the ficha's VIDA / FORÇA DE VONTADE bars with − / +. | |
+| 5 | Battle, REACT prompt with counter dice: the picked die is clearly marked. USAR PERK: the picked perk and target are marked. MOVE / ATTACK show as active. | |
+| 6 | Battle board, two adjacent pins with conditions, one waiting to roll initiative: names and condition tags have a dark backing, the yellow d20 badge stays readable, the backings don't hide the neighbour's HP bar too much. Zoomed in and zoomed out. Is the label size right? | |
+| 7 | Battle "me" box: VIDA and FV meters (VIDA turns yellow/red when low), the turn strip shows HP without cutting it. Map: territory names and plates have a dark backing over the map image. | |
+| 8 | Documents > NEW FROM TEMPLATE: the tapped template is marked. As GM, MAIS > GM > ENEMY REGISTER: the picked enemy is marked. | |
+| 9 | MAIS > THEME: tap Monochrome > "Close and reopen LSH to apply."; reopen > the whole app is grey/white, primary buttons readable. Same with Amber Terminal. Tap the current theme again > no note. Back to Classic Green. | |
+| 10 | Toasts (a refused action, a saved change) and the in-app banner (a chat message from another screen): rounded, coloured left edge, tap to dismiss. | |
+| 11 | Loading, empty and error screens (e.g. Tailscale off, then RETRY): same look everywhere. | |
+| 12 | Crash text, the LINK DISCORD code and the battle log stay in a fixed-width font. | |

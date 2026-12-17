@@ -21,6 +21,7 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 7b-3 | GM area: map & campaign (plots, operations, missions, settings, NPC points, mission bank, enemy register, audit log) | built and reviewed 2026-12-14 (final review + fix wave), waiting for the GM's phone test | 0.10.0 | 11.0.20-dev |
 | 7c | Bug sweep and last tools (attack shape editor, Discord webhooks, LINK DISCORD, ADD NPC, template save-as, live campaign screens) | built and reviewed 2026-12-15 (final review + fix wave) | 0.11.0 | 11.0.20-dev |
 | 7d | In-app auto-update (download + Android's install prompt), last bug batch, first stable release | built and reviewed 2026-12-15 (final review + fix wave); released as the first stable: PC 11.1.0 + phone 0.12.0; then a review fix release PC 11.1.1 + phone 0.12.1 | 0.12.1 | 11.1.1 |
+| P2 | Polish 2, "make it pretty": the GM's look B (clean modern), shared components, readable board text, theme picker (the PC's 7 palettes, applied on reopen) | built and reviewed 2026-12-17 (final review + fix wave), test build only (no release), waiting for the GM's phone test | 0.13.0 | 11.1.1 (no PC change) |
 
 2026-12-15: the GM asked for a stable release. PC 11.1.0 and phone 0.12.0 are the first stable builds with phones (GitHub Releases, `--latest`): published PCs update themselves on start (Yes/No), and phones from 0.12.0 on update themselves (UPDATE + Android's install prompt). Players install 0.12.0 once by hand. Test builds stay prereleases.
 
@@ -139,12 +140,12 @@ Design: `ProjectConsole/docs/superpowers/specs/2026-12-03-android-app-design.md`
 | 12-15 | phone | after an in-app update, closed-app notifications stopped until LSH was opened again | the background connection restarts after an update (0.12.1) |
 | 12-15 | phone | a phone newer than the GM's LSH stopped trying for good; it came back only when the app was reopened | it retries every 10 minutes; publish the PC release first |
 
-## Before testing stages 2–7d
+## Before testing stages 2–7d and polish 2
 
 1. On the PC (dev build): CHOOSE DATABASE > a dev **Motus** game > HOST ON THIS PC (phones refuse D&D games).
 2. PHONES... > allow > APPLY, then scan the QR with the phone.
 3. The dev phone service runs the stage 7d code (PC 11.1.1-dev, API level 11; it refuses D&D games, as it should). A phone and a PC service on different levels say the versions differ.
-4. Install `teste/LSH-Android-0.12.1.apk` over the old one (it includes stages 2–7d and polish 1; from 0.12.0 on the app updates itself) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
+4. Install `teste/LSH-Android-0.13.0.apk` over the old one (it includes stages 2–7d and polishes 1–2; from 0.12.0 on the app updates itself, but 0.13.0 is a test build, so install it by hand) and follow the checklists in README-DEV. Close and reopen the dev LSH on the PC so it runs the newest code.
 
 ## Known, not fixed yet
 

@@ -20,6 +20,7 @@
 - **Mapa e campanha do GM**: no MAPA, o GM vê o mapa inteiro (GM VIEW) ou como um jogador (VIEW AS PLAYER), toca num território para definir o dono, renomear, mudar a cor, ligar vizinhos, apagar, abrir o mapa de batalha da missão e agir (como NPC ou como jogador), desenha territórios novos, edita limites, desfaz (UNDO) e troca a imagem do mapa. Em MAIS > GM: **OPERAÇÕES** (iniciar, encerrar e aprovar pedidos de entrada), **CAMPAIGN** (regras, pontos dos NPCs e ADD NPC, intervenção do governo), **MISSION BANK** e **ENEMY REGISTER**. O **registro de auditoria** fica em MAIS para quem o PC já deixa ver (GM e nível 3+).
 - **Notificações**: avisos do jogo chegam no celular, mesmo com o app fechado.
 - **Vários jogos**: o app guarda os jogos em que você já entrou.
+- **Temas**: em MAIS > THEME, escolha uma das 7 cores do LSH do PC. Feche e abra o app para aplicar.
 
 ## Etapas
 
@@ -37,6 +38,7 @@
 | 7b-3 | Área do GM: mapa e campanha, registro de auditoria | em teste |
 | 7c | Correções e últimas ferramentas: formato do ataque, Discord, ADD NPC | em teste |
 | 7d | Atualização automática do app | em teste |
+| Visual | Visual novo e temas de cor | em teste |
 
 ## Começar
 
