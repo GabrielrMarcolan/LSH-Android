@@ -167,7 +167,7 @@ const st = StyleSheet.create({
     minHeight: 48,
     borderRadius: radius.pill,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.sm,

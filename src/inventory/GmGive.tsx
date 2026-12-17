@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useGmCatalog } from '../store/gmCatalog';
 import { parseWhole } from '../gm/format';
-import { Button, Field, Row } from '../ui/kit';
-import { colors, font, spacing } from '../theme';
+import { Button, Card, Field, Row, SectionLabel } from '../ui/kit';
+import { colors, spacing, type } from '../theme';
 
 /** GIVE ITEM (admins): type from the item catalog, quantity and source. The server's refusal shows in the toast. */
 export function GmGive({ sid, onResult, onFail }: { sid: number; onResult: (text: string) => void; onFail: (text: string) => void }) {
@@ -35,11 +35,11 @@ export function GmGive({ sid, onResult, onFail }: { sid: number; onResult: (text
     } finally { setBusy(false); }
   }
   return (
-    <View style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 6, padding: spacing.md, marginBottom: spacing.sm }}>
-      <Text style={{ color: colors.green, fontFamily: font.mono, fontWeight: '700', marginBottom: spacing.sm }}>GIVE ITEM</Text>
-      {types === null ? <Text style={{ color: colors.muted }}>LOADING THE ITEM CATALOG...</Text> : types.filter((t) => t.active).map((t) => (
+    <Card>
+      <SectionLabel>GIVE ITEM</SectionLabel>
+      {types === null ? <Text style={{ color: colors.muted, fontSize: type.small }}>LOADING THE ITEM CATALOG...</Text> : types.filter((t) => t.active).map((t) => (
         <Pressable key={t.id} onPress={() => setTypeId(t.id)} accessibilityRole="radio" accessibilityState={{ selected: typeId === t.id }}>
-          <Text style={{ color: typeId === t.id ? colors.green : colors.text, fontFamily: font.mono, paddingVertical: spacing.xs }}>{`${typeId === t.id ? '◉' : '○'} ${t.name}`}</Text>
+          <Text style={{ color: typeId === t.id ? colors.accent : colors.text, fontSize: type.body, paddingVertical: spacing.xs }}>{`${typeId === t.id ? '◉' : '○'} ${t.name}`}</Text>
         </Pressable>
       ))}
       <Field label="QUANTITY" value={quantity} onChangeText={setQuantity} />
@@ -48,6 +48,6 @@ export function GmGive({ sid, onResult, onFail }: { sid: number; onResult: (text
         <View style={{ flex: 1 }}><Button label="GIVE" onPress={() => void give()} disabled={busy || typeId === null || n === undefined} /></View>
         <View style={{ flex: 1 }}><Button label="CANCEL" kind="plain" onPress={() => setOpen(false)} /></View>
       </Row>
-    </View>
+    </Card>
   );
 }

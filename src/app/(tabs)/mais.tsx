@@ -144,7 +144,8 @@ export default function Mais() {
             const on = picked === name;
             return (
               <Pressable key={name} accessibilityRole="button" accessibilityLabel={name} accessibilityState={{ selected: on }}
-                onPress={() => { saveThemeName(name); setPicked(name); }}
+                hitSlop={7}
+                onPress={() => { if (saveThemeName(name)) setPicked(name); else setNote('Could not save the theme. Try again.'); }}
                 style={[st.swatch, { backgroundColor: p.bg, borderWidth: on ? 3 : 1, borderColor: on ? colors.text : colors.line }]}>
                 <View style={[st.swatchDot, { backgroundColor: p.accent }]} />
               </Pressable>

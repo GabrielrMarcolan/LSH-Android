@@ -8,7 +8,7 @@ import { linkCodeText } from '../../discord/format';
 import { linkHint, sheetLine } from '../../ficha/format';
 import { Button, Card, ListRow, Row, Title } from '../../ui/kit';
 import { EmptyState, ErrorState } from '../../ui/States';
-import { colors, spacing, type } from '../../theme';
+import { colors, font, spacing, type } from '../../theme';
 
 function LinkDiscord() {
   const linked = useDiscord((s) => s.linked);
@@ -27,7 +27,7 @@ function LinkDiscord() {
   return (
     <View>
       {said}
-      {code ? <Text selectable style={st.hint}>{linkCodeText(code.code)}</Text> : null}
+      {code ? <Text selectable style={[st.hint, { fontFamily: font.mono }]}>{linkCodeText(code.code)}</Text> : null}
       <Button label={code ? 'NEW CODE' : 'LINK DISCORD: GET CODE'} kind="plain" disabled={busy} onPress={() => void run(() => useDiscord.getState().getCode())} />
     </View>
   );

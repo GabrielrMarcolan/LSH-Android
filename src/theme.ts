@@ -38,8 +38,13 @@ export function loadThemeName(): PaletteName {
   return 'Classic Green';
 }
 
-export function saveThemeName(name: PaletteName): void {
-  SecureStore.setItem(THEME_KEY, name);
+export function saveThemeName(name: PaletteName): boolean {
+  try {
+    SecureStore.setItem(THEME_KEY, name);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export const currentThemeName: PaletteName = loadThemeName();

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as link from '../native/link';
 import { Button } from '../ui/kit';
-import { colors, radius, spacing } from '../theme';
+import { colors, font, radius, spacing } from '../theme';
 
 export const CRASH_TITLE = 'LSH closed unexpectedly last time.';
 
@@ -51,5 +51,5 @@ const st = StyleSheet.create({
   title: { color: colors.error, fontWeight: '600', fontSize: 16 },
   hint: { color: colors.muted, fontSize: 12, marginVertical: spacing.sm },
   box: { flex: 1, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, borderRadius: radius.md, marginBottom: spacing.md },
-  mono: { color: colors.text, fontSize: 11 },
+  mono: { color: colors.text, fontSize: 11, fontFamily: font.mono },
 });

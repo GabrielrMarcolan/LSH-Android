@@ -122,8 +122,8 @@ function Token({ pin, current, selected, picture }: { pin: Loose; current: boole
       <Circle cx={cx} cy={cy} r={R} fill="none" stroke={ring} strokeWidth={3} strokeDasharray={pin.state === 'HURT' ? '6 4' : undefined} />
       {down ? <><Line x1={cx - R * 0.6} y1={cy - R * 0.6} x2={cx + R * 0.6} y2={cy + R * 0.6} stroke="#e6e6e6" strokeWidth={2.4} /><Line x1={cx - R * 0.6} y1={cy + R * 0.6} x2={cx + R * 0.6} y2={cy - R * 0.6} stroke="#e6e6e6" strokeWidth={2.4} /></> : null}
       {pin.own ? <Circle cx={cx + R * 0.72} cy={cy - R * 0.72} r={4} fill="#ffd54a" /> : null}
-      {pin.awaiting_roll ? <><Rect x={cx - R - 2} y={cy - R - 7} width={30} height={16} rx={6} fill="#ffd54a" /><SvgText x={cx - R + 13} y={cy - R + 5} fontSize={12} fontWeight="bold" fill="#2a2105" textAnchor="middle">d20</SvgText></> : null}
       {tags.length ? <><Rect x={cx - (tags.join(' ').length * 3.6 + 6)} y={cy - R - 17} width={tags.join(' ').length * 7.2 + 12} height={16} rx={6} fill={colors.overlay} /><SvgText x={cx} y={cy - R - 5} fontSize={12} fontWeight="bold" fill="#ff9d45" textAnchor="middle">{tags.join(' ')}</SvgText></> : null}
+      {pin.awaiting_roll ? <><Rect x={cx - R - 2} y={cy - R - 7} width={30} height={16} rx={6} fill="#ffd54a" /><SvgText x={cx - R + 13} y={cy - R + 5} fontSize={12} fontWeight="bold" fill="#2a2105" textAnchor="middle">d20</SvgText></> : null}
       {hp ? (
         <>
           <Rect x={cx - R} y={cy + R + 2} width={R * 2} height={4} fill="#000000" fillOpacity={0.7} />
@@ -136,8 +136,8 @@ function Token({ pin, current, selected, picture }: { pin: Loose; current: boole
           <Rect x={cx - R} y={cy + R + 7} width={R * 2 * fv} height={3} fill="#4aa3ff" />
         </>
       ) : null}
-      <Rect x={cx - (String(pin.name ?? '').slice(0, 14).length * 3.4 + 5)} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0) - 12} width={String(pin.name ?? '').slice(0, 14).length * 6.8 + 10} height={16} rx={6} fill={colors.overlay} />
-      <SvgText x={cx} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0)} fontSize={12} fill="#eef4ef" textAnchor="middle">{String(pin.name ?? '').slice(0, 14)}</SvgText>
+      <Rect x={cx - (String(pin.name ?? '').slice(0, 10).length * 3.4 + 5)} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0) - 12} width={String(pin.name ?? '').slice(0, 10).length * 6.8 + 10} height={16} rx={6} fill={colors.overlay} />
+      <SvgText x={cx} y={cy + R + (hp ? 18 : 14) + (fv !== null ? 4 : 0)} fontSize={12} fill="#eef4ef" textAnchor="middle">{String(pin.name ?? '').slice(0, 10)}</SvgText>
     </G>
   );
 }

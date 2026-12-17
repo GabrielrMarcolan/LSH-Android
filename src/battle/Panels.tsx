@@ -18,7 +18,7 @@ export function Chip({ label, onPress, onLongPress, disabled, tone = 'green', se
   const c = tone === 'amber' ? colors.warning : tone === 'red' ? colors.error : tone === 'plain' ? colors.muted : colors.accent;
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityLabel={label}
-      style={({ pressed }) => ({ borderWidth: 1, borderColor: c, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 36, justifyContent: 'center', backgroundColor: selected ? colors.cardHigh : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ borderWidth: selected ? 2 : 1, borderColor: c, borderRadius: radius.pill, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 36, justifyContent: 'center', backgroundColor: selected ? c + '33' : 'transparent', opacity: disabled ? 0.4 : pressed ? 0.7 : 1 })}>
       <Text style={{ color: c, fontSize: type.small, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );

@@ -130,8 +130,8 @@ function ArsenalScreen() {
               <View style={{ marginRight: spacing.sm }}><ItemIcon iconKey={rowIconKey(row)} category={row.category} size={32} inactive={!isActive(row.active)} /></View>
               <Text style={{ color: colors.text, flex: 1 }}>{`${roman(Number(row.tier) || 1)}  ${row.name}${q > 1 ? `  ×${q}` : ''}`}</Text>
               <Text style={{ color: colors.warning, marginHorizontal: spacing.xs }}>{cartLinePrice(row)}</Text>
-              <View style={{ width: 56 }}><Button label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>
-              <View style={{ width: 56 }}><Button label="+" onPress={() => run(() => useResources.getState().cartAdd(id))} /></View>
+              <View style={{ minWidth: 56 }}><Button small label="−" onPress={() => run(() => useResources.getState().cartRemove(id))} /></View>
+              <View style={{ minWidth: 56 }}><Button small label="+" onPress={() => run(() => useResources.getState().cartAdd(id))} /></View>
             </Row>
             <Muted>{cartDetail(row)}</Muted>
           </Card>

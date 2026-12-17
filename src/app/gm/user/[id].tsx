@@ -110,7 +110,7 @@ function UserScreen() {
                         <Text style={st.name}>{p.device || 'Phone'}</Text>
                         <Text style={st.muted}>{`${formatDateTime(p.created)}${p.last_seen ? `  ·  last seen ${formatDateTime(p.last_seen)}` : ''}`}</Text>
                       </View>
-                      <View style={{ width: 120 }}><Button label="REVOKE" kind="danger" onPress={() => void revoke(p.id)} /></View>
+                      <View style={{ minWidth: 120 }}><Button small label="REVOKE" kind="danger" onPress={() => void revoke(p.id)} /></View>
                     </Row>
                   ))}
               </View>

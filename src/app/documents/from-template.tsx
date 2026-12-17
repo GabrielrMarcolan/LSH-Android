@@ -144,7 +144,7 @@ const st = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: { color: colors.muted, fontSize: type.small, borderWidth: 1, borderColor: colors.line, borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   chipOn: { color: colors.accent, borderColor: colors.accent, backgroundColor: colors.cardHigh },
-  card: { backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
+  card: { borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.card, padding: spacing.lg, marginBottom: spacing.sm, borderRadius: radius.lg },
   cardOn: { borderColor: colors.accent },
   cardText: { color: colors.text },
 });

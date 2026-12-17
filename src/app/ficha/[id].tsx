@@ -200,7 +200,7 @@ function SheetScreen() {
                   <Text style={st.rowName}>{`${ATTRIBUTE_LABELS[a]}  ${data.atributos?.[a] ?? 0}`}</Text>
                   <Text style={st.muted}>{spec.modo ?? 'qualitativo'}</Text>
                 </View>
-                <View style={{ width: 150 }}><Button label={`ROLL ${expr}`.trim()} onPress={() => roll(a)} disabled={!editable} /></View>
+                <View style={{ minWidth: 150 }}><Button small label={`ROLL ${expr}`.trim()} onPress={() => roll(a)} disabled={!editable} /></View>
               </View>
             );
           })}
@@ -220,7 +220,7 @@ function SheetScreen() {
                 <Text style={st.rowName}>{d.name}</Text>
                 <Text style={st.muted}>{`${d.spec.expr ?? ''}  ${d.spec.modo ?? 'quantitativo'}`}</Text>
               </View>
-              <View style={{ width: 110 }}><Button label="ROLL" onPress={() => roll(rollKey(d.name))} disabled={!editable} /></View>
+              <View style={{ minWidth: 110 }}><Button small label="ROLL" onPress={() => roll(rollKey(d.name))} disabled={!editable} /></View>
             </View>
           ))}</Card> : null}
           {visibleDice(data.dados?.custom).length === 0 ? <Text style={st.muted}>No custom dice.</Text> : null}

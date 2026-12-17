@@ -6,6 +6,7 @@ jest.mock('expo-secure-store', () => ({
     return mockStore.has(k) ? (mockStore.get(k) as string) : null;
   },
   setItem: (k: string, v: string) => {
+    if (mockThrow) throw new Error('boom');
     mockStore.set(k, v);
   },
 }));
@@ -51,6 +52,14 @@ test('loadThemeName falls back and round-trips', () => {
   mockThrow = false;
   saveThemeName('Ice Blue');
   expect(loadThemeName()).toBe('Ice Blue');
+});
+
+test('saveThemeName returns false and does not throw when storage fails', () => {
+  mockThrow = true;
+  expect(() => saveThemeName('Ice Blue')).not.toThrow();
+  expect(saveThemeName('Ice Blue')).toBe(false);
+  mockThrow = false;
+  expect(saveThemeName('Ice Blue')).toBe(true);
 });
 
 describe('theme (default palette, old tokens)', () => {

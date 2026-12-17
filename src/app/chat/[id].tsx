@@ -212,7 +212,7 @@ function ConversationScreen() {
         </View>
       ) : null}
       <View style={[st.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <View style={{ width: 56 }}><Button label="+" kind="plain" onPress={() => setShowAttach(true)} disabled={sending} /></View>
+        <View style={{ minWidth: 56 }}><Button small label="+" kind="plain" onPress={() => setShowAttach(true)} disabled={sending} /></View>
         <TextInput
           value={text}
           onChangeText={onChange}
@@ -222,7 +222,7 @@ function ConversationScreen() {
           maxLength={maxText}
           style={st.input}
         />
-        <View style={{ width: 90 }}><Button label="SEND" onPress={() => void submit()} disabled={!canSend} /></View>
+        <View style={{ minWidth: 90 }}><Button small label="SEND" onPress={() => void submit()} disabled={!canSend} /></View>
       </View>
       <Modal visible={showAttach} transparent animationType="fade" onRequestClose={() => setShowAttach(false)}>
         <Pressable style={st.backdrop} onPress={() => setShowAttach(false)}>

@@ -11,11 +11,11 @@ import {
   NO_BATTLE_TEXT, dashText, moveText, moveTapAllowed, overlaySets, ownPin, pendingReaction, perkText, reactText, rollText, saveText, TILE_LABELS,
 } from '../../battle/format';
 import type { PerkOption } from '../../api/battle';
-import { Button, Title } from '../../ui/kit';
+import { Button, Muted, Title } from '../../ui/kit';
 import { EmptyState, ErrorState } from '../../ui/States';
 import { Toast } from '../../ui/Toast';
 import { actionFailure } from '../../ui/feedback';
-import { colors, spacing, type } from '../../theme';
+import { colors, font, spacing, type } from '../../theme';
 
 export default function BatalhaTab() {
   const signedIn = useRequireSession('/batalha');
@@ -164,14 +164,14 @@ export default function BatalhaTab() {
               onInitiative={() => { void run(() => useBattle.getState().initiative(), (v) => `INITIATIVE // you rolled ${typeof v === 'number' ? v : JSON.stringify(v)}`); }}
             />
           ) : (
-            <EmptyState title="You are watching: you have no pin in this battle." />
+            <Muted>You are watching: you have no pin in this battle.</Muted>
           )}
           <View style={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl }}>
             <Pressable onPress={() => setLogOpen((o) => !o)} accessibilityLabel="BATTLE LOG">
               <Text style={{ color: colors.muted, fontSize: type.caption, fontWeight: '600' }}>BATTLE LOG {logOpen ? '−' : '+'}</Text>
             </Pressable>
             {logOpen ? [...(session.log ?? [])].slice(-40).reverse().map((line: string, i: number) => (
-              <Text key={i} style={{ color: colors.text, fontSize: type.small, marginTop: 2 }}>{line}</Text>
+              <Text key={i} style={{ color: colors.text, fontSize: type.small, marginTop: 2, fontFamily: font.mono }}>{line}</Text>
             )) : null}
           </View>
         </ScrollView>

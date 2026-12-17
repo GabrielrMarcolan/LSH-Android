@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ManualRecon, MapPlot } from '../api/map';
-import { Button, Card, Row, SectionLabel } from '../ui/kit';
-import { EmptyState } from '../ui/States';
+import { Button, Card, Muted, Row, SectionLabel } from '../ui/kit';
 import { colors, radius, spacing, type } from '../theme';
 import { actionOptions, needsPlot, plotInfo, SELECT_PLOT } from './format';
 
@@ -44,7 +43,7 @@ export function PlotPanel({ plot, actions, recon, busy, onPerform, onNotice }: {
             </View>
           ))}
         </Card>
-      ) : <EmptyState title="Tap a territory on the map to see its details." />}
+      ) : <Muted>Tap a territory on the map to see its details.</Muted>}
 
       <SectionLabel>ACTION</SectionLabel>
       <Card style={st.actions}>

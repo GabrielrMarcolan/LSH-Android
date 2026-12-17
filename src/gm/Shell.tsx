@@ -55,7 +55,7 @@ export const st = StyleSheet.create({
   error: { color: colors.error, fontSize: type.body, marginBottom: spacing.sm },
   retry: { color: colors.accent, fontSize: type.body, fontWeight: '600', marginBottom: spacing.md },
   head: { color: colors.muted, fontSize: type.caption, fontWeight: '600', marginTop: spacing.lg, marginBottom: spacing.sm },
-  card: { backgroundColor: colors.card, padding: spacing.lg, marginTop: spacing.sm, borderRadius: radius.lg },
+  card: { borderWidth: 1, borderColor: 'transparent', backgroundColor: colors.card, padding: spacing.lg, marginTop: spacing.sm, borderRadius: radius.lg },
   name: { color: colors.text, fontSize: type.body, fontWeight: '600', marginBottom: spacing.xs },
   label: { color: colors.muted, fontSize: type.caption, marginBottom: spacing.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

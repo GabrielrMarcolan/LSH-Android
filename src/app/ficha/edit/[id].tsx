@@ -140,7 +140,7 @@ function EditScreen() {
               <View style={st.modes}>
                 {MODES.map((m) => (
                   <View key={m} style={{ flex: 1 }}>
-                    <Button label={m} kind={form.modes[a] === m ? 'primary' : 'plain'} onPress={() => patch({ modes: { ...form.modes, [a]: m } })} />
+                    <Button small label={m} kind={form.modes[a] === m ? 'primary' : 'plain'} onPress={() => patch({ modes: { ...form.modes, [a]: m } })} />
                   </View>
                 ))}
               </View>
@@ -167,7 +167,7 @@ function EditScreen() {
                 <View style={st.modes}>
                   {MODES.map((m) => (
                     <View key={m} style={{ flex: 1 }}>
-                      <Button label={m} kind={d.modo === m ? 'primary' : 'plain'} onPress={() => setDie(i, { modo: m })} />
+                      <Button small label={m} kind={d.modo === m ? 'primary' : 'plain'} onPress={() => setDie(i, { modo: m })} />
                     </View>
                   ))}
                 </View>
